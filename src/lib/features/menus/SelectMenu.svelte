@@ -555,9 +555,9 @@
     );
     backdrop-filter: blur(var(--menu-blur)) saturate(130%);
     border: 0.5px solid var(--bg-border);
-    border-radius: 9px;
+    border-radius: var(--panel-radius);
     padding: 6px;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--panel-shadow);
     z-index: 1000;
     min-width: 260px;
     width: min(398px, calc(100vw - 30px));

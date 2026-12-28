@@ -90,6 +90,7 @@
   <SettingsGroup label={t("settings.appearance.display")} icon="display">
     <SettingsRow
       label={t("settings.appearance.language.label")}
+      demo="appearance.language"
       hint={t("settings.appearance.language.hint")}
     >
       {#snippet control()}
@@ -98,10 +99,11 @@
     </SettingsRow>
     <SettingsRow
       label={t("settings.appearance.theme.label")}
+      demo="appearance.theme"
       hint={t("settings.appearance.theme.hint")}
     >
       {#snippet control()}
-        <div class="pill-group pill-group-3">
+        <div class="pill-group pill-group-4 theme-pill-group">
           <button
             class="pill-btn"
             class:active={themeStore.mode === "dark"}
@@ -135,15 +137,27 @@
               });
             }}>{t("settings.appearance.theme.system")}</button
           >
+          <button
+            class="pill-btn theme-pill-nebula"
+            class:active={themeStore.mode === "nebula"}
+            onclick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              themeStore.setTheme("nebula", {
+                x: r.left + r.width / 2,
+                y: r.top + r.height / 2,
+              });
+            }}>{t("settings.appearance.theme.nebula")}</button
+          >
         </div>
       {/snippet}
     </SettingsRow>
 
     <SettingsRow
       label={t("settings.appearance.oled.label")}
+      demo="appearance.oled"
       hint={t("settings.appearance.oled.hint")}
       subrow
-      open={themeStore.resolved === "dark"}
+      open={themeStore.resolved === "dark" && themeStore.mode !== "nebula"}
     >
       {#snippet control()}
         <label class="toggle-row">
@@ -165,6 +179,7 @@
     </SettingsRow>
     <SettingsRow
       label={t("settings.appearance.scale.label")}
+      demo="appearance.scale"
       hint={t("settings.appearance.scale.hint")}
     >
       {#snippet control()}
@@ -188,6 +203,7 @@
 
     <SettingsRow
       label={t("settings.appearance.density.label")}
+      demo="appearance.density"
       hint={t("settings.appearance.density.hint")}
     >
       {#snippet control()}
@@ -212,6 +228,7 @@
   <SettingsGroup label={t("settings.appearance.viewer")} icon="eye">
     <SettingsRow
       label={t("settings.appearance.transparency.label")}
+      demo="appearance.transparency"
       hint={t("settings.appearance.transparency.hint")}
     >
       {#snippet control()}
@@ -231,6 +248,7 @@
 
     <SettingsRow
       label={t("settings.appearance.transition.label")}
+      demo="appearance.transition"
       hint={t("settings.appearance.transition.hint")}
     >
       {#snippet control()}
@@ -259,6 +277,7 @@
 
     <SettingsRow
       label={t("settings.appearance.quickHide.label")}
+      demo="appearance.quickHide"
       hint={t("settings.appearance.quickHide.hint")}
     >
       {#snippet control()}
@@ -273,6 +292,7 @@
 
     <SettingsRow
       label={t("settings.appearance.quickHide.image.label")}
+      demo="appearance.quickHide.image"
       hint={t("settings.appearance.quickHide.image.hint")}
       subrow
       open={panic.mode === "custom"}
@@ -301,3 +321,26 @@
     </SettingsRow>
   </SettingsGroup>
 </div>
+
+<style>
+  .theme-pill-group {
+    width: auto;
+    min-width: 212px;
+    max-width: 100%;
+    grid-auto-flow: initial;
+    grid-template-columns: repeat(4, minmax(max-content, 1fr));
+  }
+
+  .theme-pill-group .pill-btn {
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 620px) {
+    .theme-pill-group {
+      min-width: 0;
+      grid-template-columns: repeat(2, minmax(max-content, 1fr));
+    }
+  }
+</style>

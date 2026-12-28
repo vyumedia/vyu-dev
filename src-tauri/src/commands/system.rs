@@ -134,8 +134,18 @@ pub fn recover_pip_window(window: tauri::WebviewWindow) -> bool {
 
 /// Puts the startup window on screen once the frontend has painted.
 #[tauri::command]
-pub fn reveal_window(window: tauri::WebviewWindow) {
-    crate::state::window::reveal(&window);
+pub fn reveal_window(window: tauri::WebviewWindow, reduced_motion: bool) {
+    crate::state::window::reveal(&window, reduced_motion);
+}
+
+#[tauri::command]
+pub fn set_window_reduced_motion(state: State<'_, crate::state::window::Visibility>, enabled: bool) {
+    state.reduced_motion.store(enabled, Ordering::Relaxed);
+}
+
+#[tauri::command]
+pub fn hide_window(window: tauri::WebviewWindow) -> Result<(), String> {
+    crate::state::window::hide(&window).map_err(|e| e.to_string())
 }
 
 /// Keeps the surface behind the webview black while PiP transitions run, so the
@@ -627,7 +637,6 @@ pub async fn clear_all_caches(app: AppHandle) -> Result<u64, String> {
 #[tauri::command]
 pub fn open_app_folder(app: AppHandle, kind: String) -> Result<(), String> {
     let path = match kind.as_str() {
-        "cache" => app.path().app_cache_dir(),
         "config" => app.path().app_config_dir(),
         _ => app.path().app_data_dir(),
     }
@@ -704,7 +713,7 @@ fn find_uninstaller(dir: &Path) -> Option<PathBuf> {
 }
 
 #[tauri::command]
-pub fn run_uninstaller() -> Result<UninstallResult, String> {
+pub fn run_uninstaller(app: AppHandle) -> Result<UninstallResult, String> {
     #[cfg(target_os = "windows")]
     {
         let exe = std::env::current_exe()
@@ -714,6 +723,9 @@ pub fn run_uninstaller() -> Result<UninstallResult, String> {
                 std::process::Command::new(uninstaller)
                     .spawn()
                     .map_err(|e| format!("Failed to start uninstaller: {e}"))?;
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = crate::state::window::hide(&window);
+                }
                 std::process::exit(0);
             }
         }
@@ -757,6 +769,9 @@ fn spawn_restart(app: AppHandle, safe_mode: Option<bool>) -> Result<(), String> 
         .arg("--restart-delay")
         .spawn()
         .map_err(|e| format!("Failed to restart vyu: {e}"))?;
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = crate::state::window::hide(&window);
+    }
     std::process::exit(0);
 }
 

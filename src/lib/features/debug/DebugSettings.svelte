@@ -269,7 +269,7 @@
 </script>
 
 <div id="settings-section-debug" class="settings-section" class:flash>
-  <p class="settings-section-header">
+  <p class="settings-section-header" data-settings-demo="section.debug">
     <svg
       width="16"
       height="16"

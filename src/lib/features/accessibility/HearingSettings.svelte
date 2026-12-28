@@ -59,6 +59,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.hearing.volumeLimit.label")}
+      demo="accessibility.hearing.volumeLimit"
       hint={t("settings.accessibility.hearing.volumeLimit.hint")}
     >
       {#snippet control()}
@@ -82,6 +83,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.hearing.mono.label")}
+      demo="accessibility.hearing.mono"
       hint={t("settings.accessibility.hearing.mono.hint")}
     >
       {#snippet control()}
@@ -102,6 +104,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.hearing.balance.label")}
+      demo="accessibility.hearing.balance"
       hint={t("settings.accessibility.hearing.balance.hint")}
     >
       {#snippet control()}
@@ -133,6 +136,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.hearing.limitPeaks.label")}
+      demo="accessibility.hearing.limitPeaks"
       hint={t("settings.accessibility.hearing.limitPeaks.hint")}
     >
       {#snippet control()}
@@ -153,6 +157,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.hearing.boostDialogue.label")}
+      demo="accessibility.hearing.boostDialogue"
       hint={t("settings.accessibility.hearing.boostDialogue.hint")}
     >
       {#snippet control()}
@@ -178,6 +183,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.hearing.visualAlerts.label")}
+      demo="accessibility.hearing.visualAlerts"
       hint={t("settings.accessibility.hearing.visualAlerts.hint")}
     >
       {#snippet control()}
@@ -198,6 +204,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.hearing.audioCues.label")}
+      demo="accessibility.hearing.audioCues"
       hint={t("settings.accessibility.hearing.audioCues.hint")}
     >
       {#snippet control()}

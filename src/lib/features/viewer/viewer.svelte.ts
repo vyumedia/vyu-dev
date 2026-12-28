@@ -1,3 +1,4 @@
+import { rotatedSize } from "$lib/shared/rotatedSize";
 import { editing } from "$lib/features/editing/editing.svelte";
 import { ZOOM_MIN } from "$lib/shared/constants";
 
@@ -5,6 +6,8 @@ type ViewerState = {
   videoEl: HTMLVideoElement | null;
   isFullscreen: boolean;
   fsControlsVisible: boolean;
+  viewportWidth: number;
+  viewportHeight: number;
   zoomLevel: number;
   baseZoomLevel: number;
   zoomLocked: boolean;
@@ -22,6 +25,8 @@ function createViewer() {
     videoEl: null,
     isFullscreen: false,
     fsControlsVisible: true,
+    viewportWidth: 0,
+    viewportHeight: 0,
     zoomLevel: 100,
     baseZoomLevel: 100,
     zoomLocked: false,
@@ -82,9 +87,11 @@ function createViewer() {
     )
       return;
 
-    const isQuarterTurn = Math.abs(editing.snapshot.rotation % 180) === 90;
-    const effectiveWidth = isQuarterTurn ? imageHeight : imageWidth;
-    const effectiveHeight = isQuarterTurn ? imageWidth : imageHeight;
+    const { width: effectiveWidth, height: effectiveHeight } = rotatedSize(
+      imageWidth,
+      imageHeight,
+      editing.previewSnapshot.rotation,
+    );
 
     const fitScale = Math.min(
       state.isFullscreen ? 10 : 1,
@@ -135,16 +142,6 @@ function createViewer() {
   function getPanCursor(): "default" | "grab" | "grabbing" {
     if (state.zoomLevel <= state.baseZoomLevel) return "default";
     return state.isDragging ? "grabbing" : "grab";
-  }
-
-  function getVideoWrapperTransform(): string {
-    const scale = state.zoomLevel / 100;
-    return `transform: translate(${state.translateX}px, ${state.translateY}px) scale(${scale}); transform-origin: center center;`;
-  }
-
-  function getVideoInnerTransform(): string {
-    const preview = editing.previewSnapshot;
-    return `transform: rotate(${preview.rotation}deg) scaleX(${preview.flipped ? -1 : 1}) scaleY(${preview.flippedVertical ? -1 : 1}); transform-origin: center center;`;
   }
 
   function handleViewerScroll(e: WheelEvent, fileSrc: string) {
@@ -233,8 +230,6 @@ function createViewer() {
     rotate,
     flip,
     getPanCursor,
-    getVideoWrapperTransform,
-    getVideoInnerTransform,
     handleViewerScroll,
     handleTouchZoom,
     handleTouchEnd,

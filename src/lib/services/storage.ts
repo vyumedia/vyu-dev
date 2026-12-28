@@ -486,8 +486,13 @@ export function loadAllResumePoints(): Record<string, number> {
   return points;
 }
 
+/** Privacy Mode records nothing new about which files were opened. */
+export function historyPaused(): boolean {
+  return loadPrivacyMode();
+}
+
 export function saveResumePoint(filePath: string, time: number): void {
-  if (!filePath) return;
+  if (!filePath || historyPaused()) return;
   localStorage.setItem(`vyu-resume-${filePath}`, String(time));
 }
 
@@ -513,13 +518,13 @@ export function saveLoopMode(mode: LoopMode): void {
   localStorage.setItem("vyu-loop-mode", mode);
 }
 
-export function loadTheme(): "dark" | "light" | "system" {
+export function loadTheme(): "dark" | "light" | "system" | "nebula" {
   const v = localStorage.getItem("vyu-theme");
-  if (v === "light" || v === "system") return v;
+  if (v === "light" || v === "system" || v === "nebula") return v;
   return "dark";
 }
 
-export function saveTheme(t: "dark" | "light" | "system"): void {
+export function saveTheme(t: "dark" | "light" | "system" | "nebula"): void {
   localStorage.setItem("vyu-theme", t);
 }
 
@@ -1373,6 +1378,11 @@ export function loadQueue(): string[] {
 }
 
 export function saveQueue(paths: string[]): void {
+  if (historyPaused()) {
+    // Still let removals through, so played or cleared files do not come back.
+    const keep = new Set(paths);
+    paths = loadQueue().filter((path) => keep.has(path));
+  }
   try {
     localStorage.setItem("vyu-queue", JSON.stringify(paths));
   } catch (e) {
@@ -1380,8 +1390,16 @@ export function saveQueue(paths: string[]): void {
   }
 }
 
+/**
+ * Recents are off until the user turns them on. Anyone who already has a list
+ * from before that default keeps recording.
+ */
 export function loadRecentsDisabled(): boolean {
-  return localStorage.getItem("vyu-recents-disabled") === "true";
+  const saved = localStorage.getItem("vyu-recents-disabled");
+  if (saved !== null) return saved === "true";
+  const disabled = localStorage.getItem("vyu-recent-files") === null;
+  saveRecentsDisabled(disabled);
+  return disabled;
 }
 
 export function saveRecentsDisabled(disabled: boolean): void {
@@ -1705,8 +1723,9 @@ export function loadLastFile(): string {
 }
 
 export function saveLastFile(path: string): void {
-  if (path) localStorage.setItem("vyu-system-last-file", path);
-  else localStorage.removeItem("vyu-system-last-file");
+  if (path) {
+    if (!historyPaused()) localStorage.setItem("vyu-system-last-file", path);
+  } else localStorage.removeItem("vyu-system-last-file");
 }
 
 export function clearLastFile(): void {
@@ -2511,6 +2530,32 @@ export function replaceProfileSettings(
     }
     return false;
   }
+}
+
+const HISTORY_KEYS = ["vyu-recent-files", "vyu-queue", "vyu-system-last-file"];
+const HISTORY_PREFIXES = ["vyu-resume-", "vyu-cd-color-"];
+
+/** Remove every localStorage trace of opened files for the active profile. */
+export function clearHistoryStorage(): void {
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i);
+    if (
+      key &&
+      (HISTORY_KEYS.includes(key) ||
+        HISTORY_PREFIXES.some((prefix) => key.startsWith(prefix)))
+    ) {
+      localStorage.removeItem(key);
+    }
+  }
+}
+
+/** The same settings without the history an inactive profile saved. */
+export function withoutHistory(
+  settings: Record<string, string>,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(settings).filter(([key]) => !HISTORY_KEYS.includes(key)),
+  );
 }
 
 export function sanitizeProfileSettings(raw: unknown): Record<string, string> {

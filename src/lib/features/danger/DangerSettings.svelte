@@ -337,7 +337,7 @@
 {/snippet}
 
 <div id="settings-section-danger-zone" class="settings-section" class:flash>
-  <p class="settings-section-header">
+  <p class="settings-section-header" data-settings-demo="section.danger">
     <svg
       width="16"
       height="16"

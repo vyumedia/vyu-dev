@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { VideoMarker, ClipBoundary, CutMarkers } from "$lib/shared/types";
-import type { EqSettings } from "./storage";
+import { historyPaused, type EqSettings } from "./storage";
 
 export interface FileMetadata {
   path: string;
@@ -192,6 +192,19 @@ export async function getFileMetadataPosition(
   }
 }
 
+/** Drop in-memory rows after a bulk change in SQLite. */
+export function clearMetadataCaches(): void {
+  const paths = [
+    ...metaCache.keys(),
+    ...lightMetaCache.keys(),
+    ...positionCache.keys(),
+  ];
+  for (const path of paths) bumpCacheEpoch(path);
+  metaCache.clear();
+  lightMetaCache.clear();
+  positionCache.clear();
+}
+
 async function saveMeta(
   path: string,
   fields: Partial<{
@@ -325,7 +338,7 @@ export async function saveResumePoint(
   filePath: string,
   time: number,
 ): Promise<void> {
-  if (!filePath) return;
+  if (!filePath || historyPaused()) return;
   await saveMeta(filePath, { last_position: time });
 }
 

@@ -351,7 +351,7 @@
     });
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme"],
+      attributeFilter: ["data-theme", "data-dark-variant"],
     });
     return () => observer.disconnect();
   });

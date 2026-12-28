@@ -120,7 +120,7 @@ function resolveBackendThumbUrl(raw: string, path: string): string {
   ) {
     return raw;
   }
-  // Flat cache filenames (e.g. `abc_123_v3_384.jpg`) are served by our
+  // Flat cache filenames (e.g. `abc_123_v3_384.vyt`) are decrypted by our
   // off-UI-thread `vyuthumb` protocol with `Cache-Control: immutable`.
   if (!raw.includes("\\") && !raw.includes("/")) {
     const url = convertFileSrc(raw, "vyuthumb");
@@ -493,6 +493,23 @@ export function invalidatePath(path: string): void {
     if (!key.startsWith(prefix)) continue;
     active.delete(key);
   }
+}
+
+let resetCount = $state(0);
+
+/** Changes when every thumbnail was dropped; views read it to ask again. */
+export function thumbnailResets(): number {
+  return resetCount;
+}
+
+/** Forget every thumbnail. Used after the cache folder was cleared. */
+export function invalidateAllThumbnails(): void {
+  const paths = new Set<string>();
+  for (const key of [...Object.keys(entries), ...queued, ...active]) {
+    paths.add(key.slice(0, key.lastIndexOf("\0")));
+  }
+  for (const path of paths) invalidatePath(path);
+  resetCount += 1;
 }
 
 /** True while any thumbnail work is queued or running. Reactive. */

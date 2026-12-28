@@ -3,6 +3,7 @@
   import { slide } from "svelte/transition";
   import { getVersion } from "@tauri-apps/api/app";
   import { openUrl } from "@tauri-apps/plugin-opener";
+  import SettingsAdvanced from "$lib/components/SettingsAdvanced.svelte";
   import SettingsGroup from "$lib/components/SettingsGroup.svelte";
   import SettingsRow from "$lib/components/SettingsRow.svelte";
   import { appearance } from "$lib/features/theme/appearance.svelte";
@@ -17,7 +18,6 @@
     invokeGetStartOnLogin,
     invokeGetSystemConfig,
     invokeGetSystemRestartStatus,
-    invokeOpenAppFolder,
     invokeOpenDefaultAppsSettings,
     invokeRestartApp,
     invokeSetExplorerContextMenu,
@@ -35,6 +35,7 @@
   import type { StartupView } from "$lib/services/storage";
   import { locale } from "$lib/features/i18n/locale.svelte";
   import { formatBytes } from "$lib/shared/formatBytes";
+  import { invalidateAllThumbnails } from "$lib/services/thumbnailCache.svelte";
 
   let { flash = false }: { flash?: boolean } = $props();
 
@@ -211,14 +212,6 @@
     }
   }
 
-  async function handleOpenFolder(kind: "data" | "cache") {
-    try {
-      await invokeOpenAppFolder(kind);
-    } catch (e) {
-      showToast({ message: String(e), color: "red" });
-    }
-  }
-
   function handleClearCaches() {
     if (!clearCacheConfirming) {
       clearCacheConfirming = true;
@@ -241,6 +234,7 @@
     clearingCache = true;
     try {
       const freed = await invokeClearAllCaches();
+      invalidateAllThumbnails();
       cacheStats = await invokeGetCacheStats();
       showToast({
         message:
@@ -322,6 +316,7 @@
   <SettingsGroup label={t("settings.system.group.general")} icon="window">
     <SettingsRow
       label={t("settings.system.alwaysOnTop.label")}
+      demo="system.alwaysOnTop"
       hint={t("settings.system.alwaysOnTop.hint")}
     >
       {#snippet control()}
@@ -341,6 +336,7 @@
 
     <SettingsRow
       label={t("settings.system.startupView.label")}
+      demo="system.startupView"
       hint={t("settings.system.startupView.hint")}
     >
       {#snippet control()}
@@ -361,6 +357,7 @@
   <SettingsGroup label={t("settings.system.group.integration")} icon="windows">
     <SettingsRow
       label={t("settings.system.defaultMediaApp.label")}
+      demo="system.defaultMediaApp"
       hint={t("settings.system.defaultMediaApp.hint")}
     >
       {#snippet control()}
@@ -372,6 +369,7 @@
 
     <SettingsRow
       label={t("settings.system.contextMenu.label")}
+      demo="system.contextMenu"
       hint={t("settings.system.contextMenu.hint")}
     >
       {#snippet control()}
@@ -391,6 +389,7 @@
 
     <SettingsRow
       label={t("settings.system.startOnLogin.label")}
+      demo="system.startOnLogin"
       hint={loginStart.supported
         ? t("settings.system.startOnLogin.hint")
         : t("settings.system.startOnLogin.unsupported")}
@@ -412,6 +411,7 @@
 
     <SettingsRow
       label={t("settings.system.launchMinimized.label")}
+      demo="system.launchMinimized"
       hint={t("settings.system.launchMinimized.hint")}
     >
       {#snippet control()}
@@ -431,6 +431,7 @@
 
     <SettingsRow
       label={t("settings.system.tray.showIcon.label")}
+      demo="system.tray.showIcon"
       hint={t("settings.system.tray.showIcon.hint")}
     >
       {#snippet control()}
@@ -450,6 +451,7 @@
 
     <SettingsRow
       label={t("settings.system.tray.closeToTray.label")}
+      demo="system.tray.closeToTray"
       hint={trayPrefs.showTrayIcon
         ? t("settings.system.tray.closeToTray.hint")
         : t("settings.system.tray.closeToTray.disabledHint")}
@@ -470,122 +472,12 @@
     </SettingsRow>
   </SettingsGroup>
 
-  <SettingsGroup label={t("settings.system.group.performance")} icon="cpu">
-    <SettingsRow
-      label={t("settings.system.hardwareAcceleration.label")}
-      hint={t("settings.system.hardwareAcceleration.hint")}
-    >
-      {#snippet control()}
-        <label class="toggle-row">
-          <input
-            type="checkbox"
-            checked={config.hardwareAcceleration}
-            disabled={loading}
-            onchange={(e) =>
-              handleHardwareAcceleration(e.currentTarget.checked)}
-          />
-          <span class="toggle-track" class:on={config.hardwareAcceleration}
-            ><span class="toggle-thumb"></span></span
-          >
-        </label>
-      {/snippet}
-    </SettingsRow>
-
-    {#if restartHardware}
-      <div
-        class="settings-row settings-subrow"
-        transition:slide={{ duration: appearance.reducedMotion ? 0 : 160 }}
-      >
-        <div class="settings-label-col">
-          <div class="settings-label-text">
-            <span class="settings-label"
-              >{t("settings.system.restart.label")}</span
-            >
-            <span class="settings-hint"
-              >{t("settings.system.restart.acceleration")}</span
-            >
-          </div>
-        </div>
-        <div class="settings-control">
-          <button class="settings-action-btn yellow" onclick={handleRestart}
-            >{t("settings.system.restart.button")}</button
-          >
-        </div>
-      </div>
-    {/if}
-
-    <SettingsRow
-      label={t("settings.system.batterySaver.label")}
-      hint={t("settings.system.batterySaver.hint") +
-        (powerHint() ? ` · ${powerHint()}` : "")}
-    >
-      {#snippet control()}
-        <label class="toggle-row">
-          <input
-            type="checkbox"
-            checked={systemPrefs.batterySaverThumbnails}
-            onchange={(e) =>
-              systemPrefs.setBatterySaverThumbnails(e.currentTarget.checked)}
-          />
-          <span
-            class="toggle-track"
-            class:on={systemPrefs.batterySaverThumbnails}
-            ><span class="toggle-thumb"></span></span
-          >
-        </label>
-      {/snippet}
-    </SettingsRow>
-
-    <SettingsRow
-      label={t("settings.system.cacheCleaner.label")}
-      hint={t("settings.system.cacheCleaner.hint")}
-    >
-      {#snippet control()}
-        <label class="toggle-row">
-          <input
-            type="checkbox"
-            checked={config.clearCacheOnExit}
-            disabled={loading}
-            onchange={(e) => handleClearCacheOnExit(e.currentTarget.checked)}
-          />
-          <span class="toggle-track" class:on={config.clearCacheOnExit}
-            ><span class="toggle-thumb"></span></span
-          >
-        </label>
-      {/snippet}
-    </SettingsRow>
-
-    <SettingsRow
-      label={t("settings.system.cache.label")}
-      hint={cacheStats
-        ? `${formatBytes(cacheStats.thumbnails)} / ${formatBytes(cacheStats.thumbnailLimit)}`
-        : t("settings.system.cache.calculating")}
-    >
-      {#snippet control()}
-        <div class="settings-control-inline">
-          <button
-            class="settings-action-btn"
-            onclick={() => handleOpenFolder("cache")}
-            >{t("settings.system.cache.open")}</button
-          >
-          <button
-            class="settings-action-btn yellow"
-            onclick={handleClearCaches}
-            disabled={clearingCache}
-          >
-            {clearingCache
-              ? t("settings.system.cache.clearing")
-              : clearCacheConfirming
-                ? t("settings.system.cache.confirm")
-                : t("settings.system.cache.clear")}
-          </button>
-        </div>
-      {/snippet}
-    </SettingsRow>
-  </SettingsGroup>
-
   <SettingsGroup label={t("settings.system.group.updates")} icon="refresh">
-    <SettingsRow label={t("settings.system.version.label")} hint={updateHint()}>
+    <SettingsRow
+      label={t("settings.system.version.label")}
+      demo="system.version"
+      hint={updateHint()}
+    >
       {#snippet control()}
         <div class="settings-control-inline">
           <button
@@ -607,6 +499,7 @@
 
     <SettingsRow
       label={t("settings.system.checkUpdates.label")}
+      demo="system.checkUpdates"
       hint={t("settings.system.checkUpdates.hint")}
     >
       {#snippet control()}
@@ -624,4 +517,119 @@
       {/snippet}
     </SettingsRow>
   </SettingsGroup>
+
+  <SettingsAdvanced>
+    <SettingsGroup label={t("settings.system.group.performance")} icon="cpu">
+      <SettingsRow
+        label={t("settings.system.hardwareAcceleration.label")}
+        demo="system.hardwareAcceleration"
+        hint={t("settings.system.hardwareAcceleration.hint")}
+      >
+        {#snippet control()}
+          <label class="toggle-row">
+            <input
+              type="checkbox"
+              checked={config.hardwareAcceleration}
+              disabled={loading}
+              onchange={(e) =>
+                handleHardwareAcceleration(e.currentTarget.checked)}
+            />
+            <span class="toggle-track" class:on={config.hardwareAcceleration}
+              ><span class="toggle-thumb"></span></span
+            >
+          </label>
+        {/snippet}
+      </SettingsRow>
+
+      {#if restartHardware}
+        <div
+          class="settings-row settings-subrow"
+          transition:slide={{ duration: appearance.reducedMotion ? 0 : 160 }}
+        >
+          <div class="settings-label-col">
+            <div class="settings-label-text">
+              <span class="settings-label"
+                >{t("settings.system.restart.label")}</span
+              >
+              <span class="settings-hint"
+                >{t("settings.system.restart.acceleration")}</span
+              >
+            </div>
+          </div>
+          <div class="settings-control">
+            <button class="settings-action-btn yellow" onclick={handleRestart}
+              >{t("settings.system.restart.button")}</button
+            >
+          </div>
+        </div>
+      {/if}
+
+      <SettingsRow
+        label={t("settings.system.batterySaver.label")}
+        demo="system.batterySaver"
+        hint={t("settings.system.batterySaver.hint") +
+          (powerHint() ? ` · ${powerHint()}` : "")}
+      >
+        {#snippet control()}
+          <label class="toggle-row">
+            <input
+              type="checkbox"
+              checked={systemPrefs.batterySaverThumbnails}
+              onchange={(e) =>
+                systemPrefs.setBatterySaverThumbnails(e.currentTarget.checked)}
+            />
+            <span
+              class="toggle-track"
+              class:on={systemPrefs.batterySaverThumbnails}
+              ><span class="toggle-thumb"></span></span
+            >
+          </label>
+        {/snippet}
+      </SettingsRow>
+
+      <SettingsRow
+        label={t("settings.system.cacheCleaner.label")}
+        demo="system.cacheCleaner"
+        hint={t("settings.system.cacheCleaner.hint")}
+      >
+        {#snippet control()}
+          <label class="toggle-row">
+            <input
+              type="checkbox"
+              checked={config.clearCacheOnExit}
+              disabled={loading}
+              onchange={(e) => handleClearCacheOnExit(e.currentTarget.checked)}
+            />
+            <span class="toggle-track" class:on={config.clearCacheOnExit}
+              ><span class="toggle-thumb"></span></span
+            >
+          </label>
+        {/snippet}
+      </SettingsRow>
+
+      <SettingsRow
+        label={t("settings.system.cache.label")}
+        demo="system.cache"
+        hint={cacheStats
+          ? `${formatBytes(cacheStats.thumbnails)} / ${formatBytes(cacheStats.thumbnailLimit)}`
+          : t("settings.system.cache.calculating")}
+      >
+        {#snippet control()}
+          <div class="settings-control-inline">
+            <button
+              class="settings-action-btn yellow"
+              onclick={handleClearCaches}
+              disabled={clearingCache}
+            >
+              {clearingCache
+                ? t("settings.system.cache.clearing")
+                : clearCacheConfirming
+                  ? t("settings.system.cache.confirm")
+                  : t("settings.system.cache.clear")}
+            </button>
+          </div>
+        {/snippet}
+      </SettingsRow>
+    </SettingsGroup>
+  </SettingsAdvanced>
 </div>

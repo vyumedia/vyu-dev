@@ -11,6 +11,11 @@ export function invokeClearAllMarkers(mode: MarkerClearMode): Promise<number> {
   return invoke("clear_all_markers", { mode });
 }
 
+/** Forgets opened files; keeps markers, clips, bookmarks, and EQ. */
+export function invokeClearViewHistory(): Promise<number> {
+  return invoke("clear_view_history");
+}
+
 export function invokeFactoryResetDatabase(): Promise<number> {
   return invoke("factory_reset_database");
 }

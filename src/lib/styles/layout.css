@@ -73,7 +73,7 @@ main {
   color: var(--text-primary);
   font-family: var(--font-family);
   font-weight: 500;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   border: 0.5px solid var(--bg-border);
   border-radius: 6px;
   padding: 0 8px;
@@ -99,7 +99,7 @@ main {
 }
 .filename-input:focus {
   border-color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.07);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-muted) 14%, transparent);
 }
 .filename-input.closing {
@@ -152,7 +152,7 @@ main {
   width: 28px;
   height: 28px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: 7px;
   transition:
     background 0.2s,
     color 0.2s,
@@ -202,7 +202,7 @@ main {
 .wc-btn {
   width: 28px;
   height: 28px;
-  border-radius: 4px;
+  border-radius: 7px;
   background: none;
   border: none;
   cursor: pointer;
@@ -227,7 +227,7 @@ main {
   transition: transform 0.2s ease;
 }
 .wc-btn.close:hover {
-  background: #3a1a1a;
+  background: var(--red-bg);
   color: var(--red);
 }
 .wc-btn:active {
@@ -444,14 +444,14 @@ main:not(.fullscreen).thumbnail-bar-open {
 .empty:hover .empty-icon-frame,
 .empty.drag-active .empty-icon-frame {
   border-color: var(--text-dim);
-  background: rgba(255, 255, 255, 0.035);
+  background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
   color: var(--text-muted);
   transform: translateY(-2px);
 }
 .empty.drag-active .empty-icon-frame {
   border-style: solid;
   border-color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
 }
 .empty:active .empty-icon-frame {
   transform: translateY(-1px) scale(0.98);
@@ -560,7 +560,7 @@ main:not(.fullscreen).thumbnail-bar-open {
 
 .file-count:hover {
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   transform: translateY(-1px);
 }
 
@@ -634,7 +634,7 @@ main:not(.fullscreen).thumbnail-bar-open {
 }
 .file-info-button:hover {
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   transform: translateY(-1px);
 }
 .file-info-button:active {
@@ -665,7 +665,7 @@ main:not(.fullscreen).thumbnail-bar-open {
 }
 .pdf-info-segment:hover {
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
 }
 .pdf-info-segment:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -681,7 +681,7 @@ main:not(.fullscreen).thumbnail-bar-open {
   padding: 0 6px;
   border: 0.5px solid var(--bg-border);
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   color: var(--text-primary);
   font-size: 12px;
   font-family: var(--font-mono);
@@ -752,7 +752,7 @@ main:not(.fullscreen).thumbnail-bar-open {
 }
 .zoom:hover {
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   transform: translateY(-1px);
 }
 .zoom:active {
@@ -819,7 +819,7 @@ main:not(.fullscreen).thumbnail-bar-open {
 }
 .zoom.menu-active {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
 }
 .record-stream {
   gap: 5px;
@@ -950,7 +950,7 @@ main:not(.fullscreen).thumbnail-bar-open {
 }
 .fs-btn:hover {
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   transform: translateY(-1px);
 }
 .fs-btn:hover svg {
@@ -961,7 +961,7 @@ main:not(.fullscreen).thumbnail-bar-open {
 }
 .fs-btn.menu-active {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
 }
 .fs-btn.is-on {
   color: var(--text-primary);
@@ -1075,7 +1075,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   transition: transform 0.2s ease;
 }
 .fs-wc-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
   color: var(--text-secondary);
   transform: translateY(-1px);
 }
@@ -1294,12 +1294,12 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid var(--bg-border);
-  border-radius: 9px;
+  border-radius: var(--panel-radius);
   padding: 5px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--panel-shadow);
 }
 
 .sort-menu-header {
@@ -1354,12 +1354,12 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
 }
 
 .sort-menu-item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary);
 }
 
 .sort-menu-item.active {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary);
 }
 
@@ -1467,7 +1467,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   align-items: center;
   padding: 0 8px;
   height: 32px;
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--text-primary) 2%, transparent);
   border-bottom: 1px solid var(--bg-border);
   font-family: var(--font-display);
   font-size: 14px;
@@ -1505,7 +1505,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
 
 [data-theme="light"] .topbar,
 [data-theme="light"] .bottombar {
-  background: #dcdee3;
+  background: var(--bg-secondary);
   border-color: var(--border-subtle);
 }
 

@@ -1,5 +1,6 @@
 <script lang="ts">
   import RangeSlider from "$lib/components/RangeSlider.svelte";
+  import SettingsAdvanced from "$lib/components/SettingsAdvanced.svelte";
   import SettingsGroup from "$lib/components/SettingsGroup.svelte";
   import SettingsRow from "$lib/components/SettingsRow.svelte";
   import SettingsSelect from "$lib/components/SettingsSelect.svelte";
@@ -169,6 +170,7 @@
   <SettingsGroup label={t("settings.playback.group.general")} icon="sliders">
     <SettingsRow
       label={t("settings.playback.resume.label")}
+      demo="playback.resume"
       hint={t("settings.playback.resume.hint")}
     >
       {#snippet control()}
@@ -197,6 +199,7 @@
 
     <SettingsRow
       label={t("settings.playback.threshold.label")}
+      demo="playback.threshold"
       hint={t("settings.playback.threshold.hint")}
       subrow
       open={playbackPrefs.resumeMode !== "off"}
@@ -225,6 +228,7 @@
 
     <SettingsRow
       label={t("settings.playback.autoplay.label")}
+      demo="playback.autoplay"
       hint={t("settings.playback.autoplay.hint")}
     >
       {#snippet control()}
@@ -245,6 +249,7 @@
   <SettingsGroup label={t("settings.playback.group.timing")} icon="sliders">
     <SettingsRow
       label={t("settings.playback.sleep.label")}
+      demo="playback.sleep"
       hint={sleepTimer.active
         ? t("settings.playback.sleep.active", { time: sleepTimer.label })
         : t("settings.playback.sleep.hint")}
@@ -265,6 +270,7 @@
 
     <SettingsRow
       label={t("settings.playback.sleep.length.label")}
+      demo="playback.sleep.length"
       hint={t("settings.playback.sleep.length.hint")}
       subrow
       open={sleepEnabled}
@@ -304,6 +310,7 @@
 
     <SettingsRow
       label={t("settings.playback.defaultSpeed.label")}
+      demo="playback.defaultSpeed"
       hint={t("settings.playback.defaultSpeed.hint")}
     >
       {#snippet control()}
@@ -326,31 +333,11 @@
     </SettingsRow>
 
     <SettingsRow
-      label={t("settings.playback.relativeSeek.label")}
-      hint={t("settings.playback.relativeSeek.hint")}
-    >
-      {#snippet control()}
-        <label class="toggle-row">
-          <input
-            type="checkbox"
-            aria-label={t("settings.playback.relativeSeek.aria")}
-            checked={playbackPrefs.relativeSeek}
-            onchange={(e) =>
-              playbackPrefs.setRelativeSeek(e.currentTarget.checked)}
-          />
-          <span class="toggle-track" class:on={playbackPrefs.relativeSeek}
-            ><span class="toggle-thumb"></span></span
-          >
-        </label>
-      {/snippet}
-    </SettingsRow>
-
-    <SettingsRow
       label={t("settings.playback.seekStep.label")}
+      demo="playback.seekStep"
       hint={playbackPrefs.relativeSeek
         ? t("settings.playback.seekStep.hint.relative")
         : t("settings.playback.seekStep.hint.absolute")}
-      subrow
     >
       {#snippet control()}
         <div class="settings-slider-control">
@@ -386,64 +373,26 @@
         </div>
       {/snippet}
     </SettingsRow>
-  </SettingsGroup>
-
-  <SettingsGroup label={t("settings.playback.group.video")} icon="video">
-    <SettingsRow label={t("settings.playback.hdr.label")} hint={hdrHint()}>
-      {#snippet control()}
-        <div class="pill-group pill-group-3">
-          <button
-            class="pill-btn"
-            class:active={playbackPrefs.hdrLimit === "no-limit"}
-            disabled={!hdrSupported}
-            onclick={() => playbackPrefs.setHdrLimit("no-limit")}
-            >{t("settings.playback.hdr.full")}</button
-          >
-          <button
-            class="pill-btn"
-            class:active={playbackPrefs.hdrLimit === "constrained"}
-            disabled={!hdrSupported}
-            onclick={() => playbackPrefs.setHdrLimit("constrained")}
-            >{t("settings.playback.hdr.balanced")}</button
-          >
-          <button
-            class="pill-btn"
-            class:active={playbackPrefs.hdrLimit === "standard"}
-            disabled={!hdrSupported}
-            onclick={() => playbackPrefs.setHdrLimit("standard")}
-            >{t("settings.playback.hdr.sdr")}</button
-          >
-        </div>
-      {/snippet}
-    </SettingsRow>
 
     <SettingsRow
-      label={t("settings.playback.audioDelay.label")}
-      hint={t("settings.playback.audioDelay.hint")}
+      label={t("settings.playback.relativeSeek.label")}
+      demo="playback.relativeSeek"
+      hint={t("settings.playback.relativeSeek.hint")}
+      subrow
     >
       {#snippet control()}
-        <div class="settings-slider-control">
-          <RangeSlider
-            min={0}
-            max={2000}
-            step={5}
-            ariaLabel={t("settings.playback.audioDelay.aria")}
-            ariaValueText={t("settings.playback.audioDelay.value", {
-              count: delayPreview,
-            })}
-            formatValue={(v) =>
-              t("settings.playback.audioDelay.value", { count: v })}
-            value={delayPreview}
-            presets={[{ value: 0, ariaLabel: t("common.reset") }]}
-            oninput={(v) => (delayPreview = v)}
-            onchange={(v) => playbackPrefs.setAudioDelayMs(v)}
+        <label class="toggle-row">
+          <input
+            type="checkbox"
+            aria-label={t("settings.playback.relativeSeek.aria")}
+            checked={playbackPrefs.relativeSeek}
+            onchange={(e) =>
+              playbackPrefs.setRelativeSeek(e.currentTarget.checked)}
           />
-          <span class="settings-slider-value" style="min-width: 64px"
-            >{t("settings.playback.audioDelay.value", {
-              count: delayPreview,
-            })}</span
+          <span class="toggle-track" class:on={playbackPrefs.relativeSeek}
+            ><span class="toggle-thumb"></span></span
           >
-        </div>
+        </label>
       {/snippet}
     </SettingsRow>
   </SettingsGroup>
@@ -451,6 +400,7 @@
   <SettingsGroup label={t("settings.playback.group.audio")} icon="volume">
     <SettingsRow
       label={t("settings.playback.outputDevice.label")}
+      demo="playback.outputDevice"
       hint={outputDeviceHint()}
     >
       {#snippet control()}
@@ -483,35 +433,8 @@
     </SettingsRow>
 
     <SettingsRow
-      label={t("settings.playback.replayGain.label")}
-      hint={replayGainHint()}
-    >
-      {#snippet control()}
-        <div class="pill-group pill-group-3">
-          <button
-            class="pill-btn"
-            class:active={playbackPrefs.replayGainMode === "off"}
-            onclick={() => playbackPrefs.setReplayGainMode("off")}
-            >{t("settings.playback.replayGain.off")}</button
-          >
-          <button
-            class="pill-btn"
-            class:active={playbackPrefs.replayGainMode === "tags"}
-            onclick={() => playbackPrefs.setReplayGainMode("tags")}
-            >{t("settings.playback.replayGain.tags")}</button
-          >
-          <button
-            class="pill-btn"
-            class:active={playbackPrefs.replayGainMode === "normalize"}
-            onclick={() => playbackPrefs.setReplayGainMode("normalize")}
-            >{t("settings.playback.replayGain.normalize")}</button
-          >
-        </div>
-      {/snippet}
-    </SettingsRow>
-
-    <SettingsRow
       label={t("settings.playback.volumeBoost.label")}
+      demo="playback.volumeBoost"
       hint={t("settings.playback.volumeBoost.hint")}
     >
       {#snippet control()}
@@ -531,6 +454,7 @@
 
     <SettingsRow
       label={t("settings.playback.defaultVolume.label")}
+      demo="playback.defaultVolume"
       hint={t("settings.playback.defaultVolume.hint")}
     >
       {#snippet control()}
@@ -556,6 +480,7 @@
 
     <SettingsRow
       label={t("settings.playback.audioLanguage.label")}
+      demo="playback.audioLanguage"
       hint={t("settings.playback.audioLanguage.hint")}
     >
       {#snippet control()}
@@ -570,6 +495,7 @@
 
     <SettingsRow
       label={t("settings.playback.subtitleLanguage.label")}
+      demo="playback.subtitleLanguage"
       hint={t("settings.playback.subtitleLanguage.hint")}
     >
       {#snippet control()}
@@ -584,6 +510,7 @@
 
     <SettingsRow
       label={t("settings.playback.backgroundAudio.label")}
+      demo="playback.backgroundAudio"
       hint={t("settings.playback.backgroundAudio.hint")}
     >
       {#snippet control()}
@@ -601,4 +528,102 @@
       {/snippet}
     </SettingsRow>
   </SettingsGroup>
+
+  <SettingsAdvanced>
+    <SettingsGroup label={t("settings.playback.group.video")} icon="video">
+      <SettingsRow
+        label={t("settings.playback.hdr.label")}
+        demo="playback.hdr"
+        hint={hdrHint()}
+      >
+        {#snippet control()}
+          <div class="pill-group pill-group-3">
+            <button
+              class="pill-btn"
+              class:active={playbackPrefs.hdrLimit === "no-limit"}
+              disabled={!hdrSupported}
+              onclick={() => playbackPrefs.setHdrLimit("no-limit")}
+              >{t("settings.playback.hdr.full")}</button
+            >
+            <button
+              class="pill-btn"
+              class:active={playbackPrefs.hdrLimit === "constrained"}
+              disabled={!hdrSupported}
+              onclick={() => playbackPrefs.setHdrLimit("constrained")}
+              >{t("settings.playback.hdr.balanced")}</button
+            >
+            <button
+              class="pill-btn"
+              class:active={playbackPrefs.hdrLimit === "standard"}
+              disabled={!hdrSupported}
+              onclick={() => playbackPrefs.setHdrLimit("standard")}
+              >{t("settings.playback.hdr.sdr")}</button
+            >
+          </div>
+        {/snippet}
+      </SettingsRow>
+
+      <SettingsRow
+        label={t("settings.playback.audioDelay.label")}
+        demo="playback.audioDelay"
+        hint={t("settings.playback.audioDelay.hint")}
+      >
+        {#snippet control()}
+          <div class="settings-slider-control">
+            <RangeSlider
+              min={0}
+              max={2000}
+              step={5}
+              ariaLabel={t("settings.playback.audioDelay.aria")}
+              ariaValueText={t("settings.playback.audioDelay.value", {
+                count: delayPreview,
+              })}
+              formatValue={(v) =>
+                t("settings.playback.audioDelay.value", { count: v })}
+              value={delayPreview}
+              presets={[{ value: 0, ariaLabel: t("common.reset") }]}
+              oninput={(v) => (delayPreview = v)}
+              onchange={(v) => playbackPrefs.setAudioDelayMs(v)}
+            />
+            <span class="settings-slider-value" style="min-width: 64px"
+              >{t("settings.playback.audioDelay.value", {
+                count: delayPreview,
+              })}</span
+            >
+          </div>
+        {/snippet}
+      </SettingsRow>
+    </SettingsGroup>
+
+    <SettingsGroup label={t("settings.playback.group.audio")} icon="volume">
+      <SettingsRow
+        label={t("settings.playback.replayGain.label")}
+        demo="playback.replayGain"
+        hint={replayGainHint()}
+      >
+        {#snippet control()}
+          <div class="pill-group pill-group-3">
+            <button
+              class="pill-btn"
+              class:active={playbackPrefs.replayGainMode === "off"}
+              onclick={() => playbackPrefs.setReplayGainMode("off")}
+              >{t("settings.playback.replayGain.off")}</button
+            >
+            <button
+              class="pill-btn"
+              class:active={playbackPrefs.replayGainMode === "tags"}
+              onclick={() => playbackPrefs.setReplayGainMode("tags")}
+              >{t("settings.playback.replayGain.tags")}</button
+            >
+            <button
+              class="pill-btn"
+              class:active={playbackPrefs.replayGainMode === "normalize"}
+              onclick={() => playbackPrefs.setReplayGainMode("normalize")}
+              >{t("settings.playback.replayGain.normalize")}</button
+            >
+          </div>
+        {/snippet}
+      </SettingsRow>
+    </SettingsGroup>
+  </SettingsAdvanced>
 </div>

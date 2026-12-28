@@ -10105,3 +10105,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------------
+Applies to: space images in the Nebula theme (resized)
+--------------------------------------------------------------------------------
+
+Cosmic Cliffs in the Carina Nebula: NASA, ESA, CSA, STScI
+Webb First Deep Field (SMACS 0723): NASA, ESA, CSA, STScI
+Bubble Nebula (NGC 7635): NASA, ESA, Hubble Heritage Team (STScI/AURA)

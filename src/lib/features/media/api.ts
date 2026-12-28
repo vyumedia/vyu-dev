@@ -1,3 +1,5 @@
+import { historyPaused } from "$lib/services/storage";
+import { rotatedSize } from "$lib/shared/rotatedSize";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type {
@@ -260,7 +262,11 @@ export async function invokeGetAudioLoudness(
   path: string,
   allowScan: boolean,
 ): Promise<AudioLoudnessInfo | null> {
-  return invoke("get_audio_loudness", { path, allowScan });
+  return invoke("get_audio_loudness", {
+    path,
+    allowScan,
+    remember: !historyPaused(),
+  });
 }
 
 export async function invokePrepareAudioTrack(
@@ -535,53 +541,16 @@ export async function exportEditedImage(
     const w = img.naturalWidth;
     const h = img.naturalHeight;
 
-    const isQuarterTurn = Math.abs(snapshot.rotation % 180) === 90;
-    let b = snapshot.cropBounds;
-
-    // Crop bounds are set relative to the displayed (rotated) image.
-    // For quarter-turn rotations, swap the bounds to match natural coordinates.
-    if (isQuarterTurn) {
-      const normRot = ((snapshot.rotation % 360) + 360) % 360;
-      if (normRot === 90) {
-        // 90° CW: displayed width = natural height, displayed height = natural width
-        b = {
-          left: snapshot.cropBounds.top,
-          top: snapshot.cropBounds.right,
-          right: snapshot.cropBounds.bottom,
-          bottom: snapshot.cropBounds.left,
-        };
-      } else {
-        // 270° CW (= -90°): displayed width = natural height, displayed height = natural width
-        b = {
-          left: snapshot.cropBounds.bottom,
-          top: snapshot.cropBounds.left,
-          right: snapshot.cropBounds.top,
-          bottom: snapshot.cropBounds.right,
-        };
-      }
-    }
-
-    const cropW = Math.round(w * (1 - b.left - b.right));
-    const cropH = Math.round(h * (1 - b.top - b.bottom));
-    const cropX = Math.round(b.left * w);
-    const cropY = Math.round(b.top * h);
-
+    const box = rotatedSize(w, h, snapshot.rotation);
+    const b = snapshot.cropBounds;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Could not create canvas context");
 
-    if (isQuarterTurn) {
-      canvas.width = Math.max(1, cropH);
-      canvas.height = Math.max(1, cropW);
-    } else if (snapshot.rotation !== 0) {
-      // Arbitrary rotation — expand canvas to fit the full rotated image
-      const cos = Math.abs(Math.cos((snapshot.rotation * Math.PI) / 180));
-      const sin = Math.abs(Math.sin((snapshot.rotation * Math.PI) / 180));
-      canvas.width = Math.max(1, Math.round(cropW * cos + cropH * sin));
-      canvas.height = Math.max(1, Math.round(cropW * sin + cropH * cos));
-    } else {
-      canvas.width = Math.max(1, cropW);
-      canvas.height = Math.max(1, cropH);
-    }
+    canvas.width = Math.max(1, Math.round(box.width * (1 - b.left - b.right)));
+    canvas.height = Math.max(
+      1,
+      Math.round(box.height * (1 - b.top - b.bottom)),
+    );
 
     // Ensure the expanded canvas is transparent, not black
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -599,28 +568,14 @@ export async function exportEditedImage(
     }
 
     ctx.save();
-    ctx.translate(canvas.width / 2, canvas.height / 2);
-
-    if (snapshot.rotation !== 0) {
-      ctx.rotate((snapshot.rotation * Math.PI) / 180);
-    }
-
-    if (snapshot.flipped || snapshot.flippedVertical) {
-      ctx.scale(snapshot.flipped ? -1 : 1, snapshot.flippedVertical ? -1 : 1);
-    }
-
-    ctx.drawImage(
-      img,
-      cropX,
-      cropY,
-      cropW,
-      cropH,
-      -cropW / 2,
-      -cropH / 2,
-      cropW,
-      cropH,
+    // The crop handles measure the rotated frame in display coordinates.
+    ctx.translate(
+      Math.round(box.width) / 2 - Math.round(b.left * box.width),
+      Math.round(box.height) / 2 - Math.round(b.top * box.height),
     );
-
+    ctx.rotate((snapshot.rotation * Math.PI) / 180);
+    ctx.scale(snapshot.flipped ? -1 : 1, snapshot.flippedVertical ? -1 : 1);
+    ctx.drawImage(img, -w / 2, -h / 2);
     ctx.restore();
   } finally {
     URL.revokeObjectURL(url);

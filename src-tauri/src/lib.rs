@@ -1,3 +1,4 @@
+mod cache_crypto;
 mod commands;
 mod constants;
 mod database;
@@ -57,11 +58,10 @@ pub fn run() {
     let config_for_setup = system_config.clone();
     let launch_minimized = config_for_setup.launch_minimized;
     let mut builder = tauri::Builder::default();
+    builder = builder.manage(state::window::Visibility::default());
     builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
         if let Some(window) = app.get_webview_window("main") {
-            let _ = window.unminimize();
-            let _ = window.show();
-            let _ = window.set_focus();
+            state::window::show(&window);
         }
         if let Some(file) = argv.iter().skip(1).find(|arg| Path::new(arg).is_file()) {
             let _ = app.emit("system:open-file", file.clone());
@@ -77,9 +77,9 @@ pub fn run() {
             let cache_dir = commands::thumbnail::thumb_cache_dir(ctx.app_handle()).to_path_buf();
             let raw_path = request.uri().path().trim_start_matches('/').to_string();
             tauri::async_runtime::spawn_blocking(move || {
-                // Only serve flat `.jpg` filenames from the thumbnail cache directory.
+                // Only serve flat, encrypted `.vyt` filenames from the thumbnail cache directory.
                 let safe = !raw_path.is_empty()
-                    && raw_path.ends_with(".jpg")
+                    && raw_path.ends_with(".vyt")
                     && !raw_path.contains('/')
                     && !raw_path.contains('\\')
                     && !raw_path.contains("..");
@@ -92,8 +92,8 @@ pub fn run() {
                     return;
                 }
                 let file_path = cache_dir.join(&raw_path);
-                match fs::read(&file_path) {
-                    Ok(bytes) => {
+                match commands::thumbnail::read_thumb(&file_path) {
+                    Some(bytes) => {
                         let resp = tauri::http::Response::builder()
                             .status(200)
                             .header("Content-Type", "image/jpeg")
@@ -103,7 +103,7 @@ pub fn run() {
                             .unwrap();
                         responder.respond(resp);
                     }
-                    Err(_) => {
+                    None => {
                         let resp = tauri::http::Response::builder()
                             .status(404)
                             .header("Access-Control-Allow-Origin", "*")
@@ -232,6 +232,7 @@ pub fn run() {
             db_set_setting,
             db_batch_upsert_file_metadata,
             clear_all_markers,
+            clear_view_history,
             factory_reset_database,
             create_collection_folder,
             delete_collection_folder,
@@ -246,6 +247,8 @@ pub fn run() {
             set_pip_background,
             recover_pip_window,
             reveal_window,
+            hide_window,
+            set_window_reduced_motion,
             set_window_bounds,
             animate_window_bounds,
             get_system_restart_status,
@@ -323,59 +326,16 @@ pub fn run() {
 
             util::cleanup_vyu_temp();
 
-            // Silently clean orphaned thumbnail cache entries in background at startup
-            let cache_dir = commands::thumbnail::thumb_cache_dir(app.handle()).to_path_buf();
-            // Allow the WebView asset protocol to serve cached thumbnails directly
-            // from disk without base64 encoding or IPC byte copying.
-            let _ = app
-                .asset_protocol_scope()
-                .allow_directory(&cache_dir, true);
-            std::thread::spawn(move || {
-                // Drop legacy thumbnail entries when quality/pixel handling changes.
-                // Preview frames (`_pv2_`) stay.
-                let version_marker = cache_dir.join(".thumb-v3");
-                if !version_marker.exists() {
-                    if let Ok(entries) = fs::read_dir(&cache_dir) {
-                        for entry in entries.flatten() {
-                            let path = entry.path();
-                            let is_thumb_file = path
-                                .extension()
-                                .and_then(|ext| ext.to_str())
-                                .map(|ext| ext == "jpg" || ext == "src")
-                                .unwrap_or(false);
-                            if !is_thumb_file {
-                                continue;
-                            }
-                            let name = path
-                                .file_name()
-                                .map(|name| name.to_string_lossy().into_owned())
-                                .unwrap_or_default();
-                            if !name.contains("_v3_") && !name.contains("_pv2_") {
-                                let _ = fs::remove_file(&path);
-                            }
-                        }
-                    }
-                    let _ = fs::write(&version_marker, b"");
-                }
+            if let Ok(cache_root) = app.path().app_cache_dir() {
+                commands::display::discard_leftover_media(&cache_root);
+            }
 
+            let cache_dir = commands::thumbnail::thumb_cache_dir(app.handle()).to_path_buf();
+            std::thread::spawn(move || {
+                commands::thumbnail::remove_plaintext_thumbs(&cache_dir);
                 // Defer 5s — avoids I/O contention during app init
                 std::thread::sleep(Duration::from_secs(5));
-                if cache_dir.exists() {
-                    if let Ok(entries) = fs::read_dir(&cache_dir) {
-                        for entry in entries.flatten() {
-                            let p = entry.path();
-                            if p.extension().map_or(false, |e| e == "src") {
-                                if let Ok(src) = fs::read_to_string(&p) {
-                                    let src = src.trim();
-                                    if !std::path::Path::new(src).exists() {
-                                        let _ = fs::remove_file(&p);
-                                        let _ = fs::remove_file(p.with_extension("jpg"));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                commands::thumbnail::sweep_thumb_cache(&cache_dir);
             });
 
             let args: Vec<String> = std::env::args().collect();
@@ -432,7 +392,9 @@ pub fn run() {
                     .unwrap_or(false);
                 if clear {
                     let _ = fs::remove_dir_all(commands::thumbnail::thumb_cache_dir(app_handle));
-                    commands::display::clear_display_caches(app_handle);
+                }
+                if let Ok(cache_root) = app_handle.path().app_cache_dir() {
+                    commands::display::purge_prepared_media(&cache_root);
                 }
             }
         });

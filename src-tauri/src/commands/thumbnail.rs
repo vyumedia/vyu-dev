@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
@@ -11,6 +11,7 @@ use futures::stream::FuturesUnordered;
 use futures::StreamExt;
 use tauri::Manager;
 
+use crate::cache_crypto;
 use crate::commands::comics::comic_first_page_image;
 use crate::commands::thumbnail_win::{
     clean_cover_art_bytes_to_jpeg, decode_bytes_wic_to_jpeg, decode_image_wic_to_jpeg,
@@ -22,7 +23,7 @@ use crate::constants::{
 };
 use crate::types::{MediaKind, ThumbState};
 use crate::util::{
-    canonicalize_path, decode_image_bytes, format_data_url, hash_path_xxh3, is_jpeg_file, linear_light_filter,
+    canonicalize_path, decode_image_bytes, format_data_url, is_jpeg_file, linear_light_filter,
     open_image_auto, run_ffmpeg, run_ffmpeg_low_priority, IMAGE_MAX_ALLOC, IMAGE_MAX_DIMENSION,
 };
 
@@ -42,6 +43,15 @@ const THUMB_MIN_SIZE: u32 = 32;
 const THUMB_MAX_SIZE: u32 = 1024;
 /// Bump when thumbnail pixel handling or quality changes. Startup removes older entries.
 const THUMB_VERSION: &str = "v3";
+/// Bump when the frontend changes its preview bucket math or the backend
+/// changes how preview frames are selected.
+const PREVIEW_VERSION: &str = "pv2";
+/// Encrypted JPEG. Names are `{path hash}_{mtime hash}_{version}_{size}.vyt`.
+const THUMB_EXT: &str = "vyt";
+/// Encrypted source path, one `{path hash}.src` per source file.
+const SOURCE_EXT: &str = "src";
+/// Entries this young may belong to a job that is still running.
+const SWEEP_MIN_AGE: Duration = Duration::from_secs(120);
 
 fn clamp_thumb_size(size: u32) -> u32 {
     size.clamp(THUMB_MIN_SIZE, THUMB_MAX_SIZE)
@@ -64,12 +74,13 @@ static CACHED_THUMB_DIR: OnceLock<PathBuf> = OnceLock::new();
 
 pub fn thumb_cache_dir(app: &tauri::AppHandle) -> &Path {
     CACHED_THUMB_DIR.get_or_init(|| {
-        let dir = app
+        let root = app
             .path()
             .app_cache_dir()
-            .unwrap_or_else(|_| std::env::temp_dir())
-            .join("thumbnails");
+            .unwrap_or_else(|_| std::env::temp_dir());
+        let dir = root.join("thumbnails");
         let _ = fs::create_dir_all(&dir);
+        cache_crypto::init(&root.join("thumbnails.key"));
         dir
     })
 }
@@ -121,31 +132,78 @@ fn open_jpeg_scaled(path: &Path, short_side: u32) -> Result<image::DynamicImage,
         .ok_or_else(|| "JPEG decode produced invalid buffer".into())
 }
 
-/// Atomically write thumbnail JPEG + `.src` metadata sidecar so concurrent
-/// readers (like WebView2's asset protocol) never see a partially written file.
-fn write_thumb_atomic(thumb_path: &Path, src_path: &Path, jpeg_bytes: &[u8], orig_path: &Path) {
-    let tmp_path = thumb_path.with_extension("jpg.tmp");
-    if fs::write(&tmp_path, jpeg_bytes).is_ok() {
-        if fs::rename(&tmp_path, thumb_path).is_err() {
-            let _ = fs::remove_file(&tmp_path);
-            let _ = fs::write(thumb_path, jpeg_bytes);
+fn path_hash(canonical: &str) -> String {
+    cache_crypto::keyed_name(canonical.as_bytes())
+}
+
+/// Cache name without its size suffix. The modification time is hashed too, so
+/// a name cannot be matched to a known file by its date.
+fn thumb_key(hash: &str, mtime: u64, suffix: &str) -> String {
+    let stamp = cache_crypto::keyed_name(&mtime.to_le_bytes());
+    format!("{hash}_{stamp}_{suffix}")
+}
+
+fn thumb_path_for(cache_dir: &Path, hash: &str, mtime: u64, size: u32) -> PathBuf {
+    let key = thumb_key(hash, mtime, &format!("{THUMB_VERSION}_{size}"));
+    cache_dir.join(format!("{key}.{THUMB_EXT}"))
+}
+
+fn has_ext(path: &Path, ext: &str) -> bool {
+    path.extension().is_some_and(|e| e == ext)
+}
+
+/// `{hash}` from `{hash}_{stamp}_...` or `{hash}.src`.
+fn entry_hash(path: &Path) -> Option<&str> {
+    path.file_stem()?.to_str()?.split('_').next()
+}
+
+/// Encrypt a finished thumbnail into the cache. The source record is written
+/// first so the startup sweep can always tell which file a thumbnail came from.
+fn store_thumb(thumb_path: &Path, jpeg_bytes: &[u8], orig_path: &Path) -> Result<(), String> {
+    if let (Some(dir), Some(hash)) = (thumb_path.parent(), entry_hash(thumb_path)) {
+        let source = dir.join(format!("{hash}.{SOURCE_EXT}"));
+        if !source.is_file() {
+            cache_crypto::write_sealed(&source, orig_path.to_string_lossy().as_bytes())?;
         }
-    } else {
-        let _ = fs::write(thumb_path, jpeg_bytes);
     }
-    let _ = fs::write(src_path, orig_path.to_string_lossy().as_ref());
+    cache_crypto::write_sealed(thumb_path, jpeg_bytes)
+}
+
+/// Decrypt a cached thumbnail. Unreadable entries are dropped so the next
+/// request rebuilds them.
+pub fn read_thumb(thumb_path: &Path) -> Option<Vec<u8>> {
+    let bytes = cache_crypto::read_sealed(thumb_path).filter(|bytes| !bytes.is_empty());
+    if bytes.is_none() {
+        let _ = fs::remove_file(thumb_path);
+    }
+    bytes
+}
+
+/// FFmpeg can only write a plain file. Keep it beside the cache entry for as
+/// long as it takes to read back, and remove it on every exit path.
+struct PlainOutput(PathBuf);
+
+impl PlainOutput {
+    fn beside(thumb_path: &Path) -> Self {
+        Self(thumb_path.with_extension(format!("{}.jpg", uuid::Uuid::new_v4().simple())))
+    }
+}
+
+impl Drop for PlainOutput {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
 }
 
 // Encode + write thumbnail (single-pass fused integer area downscale + alpha flatten)
 fn encode_and_save_thumbnail(
     img: &image::DynamicImage,
     thumb_path: &Path,
-    src_path: &Path,
     short_side: u32,
     orig_path: &Path,
 ) -> Result<Vec<u8>, String> {
     let jpeg_bytes = encode_dynamic_image_fast_jpeg(img, short_side)?;
-    write_thumb_atomic(thumb_path, src_path, &jpeg_bytes, orig_path);
+    store_thumb(thumb_path, &jpeg_bytes, orig_path)?;
     Ok(jpeg_bytes)
 }
 
@@ -226,9 +284,7 @@ fn generate_video_frame(
 }
 
 fn preview_cache_key(hash: &str, mtime: u64, bucket: u32, width: u32) -> String {
-    // Bump `pv2` when the frontend changes its preview bucket math or the
-    // backend changes how frames are selected.
-    format!("{hash}_{mtime}_pv2_{bucket}_{width}")
+    thumb_key(hash, mtime, &format!("{PREVIEW_VERSION}_{bucket}_{width}"))
 }
 
 fn generate_video_preview_frame(
@@ -430,46 +486,38 @@ fn try_extract_raw_preview(path: &str, thumb_path: &Path) -> Result<Option<Strin
 fn thumbnail_via_ffmpeg(
     path: &str,
     thumb_path: &Path,
-    src_path: &Path,
     kind: &MediaKind,
     size: u32,
 ) -> Result<Vec<u8>, String> {
+    let output = PlainOutput::beside(thumb_path);
+    let plain_path = output.0.as_path();
     let result = if kind.is_video {
-        generate_video_frame(path, thumb_path, size)
+        generate_video_frame(path, plain_path, size)
     } else if kind.is_ffmpeg_image || (kind.is_image && !kind.is_raw) {
         // ICO and a few other image containers can contain frames that the
         // `image` crate refuses (for example RGB PNG entries inside ICO). This
         // is also the fallback when the native decoder fails.
-        generate_ffmpeg_image_frame(path, thumb_path, size)
+        generate_ffmpeg_image_frame(path, plain_path, size)
     } else if kind.is_raw {
         // Fast path: extract embedded JPEG preview, decode + scale via image crate
-        let fast_result = try_extract_raw_preview(path, thumb_path);
+        let fast_result = try_extract_raw_preview(path, plain_path);
         if let Ok(Some(_)) = fast_result {
-            let cached_thumb = thumb_path.to_path_buf();
-            match open_jpeg_scaled(thumb_path, size).or_else(|_| {
-                open_image_auto(thumb_path)
+            match open_jpeg_scaled(plain_path, size).or_else(|_| {
+                open_image_auto(plain_path)
                     .map_err(|e| format!("Failed to open embedded JPEG: {e}"))
             }) {
                 Ok(img) => {
-                    let bytes = encode_and_save_thumbnail(
-                        &img,
-                        &cached_thumb,
-                        src_path,
-                        size,
-                        Path::new(path),
-                    )?;
-                    let _ = fs::write(src_path, path);
-                    return Ok(bytes);
+                    return encode_and_save_thumbnail(&img, thumb_path, size, Path::new(path));
                 }
                 Err(_) => {
-                    let _ = fs::remove_file(thumb_path);
+                    let _ = fs::remove_file(plain_path);
                 }
             }
         }
-        generate_ffmpeg_image_frame(path, thumb_path, size)
+        generate_ffmpeg_image_frame(path, plain_path, size)
     } else if kind.is_audio {
-        match try_extract_audio_cover_art(path, thumb_path) {
-            Ok(Some(_)) => Ok(Some(thumb_path.to_string_lossy().to_string())),
+        match try_extract_audio_cover_art(path, plain_path) {
+            Ok(Some(_)) => Ok(Some(plain_path.to_string_lossy().to_string())),
             // No waveform fallback — placeholder icon shown by frontend
             _ => Ok(None),
         }
@@ -478,11 +526,14 @@ fn thumbnail_via_ffmpeg(
     };
     match result {
         Ok(Some(_)) => {
-            let _ = fs::write(src_path, path);
-            fs::read(thumb_path).map_err(|e| format!("Failed to read FFmpeg output: {e}"))
+            let bytes =
+                fs::read(plain_path).map_err(|e| format!("Failed to read FFmpeg output: {e}"))?;
+            if !bytes.is_empty() {
+                store_thumb(thumb_path, &bytes, Path::new(path))?;
+            }
+            Ok(bytes)
         }
         Ok(None) => {
-            let _ = fs::remove_file(thumb_path);
             if kind.is_audio {
                 // Coverless audio is a normal, permanent state.
                 Ok(Vec::new())
@@ -490,10 +541,7 @@ fn thumbnail_via_ffmpeg(
                 Err("FFmpeg thumbnail generation failed (no output)".into())
             }
         }
-        Err(e) => {
-            let _ = fs::remove_file(thumb_path);
-            Err(e)
-        }
+        Err(e) => Err(e),
     }
 }
 
@@ -532,13 +580,13 @@ fn find_existing_cached_thumb(
     mtime: u64,
     thumb_size: u32,
 ) -> Option<PathBuf> {
-    let exact = cache_dir.join(format!("{hash}_{mtime}_{THUMB_VERSION}_{thumb_size}.jpg"));
+    let exact = thumb_path_for(cache_dir, hash, mtime, thumb_size);
     if exact.is_file() {
         return Some(exact);
     }
     if thumb_size <= 128 {
         for larger in [384u32, 512u32] {
-            let candidate = cache_dir.join(format!("{hash}_{mtime}_{THUMB_VERSION}_{larger}.jpg"));
+            let candidate = thumb_path_for(cache_dir, hash, mtime, larger);
             if candidate.is_file() {
                 return Some(candidate);
             }
@@ -556,7 +604,7 @@ fn source_mtime(path: &Path) -> u64 {
         .unwrap_or(0)
 }
 
-/// Extract just the `.jpg` filename from a cache path for `vyuthumb://` serving.
+/// Extract just the filename from a cache path for `vyuthumb://` serving.
 #[inline]
 fn thumb_file_name(path: &Path) -> String {
     path.file_name()
@@ -618,7 +666,7 @@ async fn thumbnail_for_path_inner(
         .unwrap_or(0);
     let file_len = src_meta.len();
     let canon_str = canonical.to_string_lossy().to_string();
-    let hash = hash_path_xxh3(&canon_str);
+    let hash = path_hash(&canon_str);
 
     if kind.is_document {
         return cached_document_thumbnail(cache_dir, &hash, mtime, thumb_size);
@@ -654,9 +702,7 @@ async fn thumbnail_for_path_inner(
     let job_result = match tokio::time::timeout(
         THUMBNAIL_JOB_TIMEOUT,
         pool.run(move || -> Result<Option<String>, String> {
-            let cache_key = format!("{hash_c}_{mtime}_{THUMB_VERSION}_{thumb_size}");
-            let thumb_path = cache_dir_c.join(format!("{cache_key}.jpg"));
-            let src_path = cache_dir_c.join(format!("{cache_key}.src"));
+            let thumb_path = thumb_path_for(&cache_dir_c, &hash_c, mtime, thumb_size);
 
             // Double-check disk cache inside worker in case a peer just finished it.
             if thumb_path.is_file() {
@@ -667,7 +713,7 @@ async fn thumbnail_for_path_inner(
 
             let produced_bytes: Option<Vec<u8>> = if kind_c.is_comic {
                 let img = comic_first_page_image(&path_c)?;
-                let bytes = encode_and_save_thumbnail(&img, &thumb_path, &src_path, thumb_size, orig)?;
+                let bytes = encode_and_save_thumbnail(&img, &thumb_path, thumb_size, orig)?;
                 Some(bytes)
             } else if kind_c.is_audio {
                 match extract_audio_cover_fast(orig, &ext_c) {
@@ -680,13 +726,12 @@ async fn thumbnail_for_path_inner(
                                 encode_and_save_thumbnail(
                                     &img,
                                     &thumb_path,
-                                    &src_path,
                                     thumb_size,
                                     orig,
                                 )
                             })?;
                         if !thumb_path.is_file() {
-                            write_thumb_atomic(&thumb_path, &src_path, &jpeg, orig);
+                            store_thumb(&thumb_path, &jpeg, orig)?;
                         }
                         Some(jpeg)
                     }
@@ -697,7 +742,7 @@ async fn thumbnail_for_path_inner(
                     None => {
                         // Unhandled container (e.g., OGG/WMA): low-priority FFmpeg fallback.
                         let bytes =
-                            thumbnail_via_ffmpeg(&path_c, &thumb_path, &src_path, &kind_c, thumb_size)?;
+                            thumbnail_via_ffmpeg(&path_c, &thumb_path, &kind_c, thumb_size)?;
                         if bytes.is_empty() {
                             None
                         } else {
@@ -709,12 +754,12 @@ async fn thumbnail_for_path_inner(
                 // Tier 1: Windows Shell (`IShellItemImageFactory` — hits thumbcache_*.db
                 // or Media Foundation hardware decoder in 0.5–25 ms with zero FFmpeg).
                 if let Ok(jpeg) = extract_shell_thumbnail_to_jpeg(&path_c, thumb_size, false) {
-                    write_thumb_atomic(&thumb_path, &src_path, &jpeg, orig);
+                    store_thumb(&thumb_path, &jpeg, orig)?;
                     Some(jpeg)
                 } else {
                     // Tier 2: Optimized low-priority keyframe-only FFmpeg fallback.
                     let bytes =
-                        thumbnail_via_ffmpeg(&path_c, &thumb_path, &src_path, &kind_c, thumb_size)?;
+                        thumbnail_via_ffmpeg(&path_c, &thumb_path, &kind_c, thumb_size)?;
                     if bytes.is_empty() {
                         None
                     } else {
@@ -726,29 +771,29 @@ async fn thumbnail_for_path_inner(
                 let fast_raw = extract_raw_embedded_jpeg_fast(orig)
                     .and_then(|raw_jpg| decode_bytes_wic_to_jpeg(&raw_jpg, thumb_size).ok());
                 if let Some(jpeg) = fast_raw {
-                    write_thumb_atomic(&thumb_path, &src_path, &jpeg, orig);
+                    store_thumb(&thumb_path, &jpeg, orig)?;
                     Some(jpeg)
                 } else if let Ok(jpeg) = extract_shell_thumbnail_to_jpeg(&path_c, thumb_size, false)
                 {
-                    write_thumb_atomic(&thumb_path, &src_path, &jpeg, orig);
+                    store_thumb(&thumb_path, &jpeg, orig)?;
                     Some(jpeg)
                 } else {
                     let bytes =
-                        thumbnail_via_ffmpeg(&path_c, &thumb_path, &src_path, &kind_c, thumb_size)?;
+                        thumbnail_via_ffmpeg(&path_c, &thumb_path, &kind_c, thumb_size)?;
                     Some(bytes)
                 }
             } else if kind_c.is_ffmpeg_image {
                 // GIF/HEIC/HEIF: try SIMD WIC or Shell first before spawning FFmpeg.
                 if let Ok(jpeg) = decode_image_wic_to_jpeg(orig, thumb_size) {
-                    write_thumb_atomic(&thumb_path, &src_path, &jpeg, orig);
+                    store_thumb(&thumb_path, &jpeg, orig)?;
                     Some(jpeg)
                 } else if let Ok(jpeg) = extract_shell_thumbnail_to_jpeg(&path_c, thumb_size, false)
                 {
-                    write_thumb_atomic(&thumb_path, &src_path, &jpeg, orig);
+                    store_thumb(&thumb_path, &jpeg, orig)?;
                     Some(jpeg)
                 } else {
                     let bytes =
-                        thumbnail_via_ffmpeg(&path_c, &thumb_path, &src_path, &kind_c, thumb_size)?;
+                        thumbnail_via_ffmpeg(&path_c, &thumb_path, &kind_c, thumb_size)?;
                     Some(bytes)
                 }
             } else {
@@ -759,15 +804,13 @@ async fn thumbnail_for_path_inner(
                 // Tier 1: Windows SIMD WIC for JPEG/PNG/BMP/TIFF/ICO (skips slow
                 // out-of-proc UWP WebP WIC codec so WebP stays fast and low-RAM).
                 let fast_img = if !is_webp {
-                    decode_image_wic_to_jpeg(orig, thumb_size).ok().map(|jpeg| {
-                        write_thumb_atomic(&thumb_path, &src_path, &jpeg, orig);
-                        jpeg
-                    })
+                    decode_image_wic_to_jpeg(orig, thumb_size).ok()
                 } else {
                     None
                 };
 
                 if let Some(jpeg) = fast_img {
+                    store_thumb(&thumb_path, &jpeg, orig)?;
                     Some(jpeg)
                 } else {
                     // Tier 2: Pure-Rust in-process decoder (WebP, AVIF, etc.) + fused
@@ -783,7 +826,6 @@ async fn thumbnail_for_path_inner(
                                 let bytes = encode_and_save_thumbnail(
                                     &img,
                                     &thumb_path,
-                                    &src_path,
                                     thumb_size,
                                     orig,
                                 )?;
@@ -793,7 +835,6 @@ async fn thumbnail_for_path_inner(
                                 let bytes = thumbnail_via_ffmpeg(
                                     &path_c,
                                     &thumb_path,
-                                    &src_path,
                                     &kind_c,
                                     thumb_size,
                                 )?;
@@ -804,7 +845,6 @@ async fn thumbnail_for_path_inner(
                         let bytes = thumbnail_via_ffmpeg(
                             &path_c,
                             &thumb_path,
-                            &src_path,
                             &kind_c,
                             thumb_size,
                         )?;
@@ -882,14 +922,14 @@ pub async fn get_video_preview(
 
     let canonical = canonicalize_path(&path)?;
     let canonical_str = canonical.to_string_lossy().to_string();
-    let hash = hash_path_xxh3(&canonical_str);
+    let hash = path_hash(&canonical_str);
     let mtime = source_mtime(&canonical);
     let cache_dir = thumb_cache_dir(&app).to_path_buf();
     let cache_key = preview_cache_key(&hash, mtime, bucket, width);
-    let preview_path = cache_dir.join(format!("{cache_key}.jpg"));
+    let preview_path = cache_dir.join(format!("{cache_key}.{THUMB_EXT}"));
 
-    if let Ok(bytes) = fs::read(&preview_path) {
-        if !bytes.is_empty() {
+    if preview_path.is_file() {
+        if let Some(bytes) = read_thumb(&preview_path) {
             return Ok(format_data_url(&bytes));
         }
     }
@@ -917,24 +957,25 @@ pub async fn get_video_preview(
     };
 
     let path_c = canonical_str;
-    let preview_path_c = preview_path.clone();
     let cache_dir_c = cache_dir.clone();
     let prefer_fast = fast.unwrap_or(false);
     let spawn_result = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<u8>, String> {
+        let output = PlainOutput::beside(&preview_path);
+        let plain_path = output.0.as_path();
         // Try an accurate frame first, but bail out quickly. Long-GOP or very
         // high-resolution sources fall back to a nearby keyframe. A failed or
         // timed-out attempt must not abort the fallback chain.
         let mut generated = if prefer_fast {
             None
         } else {
-            generate_video_preview_frame(&path_c, &preview_path_c, time_secs, width, false)
+            generate_video_preview_frame(&path_c, plain_path, time_secs, width, false)
                 .ok()
                 .flatten()
         };
         if generated.is_none() {
             generated = generate_video_preview_frame(
                 &path_c,
-                &preview_path_c,
+                plain_path,
                 time_secs,
                 width,
                 true,
@@ -946,7 +987,7 @@ pub async fn get_video_preview(
         if generated.is_none() && time_secs > 10.0 {
             generated = generate_video_preview_frame(
                 &path_c,
-                &preview_path_c,
+                plain_path,
                 time_secs - 10.0,
                 width,
                 true,
@@ -957,28 +998,29 @@ pub async fn get_video_preview(
         // Absolute last resort: the first decodable frame, so the hover frame
         // never collapses into a timestamp-only tooltip.
         if generated.is_none() {
-            generated = generate_video_preview_frame(&path_c, &preview_path_c, 0.0, width, true)
+            generated = generate_video_preview_frame(&path_c, plain_path, 0.0, width, true)
                 .ok()
                 .flatten();
         }
         if generated.is_none() {
-            generated = generate_video_preview_frame(&path_c, &preview_path_c, 0.0, width, false)
+            generated = generate_video_preview_frame(&path_c, plain_path, 0.0, width, false)
                 .ok()
                 .flatten();
         }
         if generated.is_none() {
-            let _ = fs::remove_file(&preview_path_c);
             return Ok(Vec::new());
         }
 
         let bytes =
-            fs::read(&preview_path_c).map_err(|e| format!("Failed to read preview frame: {e}"))?;
+            fs::read(plain_path).map_err(|e| format!("Failed to read preview frame: {e}"))?;
         if bytes.is_empty() {
-            let _ = fs::remove_file(&preview_path_c);
             return Ok(Vec::new());
         }
 
-        record_cache_write(bytes.len() as u64, &cache_dir_c);
+        // The frame is already in memory, so a full disk only costs the cache.
+        if store_thumb(&preview_path, &bytes, Path::new(&path_c)).is_ok() {
+            record_cache_write(bytes.len() as u64, &cache_dir_c);
+        }
         Ok(bytes)
     })
     .await;
@@ -1121,13 +1163,10 @@ pub async fn store_thumbnail(
         let canonical = canonicalize_path(&path)?;
         let path = canonical.to_string_lossy();
         let mtime = source_mtime(&canonical);
-        let hash = hash_path_xxh3(&path);
-        let cache_key = format!("{hash}_{mtime}_{THUMB_VERSION}_{size}");
-        let thumb_path = cache_dir.join(format!("{cache_key}.jpg"));
-        let src_path = cache_dir.join(format!("{cache_key}.src"));
+        let hash = path_hash(&path);
+        let thumb_path = thumb_path_for(&cache_dir, &hash, mtime, size);
 
-        fs::write(&thumb_path, &bytes).map_err(|e| format!("Failed to write thumbnail: {e}"))?;
-        let _ = fs::write(&src_path, path.as_ref());
+        store_thumb(&thumb_path, &bytes, &canonical)?;
         record_cache_write(bytes.len() as u64, &cache_dir);
         Ok(())
     })
@@ -1141,28 +1180,20 @@ pub async fn store_thumbnail(
 pub async fn remove_thumbnail(app: tauri::AppHandle, path: String) -> Result<u64, String> {
     let cache_dir = thumb_cache_dir(&app).to_path_buf();
     tauri::async_runtime::spawn_blocking(move || -> Result<u64, String> {
-        let target = canonicalize_path(&path)
-            .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or(path);
+        let hashes = match canonicalize_path(&path) {
+            Ok(canonical) => vec![path_hash(&canonical.to_string_lossy())],
+            // The source is already gone; cached names use its verbatim form.
+            Err(_) => vec![path_hash(&format!("{VERBATIM_PREFIX}{path}")), path_hash(&path)],
+        };
         let entries = fs::read_dir(&cache_dir).map_err(|e| e.to_string())?;
         let mut freed = 0u64;
         for entry in entries.flatten() {
-            let src_path = entry.path();
-            if src_path.extension().and_then(|e| e.to_str()) != Some("src") {
+            let entry_path = entry.path();
+            if !entry_hash(&entry_path).is_some_and(|hash| hashes.iter().any(|h| h == hash)) {
                 continue;
             }
-            let stored = match fs::read_to_string(&src_path) {
-                Ok(value) => value,
-                Err(_) => continue,
-            };
-            if stored.trim() != target {
-                continue;
-            }
-            let thumb_path = src_path.with_extension("jpg");
-            freed += fs::metadata(&thumb_path).map(|m| m.len()).unwrap_or(0);
             freed += entry.metadata().map(|m| m.len()).unwrap_or(0);
-            let _ = fs::remove_file(&thumb_path);
-            let _ = fs::remove_file(&src_path);
+            let _ = fs::remove_file(&entry_path);
         }
         if freed > 0 {
             // Force a recount on the next cache write instead of tracking deltas.
@@ -1212,7 +1243,7 @@ fn compute_cache_size(cache_dir: &Path) -> u64 {
     };
     let mut total: u64 = 0;
     for entry in entries.flatten() {
-        if entry.path().extension().map_or(false, |e| e == "jpg") {
+        if has_ext(&entry.path(), THUMB_EXT) {
             total += entry.metadata().map(|m| m.len()).unwrap_or(0);
         }
     }
@@ -1232,7 +1263,7 @@ fn try_evict_cache(cache_dir: &Path) -> u64 {
     let mut total: u64 = 0;
     for entry in entries.flatten() {
         let p = entry.path();
-        if p.extension().map_or(false, |e| e == "jpg") {
+        if has_ext(&p, THUMB_EXT) {
             if let Ok(meta) = entry.metadata() {
                 total += meta.len();
                 if let Ok(mtime) = meta.modified() {
@@ -1256,9 +1287,8 @@ fn try_evict_cache(cache_dir: &Path) -> u64 {
         if let Ok(meta) = jpg_path.metadata() {
             freed += meta.len();
         }
+        // The source record may be shared; the startup sweep drops unused ones.
         let _ = fs::remove_file(jpg_path);
-        let src_path = jpg_path.with_extension("src");
-        let _ = fs::remove_file(src_path);
     }
     CACHE_USED.store(total.saturating_sub(freed), Ordering::Relaxed);
     freed
@@ -1275,8 +1305,7 @@ pub async fn clear_thumbnail_cache(app: tauri::AppHandle) -> Result<u64, String>
     let entries = fs::read_dir(cache_dir).map_err(|e| e.to_string())?;
     for entry in entries.flatten() {
         let p = entry.path();
-        let ext = p.extension().map(|e| e.to_os_string()).unwrap_or_default();
-        if ext == "jpg" || ext == "src" {
+        if [THUMB_EXT, SOURCE_EXT, "jpg", "tmp"].iter().any(|ext| has_ext(&p, ext)) {
             freed += entry.metadata().map(|m| m.len()).unwrap_or(0);
             let _ = fs::remove_file(&p);
         }
@@ -1284,6 +1313,121 @@ pub async fn clear_thumbnail_cache(app: tauri::AppHandle) -> Result<u64, String>
     CACHE_USED.store(0, Ordering::Relaxed);
     Ok(freed)
 }
+
+/// True only when the source itself is missing. A file on an unplugged drive or
+/// unreachable share is not gone, so its thumbnails stay.
+fn source_is_gone(source: &Path, roots: &mut HashMap<PathBuf, bool>) -> bool {
+    let missing = matches!(
+        fs::symlink_metadata(source),
+        Err(e) if matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory)
+    );
+    if !missing {
+        return false;
+    }
+    let Some(root) = source.ancestors().last() else {
+        return true;
+    };
+    *roots
+        .entry(root.to_path_buf())
+        .or_insert_with(|| root.exists())
+}
+
+fn entry_is_settled(entry: &fs::DirEntry) -> bool {
+    entry
+        .metadata()
+        .and_then(|meta| meta.modified())
+        .ok()
+        .and_then(|modified| modified.elapsed().ok())
+        .is_some_and(|age| age > SWEEP_MIN_AGE)
+}
+
+/// Remove readable leftovers: thumbnails and source paths from versions that
+/// did not encrypt them, and FFmpeg output or temp files from a crash.
+pub fn remove_plaintext_thumbs(cache_dir: &Path) {
+    let Ok(entries) = fs::read_dir(cache_dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let old_source = has_ext(&path, SOURCE_EXT)
+            && path
+                .file_stem()
+                .is_some_and(|stem| stem.to_string_lossy().contains('_'));
+        let plain = has_ext(&path, "jpg") || has_ext(&path, "tmp");
+        if old_source || (plain && entry_is_settled(&entry)) {
+            let _ = fs::remove_file(&path);
+        }
+    }
+    let _ = fs::remove_file(cache_dir.join(".thumb-v3"));
+}
+
+/// Remove thumbnails that can no longer be used: the source was deleted, the
+/// key changed, or the entry was made by an older thumbnail version.
+pub fn sweep_thumb_cache(cache_dir: &Path) {
+    let Ok(entries) = fs::read_dir(cache_dir) else {
+        return;
+    };
+    let mut sources: HashMap<String, PathBuf> = HashMap::new();
+    let mut thumbs: HashMap<String, Vec<PathBuf>> = HashMap::new();
+    let current = [format!("_{THUMB_VERSION}_"), format!("_{PREVIEW_VERSION}_")];
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !entry_is_settled(&entry) {
+            continue;
+        }
+        let Some(hash) = entry_hash(&path).map(str::to_string) else {
+            continue;
+        };
+        if has_ext(&path, SOURCE_EXT) {
+            sources.insert(hash, path);
+        } else if has_ext(&path, THUMB_EXT) {
+            let name = path.to_string_lossy();
+            if current.iter().any(|version| name.contains(version.as_str())) {
+                thumbs.entry(hash).or_default().push(path);
+            } else {
+                let _ = fs::remove_file(&path);
+            }
+        }
+    }
+
+    // Includes thumbnails too young to sweep, which may share an older record.
+    let in_use = hashes_with_thumbs(cache_dir);
+    let mut roots = HashMap::new();
+    for (hash, record) in &sources {
+        let source = cache_crypto::read_sealed(record)
+            .and_then(|bytes| String::from_utf8(bytes).ok());
+        let usable = source.is_some_and(|path| !source_is_gone(Path::new(&path), &mut roots));
+        if usable && thumbs.remove(hash).is_some() {
+            continue;
+        }
+        if !usable || !in_use.contains(hash) {
+            let _ = fs::remove_file(record);
+        }
+    }
+    // What is left has no usable source record.
+    for path in thumbs.into_values().flatten() {
+        let has_record = entry_hash(&path)
+            .is_some_and(|hash| cache_dir.join(format!("{hash}.{SOURCE_EXT}")).is_file());
+        if !has_record {
+            let _ = fs::remove_file(path);
+        }
+    }
+    CACHE_USED.store(u64::MAX, Ordering::Release);
+}
+
+fn hashes_with_thumbs(cache_dir: &Path) -> HashSet<String> {
+    let Ok(entries) = fs::read_dir(cache_dir) else {
+        return HashSet::new();
+    };
+    entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| has_ext(path, THUMB_EXT))
+        .filter_map(|path| entry_hash(&path).map(str::to_string))
+        .collect()
+}
+
+const VERBATIM_PREFIX: &str = r"\\?\";
 
 fn strip_dir_prefix<'a>(path: &'a str, dir: &str) -> Option<&'a str> {
     let dir = dir.trim_end_matches(['\\', '/']);
@@ -1315,57 +1459,58 @@ pub async fn migrate_thumbnail_cache(
 ) -> Result<usize, String> {
     let cache_dir = thumb_cache_dir(&app).to_path_buf();
 
-    tauri::async_runtime::spawn_blocking(move || {
-        let mut migrated = 0usize;
+    tauri::async_runtime::spawn_blocking(move || migrate_thumbs(&cache_dir, &old_dir, &new_dir))
+        .await
+        .map_err(|e| format!("Thread join error: {e}"))?
+}
 
-        let entries = fs::read_dir(&cache_dir).map_err(|e| format!("Failed to read cache: {e}"))?;
+/// Carry thumbnails over to a renamed folder so they are not rebuilt.
+fn migrate_thumbs(cache_dir: &Path, old_dir: &str, new_dir: &str) -> Result<usize, String> {
+    // Cached names use canonical paths, which carry a `\\?\` prefix.
+    let new_root = canonicalize_path(new_dir)?;
+    let old_dir = old_dir.strip_prefix(VERBATIM_PREFIX).unwrap_or(old_dir);
 
-        for entry in entries {
-            let entry = entry.map_err(|e| format!("Failed to read entry: {e}"))?;
-            let path = entry.path();
+    let entries = fs::read_dir(cache_dir).map_err(|e| format!("Failed to read cache: {e}"))?;
+    let files: Vec<PathBuf> = entries.flatten().map(|entry| entry.path()).collect();
 
-            if path.extension().and_then(|e| e.to_str()) != Some("src") {
-                continue;
-            }
+    let mut moves: HashMap<String, PathBuf> = HashMap::new();
+    for record in files.iter().filter(|path| has_ext(path, SOURCE_EXT)) {
+        let Some(stored) = cache_crypto::read_sealed(record)
+            .and_then(|bytes| String::from_utf8(bytes).ok())
+        else {
+            continue;
+        };
+        let stored = stored.strip_prefix(VERBATIM_PREFIX).unwrap_or(&stored);
+        if let (Some(relative), Some(hash)) =
+            (strip_dir_prefix(stored, old_dir), entry_hash(record))
+        {
+            moves.insert(hash.to_string(), new_root.join(relative));
+        }
+    }
 
-            let src_content = match fs::read_to_string(&path) {
-                Ok(c) => c,
-                Err(_) => continue,
-            };
-            let stored_path = src_content.trim();
-
-            if let Some(relative) = strip_dir_prefix(stored_path, &old_dir) {
-                let new_path = Path::new(&new_dir).join(relative);
-                let new_path_str = new_path.to_string_lossy();
-                let new_hash = hash_path_xxh3(&new_path_str);
-
-                let filename = match path.file_stem().and_then(|s| s.to_str()) {
-                    Some(f) => f.to_string(),
-                    None => continue,
-                };
-
-                if let Some(pos) = filename.find('_') {
-                    let rest = &filename[pos + 1..];
-                    let new_filename = format!("{}_{}", new_hash, rest);
-
-                    let jpg_path = path.with_extension("jpg");
-                    let new_jpg = cache_dir.join(format!("{}.jpg", new_filename));
-                    let new_src = cache_dir.join(format!("{}.src", new_filename));
-
-                    if jpg_path.exists() && !new_jpg.exists() {
-                        if fs::copy(&jpg_path, &new_jpg).is_ok() {
-                            let _ = fs::write(&new_src, new_path_str.as_bytes());
-                            migrated += 1;
-                        }
-                    }
-                }
+    let mut migrated = 0usize;
+    for thumb in files.iter().filter(|path| has_ext(path, THUMB_EXT)) {
+        let Some(old_hash) = entry_hash(thumb) else {
+            continue;
+        };
+        let (Some(source), Some(name)) =
+            (moves.get(old_hash), thumb.file_name().and_then(|n| n.to_str()))
+        else {
+            continue;
+        };
+        let new_hash = path_hash(&source.to_string_lossy());
+        let target = cache_dir.join(format!("{new_hash}{}", &name[old_hash.len()..]));
+        if target.exists() {
+            continue;
+        }
+        if let Some(bytes) = cache_crypto::read_sealed(thumb) {
+            if store_thumb(&target, &bytes, source).is_ok() {
+                migrated += 1;
             }
         }
+    }
 
-        Ok(migrated)
-    })
-    .await
-    .map_err(|e| format!("Thread join error: {e}"))?
+    Ok(migrated)
 }
 
 #[cfg(test)]
@@ -1424,8 +1569,8 @@ mod tests {
 
         let hash = "0123456789abcdef";
         let mtime = 1_700_000_000u64;
-        let lib_thumb = dir.join(format!("{hash}_{mtime}_{THUMB_VERSION}_384.jpg"));
-        fs::write(&lib_thumb, b"\xff\xd8\xff\xd9").unwrap();
+        let lib_thumb = thumb_path_for(&dir, hash, mtime, 384);
+        store_thumb(&lib_thumb, b"\xff\xd8\xff\xd9", Path::new("C:\\a.jpg")).unwrap();
 
         let reused = find_existing_cached_thumb(&dir, hash, mtime, 120);
         assert_eq!(reused.as_deref(), Some(lib_thumb.as_path()));
@@ -1433,6 +1578,139 @@ mod tests {
         // A 512px request must NOT reuse a smaller 384px cache entry.
         assert!(find_existing_cached_thumb(&dir, hash, mtime, 512).is_none());
 
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn age(path: &Path) {
+        let old = SystemTime::now() - Duration::from_secs(3600);
+        fs::File::options()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_modified(old)
+            .unwrap();
+    }
+
+    fn test_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("vyu-{name}-{}", uuid::Uuid::new_v4().simple()));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn stored_thumbnails_are_unreadable_on_disk_and_readable_in_app() {
+        let dir = test_dir("thumb-seal");
+        let source = r"\\?\C:\Private\holiday.jpg";
+        let hash = path_hash(source);
+        let thumb = thumb_path_for(&dir, &hash, 1_700_000_000, 384);
+        store_thumb(&thumb, b"\xff\xd8\xff picture", Path::new(source)).unwrap();
+
+        assert_eq!(read_thumb(&thumb).as_deref(), Some(&b"\xff\xd8\xff picture"[..]));
+        let files: Vec<_> = fs::read_dir(&dir).unwrap().flatten().collect();
+        assert_eq!(files.len(), 2);
+        for file in files {
+            let raw = fs::read(file.path()).unwrap();
+            assert!(!raw.starts_with(&[0xff, 0xd8]));
+            assert!(!String::from_utf8_lossy(&raw).contains("holiday"));
+            assert!(!file.file_name().to_string_lossy().contains("1700000000"));
+        }
+
+        fs::write(&thumb, b"damaged").unwrap();
+        assert!(read_thumb(&thumb).is_none());
+        assert!(!thumb.exists(), "damaged entries are dropped for a rebuild");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn sweep_removes_only_thumbnails_whose_source_is_gone() {
+        let dir = test_dir("thumb-sweep");
+        let kept = dir.join("kept.bin");
+        fs::write(&kept, b"x").unwrap();
+        let unplugged = ('D'..='Z')
+            .map(|letter| format!("{letter}:\\"))
+            .find(|root| !Path::new(root).exists())
+            .map(|root| PathBuf::from(root).join("photo.jpg"));
+
+        let store = |source: &Path| {
+            let hash = path_hash(&source.to_string_lossy());
+            let thumb = thumb_path_for(&dir, &hash, 1, 384);
+            store_thumb(&thumb, b"jpeg", source).unwrap();
+            let record = dir.join(format!("{hash}.src"));
+            age(&thumb);
+            age(&record);
+            (thumb, record)
+        };
+        let present = store(&kept);
+        let deleted = store(&dir.join("deleted.bin"));
+        let away = unplugged.as_deref().map(store);
+        let orphan = store(&dir.join("orphan.bin"));
+        fs::remove_file(&orphan.1).unwrap();
+        let old_version = dir.join("abc_def_v2_384.vyt");
+        fs::write(&old_version, b"x").unwrap();
+        age(&old_version);
+
+        sweep_thumb_cache(&dir);
+
+        assert!(present.0.exists() && present.1.exists());
+        assert!(!deleted.0.exists() && !deleted.1.exists());
+        assert!(!orphan.0.exists() && !old_version.exists());
+        if let Some((thumb, record)) = away {
+            assert!(thumb.exists() && record.exists());
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn renamed_folders_keep_their_thumbnails() {
+        let cache = test_dir("thumb-rename-cache");
+        let root = test_dir("thumb-rename");
+        let (old, new) = (root.join("Old"), root.join("New"));
+        fs::create_dir_all(&old).unwrap();
+        fs::write(old.join("a.jpg"), b"x").unwrap();
+        let name = |file: &Path| {
+            let canonical = fs::canonicalize(file).unwrap();
+            let thumb = thumb_path_for(&cache, &path_hash(&canonical.to_string_lossy()), 7, 384);
+            (canonical, thumb)
+        };
+        let (source, thumb) = name(&old.join("a.jpg"));
+        store_thumb(&thumb, b"jpeg", &source).unwrap();
+
+        fs::rename(&old, &new).unwrap();
+        let moved = migrate_thumbs(&cache, &old.to_string_lossy(), &new.to_string_lossy());
+
+        assert_eq!(moved, Ok(1));
+        let (_, renamed) = name(&new.join("a.jpg"));
+        assert_eq!(read_thumb(&renamed).as_deref(), Some(&b"jpeg"[..]));
+        let _ = fs::remove_dir_all(&cache);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn plaintext_from_older_versions_is_removed() {
+        let dir = test_dir("thumb-plain");
+        let thumb = thumb_path_for(&dir, "hash", 1, 384);
+        store_thumb(&thumb, b"jpeg", Path::new("C:\\a.jpg")).unwrap();
+        for name in ["h_1_v3_384.jpg", "h_1_v3_384.src", "h.tmp"] {
+            fs::write(dir.join(name), b"C:\\a.jpg").unwrap();
+            age(&dir.join(name));
+        }
+        fs::write(dir.join("running.jpg"), b"x").unwrap();
+
+        remove_plaintext_thumbs(&dir);
+
+        let mut left: Vec<String> = fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        left.sort();
+        let mut expected = vec![
+            "hash.src".to_string(),
+            "running.jpg".to_string(),
+            thumb_file_name(&thumb),
+        ];
+        expected.sort();
+        assert_eq!(left, expected);
         let _ = fs::remove_dir_all(&dir);
     }
 

@@ -1,3 +1,4 @@
+import { invokeHideWindow } from "$lib/features/system/api";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
 export async function minimizeWindow() {
@@ -21,7 +22,7 @@ export async function toggleWindowVisibility() {
     return;
   }
   if (await window.isVisible()) {
-    await window.hide();
+    await invokeHideWindow();
     return;
   }
   await window.show();

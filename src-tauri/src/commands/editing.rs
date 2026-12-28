@@ -126,6 +126,53 @@ fn probe_duration_us(path: &str) -> f64 {
         .unwrap_or(0.0)
 }
 
+fn geometry_filters(
+    rotation: f64,
+    flipped: bool,
+    flipped_vertical: bool,
+    [crop_left, crop_top, crop_right, crop_bottom]: [f64; 4],
+    width: u32,
+    height: u32,
+) -> Result<Vec<String>, String> {
+    let mut filters: Vec<String> = Vec::new();
+
+    let rot = ((rotation % 360.0) + 360.0) % 360.0;
+    if flipped {
+        filters.push("hflip".into());
+    }
+    if flipped_vertical {
+        filters.push("vflip".into());
+    }
+
+    if (rot - 90.0).abs() < 1e-8 {
+        filters.push("transpose=1".into());
+    } else if (rot - 180.0).abs() < 1e-8 || (rot + 180.0).abs() < 1e-8 {
+        filters.push("transpose=1,transpose=1".into());
+    } else if (rot - 270.0).abs() < 1e-8 || (rot + 90.0).abs() < 1e-8 {
+        filters.push("transpose=2".into());
+    } else if rot > 0.0 {
+        let rad = rot * std::f64::consts::PI / 180.0;
+        // Round outward to even dimensions for 4:2:0 encoders.
+        filters.push(format!(
+            "rotate={rad}:ow=ceil(rotw({rad})/2)*2:oh=ceil(roth({rad})/2)*2:c=black@0"
+        ));
+    }
+
+    // Crop in the displayed coordinate system, after flips and rotation.
+    if crop_left > 0.0 || crop_top > 0.0 || crop_right > 0.0 || crop_bottom > 0.0 {
+        let w = 1.0 - crop_left - crop_right;
+        let h = 1.0 - crop_top - crop_bottom;
+        if width == 0 || height == 0 || w <= 0.0 || h <= 0.0 {
+            return Err("Crop area is too small".into());
+        }
+        filters.push(format!(
+            "crop=round(iw*{w}):round(ih*{h}):round(iw*{crop_left}):round(ih*{crop_top})"
+        ));
+    }
+
+    Ok(filters)
+}
+
 /// Edit export
 #[tauri::command]
 pub async fn export_edited_media(
@@ -156,52 +203,14 @@ pub async fn export_edited_media(
         }
         ensure_safe_ffmpeg_output(Path::new(&output_path))?;
 
-        let mut filters: Vec<String> = Vec::new();
-
-        let rot = ((rotation % 360.0) + 360.0) % 360.0;
-        let is_quarter_turn = (rot - 90.0).abs() < 1.0 || (rot - 270.0).abs() < 1.0;
-
-        let (crop_left, crop_top, crop_right, crop_bottom) = if is_quarter_turn {
-            if (rot - 90.0).abs() < 1.0 {
-                (crop_top, crop_right, crop_bottom, crop_left)
-            } else {
-                (crop_bottom, crop_left, crop_top, crop_right)
-            }
-        } else {
-            (crop_left, crop_top, crop_right, crop_bottom)
-        };
-
-        let has_crop = crop_left > 0.0 || crop_top > 0.0 || crop_right > 0.0 || crop_bottom > 0.0;
-        if has_crop {
-            let out_w = ((width as f64) * (1.0 - crop_left - crop_right)).round() as u32;
-            let out_h = ((height as f64) * (1.0 - crop_top - crop_bottom)).round() as u32;
-            let x = ((width as f64) * crop_left).round() as u32;
-            let y = ((height as f64) * crop_top).round() as u32;
-            if out_w == 0 || out_h == 0 {
-                return Err("Crop area is too small".into());
-            }
-            filters.push(format!("crop={}:{}:{}:{}", out_w, out_h, x, y));
-        }
-        if (rot - 90.0).abs() < 1.0 {
-            filters.push("transpose=1".into());
-        } else if (rot - 180.0).abs() < 1.0 || (rot + 180.0).abs() < 1.0 {
-            filters.push("transpose=1,transpose=1".into());
-        } else if (rot - 270.0).abs() < 1.0 || (rot + 90.0).abs() < 1.0 {
-            filters.push("transpose=2".into());
-        } else if rot > 1.0 {
-            let rad = rot * std::f64::consts::PI / 180.0;
-            filters.push(format!(
-                "rotate={}:ow=rotw({}):oh=roth({}):c=black@0",
-                rad, rad, rad
-            ));
-        }
-
-        if flipped {
-            filters.push("hflip".into());
-        }
-        if flipped_vertical {
-            filters.push("vflip".into());
-        }
+        let mut filters = geometry_filters(
+            rotation,
+            flipped,
+            flipped_vertical,
+            [crop_left, crop_top, crop_right, crop_bottom],
+            width,
+            height,
+        )?;
 
         // CSS applies brightness(), contrast(), saturate(), then hue-rotate(),
         // clamping between each. Reproduce that sequence in sRGB.
@@ -534,6 +543,26 @@ pub async fn restore_backup(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn display_crop_follows_flip_and_rotation() {
+        let crop = [0.25, 0.125, 0.25, 0.125];
+        let filters = geometry_filters(90.0, true, false, crop, 1280, 160).unwrap();
+        assert_eq!(
+            filters,
+            [
+                "hflip",
+                "transpose=1",
+                "crop=round(iw*0.5):round(ih*0.75):round(iw*0.25):round(ih*0.125)"
+            ]
+        );
+        let custom = geometry_filters(89.5, false, true, crop, 160, 1280).unwrap();
+        assert_eq!(custom[0], "vflip");
+        assert!(custom[1].contains("ow=ceil(rotw("));
+        assert!(custom[1].contains("oh=ceil(roth("));
+        assert_eq!(custom[2], filters[2]);
+        assert!(geometry_filters(0.0, false, false, [0.5; 4], 100, 100).is_err());
+    }
 
     #[test]
     fn same_file_matches_identical_paths() {

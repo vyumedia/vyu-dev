@@ -74,8 +74,16 @@ export function invokeRecoverPipWindow(): Promise<boolean> {
   return invoke("recover_pip_window");
 }
 
-export function invokeRevealWindow(): Promise<void> {
-  return invoke("reveal_window");
+export function invokeRevealWindow(reducedMotion: boolean): Promise<void> {
+  return invoke("reveal_window", { reducedMotion });
+}
+
+export function invokeWindowReducedMotion(enabled: boolean): Promise<void> {
+  return invoke("set_window_reduced_motion", { enabled });
+}
+
+export function invokeHideWindow(): Promise<void> {
+  return invoke("hide_window");
 }
 
 export function invokeSetWindowBounds(
@@ -167,9 +175,7 @@ export function invokeClearAllCaches(): Promise<number> {
   return invoke("clear_all_caches");
 }
 
-export function invokeOpenAppFolder(
-  kind: "data" | "config" | "cache",
-): Promise<void> {
+export function invokeOpenAppFolder(kind: "data" | "config"): Promise<void> {
   return invoke("open_app_folder", { kind });
 }
 

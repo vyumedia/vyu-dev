@@ -33,6 +33,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.cognitive.reduceUi.label")}
+      demo="accessibility.cognitive.reduceUi"
       hint={t("settings.accessibility.cognitive.reduceUi.hint")}
     >
       {#snippet control()}
@@ -57,6 +58,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.app.rememberLastTab.label")}
+      demo="accessibility.app.rememberLastTab"
       hint={t("settings.accessibility.app.rememberLastTab.hint")}
     >
       {#snippet control()}
@@ -77,6 +79,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.app.hideDangerZone.label")}
+      demo="accessibility.app.hideDangerZone"
       hint={t("settings.accessibility.app.hideDangerZone.hint")}
     >
       {#snippet control()}

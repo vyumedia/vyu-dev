@@ -39,6 +39,9 @@ const SETTINGS_SEARCH_ALIASES: Record<string, string[]> = {
     "mode",
     "oled",
     "black",
+    "nebula",
+    "space",
+    "stars",
   ],
   "oled true black": ["oled", "black", "dark", "contrast", "screen"],
   "interface scale": [
@@ -337,6 +340,16 @@ const SETTINGS_SEARCH_ALIASES: Record<string, string[]> = {
     "remove",
     "after",
   ],
+  clearhistory: [
+    "clear",
+    "history",
+    "privacy",
+    "forget",
+    "traces",
+    "recent",
+    "cache",
+    "resume",
+  ],
   "clear recent files": ["clear", "recent", "history", "remove"],
   "privacy mode": ["privacy", "blur", "hide", "secret", "private", "mask"],
   "blur strength": ["blur", "privacy", "strength", "amount", "intensity"],
@@ -381,7 +394,7 @@ const SETTINGS_SEARCH_ALIASES: Record<string, string[]> = {
     "windows",
   ],
   cache: ["cache", "clear", "storage", "temporary", "thumbnails"],
-  cachecleaner: [
+  deletethumbnailsonclose: [
     "cache",
     "clear",
     "cleaner",

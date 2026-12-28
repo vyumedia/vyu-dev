@@ -329,6 +329,8 @@
     if (viewerEl) {
       resizeObserver = new ResizeObserver(onResize);
       resizeObserver.observe(viewerEl);
+      const frame = video.closest(".video-wrapper");
+      if (frame) resizeObserver.observe(frame);
     }
 
     video.addEventListener("play", onPlay);

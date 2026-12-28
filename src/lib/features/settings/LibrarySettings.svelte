@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import RangeSlider from "$lib/components/RangeSlider.svelte";
   import SettingsGroup from "$lib/components/SettingsGroup.svelte";
   import SettingsRow from "$lib/components/SettingsRow.svelte";
   import { library } from "$lib/features/library/library.svelte";
   import { showToast } from "$lib/components/toast.svelte";
   import { locale } from "$lib/features/i18n/locale.svelte";
+  import { clearHistory } from "$lib/features/privacy/clearHistory";
 
   let {
     flash = false,
@@ -45,6 +47,34 @@
     });
   }
 
+  let clearingHistory = $state(false);
+  let confirmingHistory = $state(false);
+  let confirmTimer: ReturnType<typeof setTimeout> | undefined;
+
+  onDestroy(() => clearTimeout(confirmTimer));
+
+  async function handleClearHistory() {
+    clearTimeout(confirmTimer);
+    if (!confirmingHistory) {
+      confirmingHistory = true;
+      confirmTimer = setTimeout(() => (confirmingHistory = false), 5000);
+      return;
+    }
+    confirmingHistory = false;
+    clearingHistory = true;
+    try {
+      await clearHistory();
+      showToast({
+        message: t("settings.library.history.cleared"),
+        color: "green",
+      });
+    } catch (e) {
+      showToast({ message: String(e), color: "red" });
+    } finally {
+      clearingHistory = false;
+    }
+  }
+
   const fileKinds: { kind: LibraryFileKind; labelKey: string }[] = [
     { kind: "images", labelKey: "settings.library.fileTypes.images" },
     { kind: "videos", labelKey: "settings.library.fileTypes.videos" },
@@ -74,6 +104,7 @@
   <SettingsGroup label={t("settings.library.group.display")} icon="layout">
     <SettingsRow
       label={t("settings.library.previewQuality.label")}
+      demo="library.previewQuality"
       hint={t("settings.library.previewQuality.hint")}
     >
       {#snippet control()}
@@ -105,6 +136,7 @@
 
     <SettingsRow
       label={t("settings.library.fileTypes.label")}
+      demo="library.fileTypes"
       hint={t("settings.library.fileTypes.hint")}
     >
       {#snippet control()}
@@ -128,6 +160,7 @@
 
     <SettingsRow
       label={t("settings.library.showFolders.label")}
+      demo="library.showFolders"
       hint={t("settings.library.showFolders.hint")}
     >
       {#snippet control()}
@@ -148,6 +181,7 @@
   <SettingsGroup label={t("settings.library.group.privacy")} icon="shield">
     <SettingsRow
       label={t("settings.library.privacy.mode.label")}
+      demo="library.privacy.mode"
       hint={t("settings.library.privacy.mode.hint")}
     >
       {#snippet control()}
@@ -166,6 +200,7 @@
 
     <SettingsRow
       label={t("settings.library.privacy.blur.label")}
+      demo="library.privacy.blur"
       hint={t("settings.library.privacy.blur.hint")}
       subrow
       open={library.privacyMode}
@@ -193,6 +228,7 @@
 
     <SettingsRow
       label={t("settings.library.privacy.hideNames.label")}
+      demo="library.privacy.hideNames"
       hint={t("settings.library.privacy.hideNames.hint")}
       subrow
       open={library.privacyMode}
@@ -214,6 +250,7 @@
 
     <SettingsRow
       label={t("settings.library.privacy.hidePaths.label")}
+      demo="library.privacy.hidePaths"
       hint={t("settings.library.privacy.hidePaths.hint")}
       subrow
       open={library.privacyMode}
@@ -235,6 +272,7 @@
 
     <SettingsRow
       label={t("settings.library.privacy.hideMetadata.label")}
+      demo="library.privacy.hideMetadata"
       hint={t("settings.library.privacy.hideMetadata.hint")}
       subrow
       open={library.privacyMode}
@@ -256,6 +294,7 @@
 
     <SettingsRow
       label={t("settings.library.privacy.revealHover.label")}
+      demo="library.privacy.revealHover"
       hint={t("settings.library.privacy.revealHover.hint")}
       subrow
       open={library.privacyMode}
@@ -274,6 +313,25 @@
         </label>
       {/snippet}
     </SettingsRow>
+
+    <SettingsRow
+      label={t("settings.library.history.label")}
+      demo="library.history"
+      hint={t("settings.library.history.hint")}
+    >
+      {#snippet control()}
+        <button
+          class="settings-action-btn yellow"
+          disabled={clearingHistory}
+          onclick={handleClearHistory}
+          >{clearingHistory
+            ? t("settings.system.cache.clearing")
+            : confirmingHistory
+              ? t("settings.system.cache.confirm")
+              : t("settings.library.recents.clear.button")}</button
+        >
+      {/snippet}
+    </SettingsRow>
   </SettingsGroup>
 
   <SettingsGroup
@@ -284,6 +342,7 @@
   >
     <SettingsRow
       label={t("settings.library.recents.label")}
+      demo="library.recents"
       hint={library.recentsDisabled
         ? t("settings.library.recents.hint.disabled")
         : library.privacyMode
@@ -307,6 +366,7 @@
 
     <SettingsRow
       label={t("settings.library.recents.limit.label")}
+      demo="library.recents.limit"
       hint={t("settings.library.recents.limit.hint")}
       subrow
       open={!library.recentsDisabled}
@@ -326,6 +386,7 @@
 
     <SettingsRow
       label={t("settings.library.recents.retention.label")}
+      demo="library.recents.retention"
       hint={t("settings.library.recents.retention.hint")}
       subrow
       open={!library.recentsDisabled}
@@ -348,6 +409,7 @@
 
     <SettingsRow
       label={t("settings.library.recents.clear.label")}
+      demo="library.recents.clear"
       hint={t("settings.library.recents.clear.hint")}
     >
       {#snippet control()}

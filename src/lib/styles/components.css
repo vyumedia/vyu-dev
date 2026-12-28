@@ -1,4 +1,5 @@
 .video-wrapper {
+  flex: none;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -12,6 +13,7 @@
   outline-color: color-mix(in srgb, var(--text-primary) 28%, var(--bg-border));
 }
 .video-inner {
+  flex: none;
   position: relative;
   display: flex;
   align-items: center;
@@ -35,10 +37,9 @@
 
 .video-controls {
   position: absolute;
-  bottom: -2px;
+  bottom: 0;
   left: 0;
-  right: auto;
-  width: var(--video-controls-width, 100%);
+  width: 100%;
   z-index: 4;
   box-sizing: border-box;
   padding: 4px 12px 10px;
@@ -46,8 +47,6 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  transform: scale(var(--video-controls-inverse-scale, 1));
-  transform-origin: bottom left;
   opacity: 0;
   transition: opacity 0.2s;
 }
@@ -516,7 +515,7 @@ body.marker-pulling .progress-bar {
 }
 .ctrl-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   transform: translateY(-1px);
 }
 .ctrl-btn:active {
@@ -536,7 +535,7 @@ body.marker-pulling .progress-bar {
 }
 .add-ts-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 
 .time-display {
@@ -560,7 +559,7 @@ body.marker-pulling .progress-bar {
   white-space: nowrap;
 }
 .time-display:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
   color: var(--text-primary);
 }
 .time-display:active {
@@ -575,7 +574,7 @@ body.marker-pulling .progress-bar {
   color: var(--text-primary);
   text-align: center;
   cursor: text;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   border: 0.5px solid var(--bg-border);
   outline: none;
 }
@@ -633,7 +632,7 @@ body.marker-pulling .progress-bar {
   background: var(--bg-elevated);
   border: 0.5px solid var(--bg-border);
   border-radius: 8px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--float-shadow);
   animation: volumeBarIn 0.2s ease forwards;
   cursor: pointer;
 }
@@ -753,7 +752,7 @@ body.marker-pulling .progress-bar {
 .fs-progress {
   width: 100%;
   height: 4px;
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--text-primary) 20%, transparent);
   border-radius: 2px;
   cursor: pointer;
   position: relative;
@@ -985,7 +984,7 @@ body.marker-pulling .fs-progress {
 }
 .fs-ctrl-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
   transform: translateY(-1px);
 }
 .fs-ctrl-btn:active {
@@ -1016,7 +1015,7 @@ body.marker-pulling .fs-progress {
 }
 .fs-ctrl-btn.add-ts-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
 }
 .fs-ctrl-btn.volume-btn {
   color: var(--text-muted);
@@ -1060,7 +1059,7 @@ body.marker-pulling .fs-progress {
   justify-content: center;
 }
 .fs-time:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
   color: var(--text-primary);
 }
 .fs-time:active {
@@ -1075,7 +1074,7 @@ body.marker-pulling .fs-progress {
   color: var(--text-primary);
   text-align: center;
   cursor: text;
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   border: 0.5px solid var(--bg-border);
   outline: none;
 }
@@ -1114,12 +1113,12 @@ body.marker-pulling .fs-progress {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid var(--bg-border);
-  border-radius: 9px;
+  border-radius: var(--panel-radius);
   padding: 6px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--panel-shadow);
   align-items: center;
   transition: left 0.25s cubic-bezier(0.22, 0.9, 0.3, 1);
 }
@@ -1165,7 +1164,7 @@ body.marker-pulling .fs-progress {
   min-width: 0;
   border-radius: 7px;
   border: 0.5px solid transparent;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-muted);
   font-family: var(--font-family);
   font-size: 11px;
@@ -1241,12 +1240,12 @@ body.marker-pulling .fs-progress {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid var(--bg-border);
-  border-radius: 10px;
+  border-radius: var(--panel-radius);
   padding: 6px;
   display: flex;
   flex-direction: column;
   gap: 5px;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--panel-shadow);
   align-items: center;
   transition: left 0.25s cubic-bezier(0.22, 0.9, 0.3, 1);
 }
@@ -1310,7 +1309,7 @@ body.marker-pulling .fs-progress {
   padding: 0;
   border: 0.5px solid transparent;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-secondary);
   cursor: pointer;
   transition:
@@ -1319,7 +1318,7 @@ body.marker-pulling .fs-progress {
     border-color 0.13s;
 }
 .cut-icon-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
   color: var(--text-primary);
 }
 .cut-icon-btn:disabled {
@@ -1336,7 +1335,7 @@ body.marker-pulling .fs-progress {
   padding: 2px 8px;
   border: 0.5px solid transparent;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-secondary);
   font-family: var(--font-family);
   font-size: 11px;
@@ -1348,7 +1347,7 @@ body.marker-pulling .fs-progress {
     border-color 0.13s;
 }
 .cut-replace-btn:not(.on):hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
   color: var(--text-primary);
 }
 .cut-replace-btn.on {
@@ -1518,7 +1517,7 @@ body.marker-pulling .fs-progress {
   background: var(--bg-elevated);
   border: 0.5px solid var(--bg-border);
   border-radius: 8px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--float-shadow);
   animation: speedBarIn 0.2s ease forwards;
   cursor: pointer;
   order: -1;
@@ -1916,7 +1915,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   padding: 0 2px;
   margin-left: -6px;
   margin-right: 0px;
-  border-radius: 4px;
+  border-radius: 7px;
   transition:
     background 0.15s,
     color 0.15s,
@@ -1971,12 +1970,12 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid var(--bg-border);
-  border-radius: 9px;
+  border-radius: var(--panel-radius);
   padding: 5px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--panel-shadow);
 }
 
 .app-dropdown-header {
@@ -2012,7 +2011,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: 8px;
   border: none;
   background: none;
   font-size: 13px;
@@ -2029,7 +2028,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
 }
 
 .app-dropdown-item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary);
 }
 
@@ -2068,16 +2067,14 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid rgba(255, 255, 255, 0.12);
-  border-radius: 9px;
+  border-radius: var(--panel-radius);
   padding: 5px;
   display: flex;
   flex-direction: column;
   gap: 3px;
   min-width: 204px;
   z-index: 9999;
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.7),
-    0 0 0 0.5px rgba(255, 255, 255, 0.04) inset;
+  box-shadow: var(--panel-shadow);
   /* `backwards` rather than `both` so Svelte outro transitions can run. */
   animation: tsDropMenuPopIn 380ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
 }
@@ -2428,7 +2425,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   border-top: 0.5px solid var(--bg-elevated);
 }
 .ts-drop-no-markers {
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   border-color: var(--border-subtle);
   color: var(--text-muted);
   width: 100%;
@@ -2486,16 +2483,14 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid rgba(255, 255, 255, 0.12);
-  border-radius: 9px;
+  border-radius: var(--panel-radius);
   padding: 5px;
   display: flex;
   flex-direction: column;
   gap: 3px;
   min-width: 194px;
   z-index: 9999;
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.7),
-    0 0 0 0.5px rgba(255, 255, 255, 0.04) inset;
+  box-shadow: var(--panel-shadow);
   animation: tsDropMenuPopIn 380ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
 }
 .loop-drop-header {
@@ -2545,7 +2540,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   cursor: pointer;
   text-align: center;
   transition: background 0.13s;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-secondary);
   white-space: nowrap;
   box-sizing: border-box;
@@ -2554,10 +2549,10 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   flex-shrink: 0;
 }
 .loop-drop-btn:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
 }
 .loop-drop-btn.active {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
   color: var(--text-primary);
 }
 .loop-drop-btn-full {
@@ -2624,10 +2619,8 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid rgba(255, 255, 255, 0.12);
-  border-radius: 9px;
-  box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.7),
-    0 0 0 0.5px rgba(255, 255, 255, 0.04) inset;
+  border-radius: var(--panel-radius);
+  box-shadow: var(--panel-shadow);
   transform: translateX(-50%);
   transform-origin: bottom center;
   animation: tsDropMenuPopIn 380ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
@@ -2710,7 +2703,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   padding: 4px 7px;
   color: var(--blue-light);
   text-align: left;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   border: 0.5px solid transparent;
   border-radius: 6px;
   cursor: pointer;
@@ -2725,7 +2718,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
 }
 .track-menu-option:hover:not(:disabled) {
   color: var(--blue-lighter);
-  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
 }
 .track-menu-option.selected {
   color: var(--blue-light);
@@ -2851,7 +2844,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   padding: 5px 7px;
   color: var(--text-secondary);
   text-align: left;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   border: 0.5px solid transparent;
   border-radius: 6px;
   box-sizing: border-box;
@@ -2864,7 +2857,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
 }
 .audio-output-trigger:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
 }
 .audio-output-trigger.active {
   color: var(--text-primary);
@@ -2967,7 +2960,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   margin-top: 2px;
   padding: 6px 8px;
   color: var(--blue-light);
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   border: 0.5px solid transparent;
   border-radius: 6px;
   cursor: pointer;
@@ -2980,7 +2973,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
 }
 .audio-output-load:hover:not(:disabled) {
   color: var(--blue-lighter);
-  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
 }
 .audio-output-load:disabled {
   opacity: 0.45;
@@ -3004,7 +2997,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   height: 28px;
   padding: 0;
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   border: 0.5px solid transparent;
   border-radius: 6px;
   cursor: pointer;
@@ -3015,7 +3008,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
 }
 .track-menu-icon-btn:hover:not(:disabled) {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
 }
 .track-menu-icon-btn.active {
   color: var(--text-primary);
@@ -3146,7 +3139,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   min-height: 26px;
   padding: 3px 7px;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   border: 0.5px solid transparent;
   border-radius: 6px;
   cursor: pointer;
@@ -3160,7 +3153,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
 .track-menu-small-button:hover:not(:disabled),
 .track-menu-reset:hover:not(:disabled) {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
 }
 .track-menu-small-button {
   min-width: 44px;
@@ -3426,7 +3419,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   padding: 3px 8px;
   border: 0.5px solid transparent;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-secondary);
   font-family: var(--font-family);
   font-size: 10.5px;
@@ -3456,7 +3449,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   cursor: default;
 }
 .subtitle-burn-btn.is-unavailable:hover {
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-secondary);
   border-color: transparent;
 }
@@ -3495,7 +3488,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   padding: 0;
   border: 0.5px solid transparent;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-secondary);
   cursor: pointer;
   transition:
@@ -3504,7 +3497,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
     transform 0.1s;
 }
 .subtitle-nudge:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
   color: var(--text-primary);
 }
 .subtitle-nudge:active {
@@ -3689,7 +3682,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   padding: 0 8px 0 10px;
   border: 0.5px solid var(--bg-border);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   color: var(--text-secondary);
   box-sizing: border-box;
   font-family: var(--font-family);
@@ -3702,7 +3695,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
 }
 .subtitle-select-trigger:hover {
   border-color: rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary);
 }
 .subtitle-select-trigger:focus-visible {
@@ -3737,7 +3730,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--panel-shadow);
   outline: none;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -3771,7 +3764,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   text-overflow: ellipsis;
 }
 .subtitle-select-option.active {
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
   color: var(--text-primary);
 }
 .subtitle-select-option.selected {
@@ -3874,12 +3867,12 @@ main.subtitle-menu-open .subtitle-overlay {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid var(--bg-border);
-  border-radius: 9px;
+  border-radius: var(--panel-radius);
   padding: 6px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--panel-shadow);
   align-items: center;
 }
 .edit-menu .ctx-drag {
@@ -3920,7 +3913,7 @@ main.subtitle-menu-open .subtitle-overlay {
 .edit-menu-card {
   width: 100%;
   border: 0.5px solid var(--bg-border);
-  border-radius: 10px;
+  border-radius: 9px;
   padding: 6px;
   background: color-mix(in srgb, var(--bg-primary) 88%, transparent);
   display: flex;
@@ -3932,7 +3925,7 @@ main.subtitle-menu-open .subtitle-overlay {
   min-width: 0;
   border-radius: 7px;
   border: 0.5px solid transparent;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-muted);
   font-family: var(--font-family);
   font-size: 11px;
@@ -4013,28 +4006,28 @@ main.subtitle-menu-open .subtitle-overlay {
   color: var(--green-soft);
 }
 .edit-menu-btn.grey {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-muted);
   opacity: 1;
 }
 .edit-menu-btn.grey:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, var(--text-primary) 14%, transparent);
 }
 .edit-menu-btn.grey.active {
-  background: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--text-primary) 16%, transparent);
   color: var(--text-secondary);
 }
 .edit-menu-btn.white {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
   color: #e5e5e5;
   opacity: 1;
 }
 .edit-menu-btn.white:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: color-mix(in srgb, var(--text-primary) 20%, transparent);
 }
 .edit-menu-btn.white.inactive {
   opacity: 0.35;
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   color: var(--text-muted);
   cursor: default;
 }
@@ -4156,7 +4149,7 @@ main.subtitle-menu-open .subtitle-overlay {
 }
 .edit-menu-back-btn:hover {
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 .edit-menu-back-label {
   font-size: 10px;
@@ -4227,12 +4220,12 @@ main.subtitle-menu-open .subtitle-overlay {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid var(--bg-border);
-  border-radius: 9px;
+  border-radius: var(--panel-radius);
   padding: 4px;
   display: flex;
   flex-direction: column;
   gap: 1px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--panel-shadow);
 }
 
 .text-font-dropdown::-webkit-scrollbar {
@@ -4244,7 +4237,7 @@ main.subtitle-menu-open .subtitle-overlay {
 }
 
 .text-font-dropdown::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
   border-radius: 2px;
 }
 
@@ -4267,7 +4260,7 @@ main.subtitle-menu-open .subtitle-overlay {
 }
 
 .text-font-item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 
 .text-font-item.active {
@@ -4312,7 +4305,7 @@ main.subtitle-menu-open .subtitle-overlay {
   justify-content: center;
   border-radius: 7px;
   border: 0.5px solid transparent;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-muted);
   cursor: pointer;
   transition:
@@ -4322,7 +4315,7 @@ main.subtitle-menu-open .subtitle-overlay {
 }
 
 .text-bg-color-btn:hover {
-  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
   color: var(--text-secondary);
 }
 
@@ -4418,9 +4411,9 @@ main.subtitle-menu-open .subtitle-overlay {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid var(--bg-border);
-  border-radius: 9px;
+  border-radius: var(--panel-radius);
   padding: 5px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--panel-shadow);
   height: 104px;
   max-height: 104px;
   min-height: 104px;
@@ -4447,7 +4440,7 @@ main.subtitle-menu-open .subtitle-overlay {
   height: 44px;
   border-radius: 7px;
   border: 0.5px solid transparent;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-muted);
   display: flex;
   flex-direction: column;
@@ -4748,7 +4741,7 @@ main.subtitle-menu-open .subtitle-overlay {
   border-radius: 9px;
   background: var(--bg-secondary);
   border: 0.5px solid var(--bg-border);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--float-shadow);
 }
 .cd-visual-wrapper {
   width: min(460px, 100%);
@@ -4958,7 +4951,7 @@ body.marker-pulling .audio-waveform-bar {
 }
 .audio-customize-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   transform: translateY(-1px);
 }
 .audio-customize-btn:active {
@@ -4966,7 +4959,7 @@ body.marker-pulling .audio-waveform-bar {
 }
 .audio-customize-btn.active {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 .audio-customize-btn:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -5000,7 +4993,7 @@ body.marker-pulling .audio-waveform-bar {
   background: var(--bg-secondary);
   border: 0.5px solid var(--bg-border);
   border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--panel-shadow);
   animation: cdColorPickerIn 200ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
 }
 @keyframes cdColorPickerIn {
@@ -5276,7 +5269,7 @@ body.marker-pulling .audio-waveform-bar {
     transform 0.15s ease;
 }
 .audio-transport-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary);
   transform: translateY(-1px);
 }
@@ -5332,7 +5325,7 @@ body.marker-pulling .audio-waveform-bar {
 }
 
 .retro-controls-row .retro-slider-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary);
   transform: translateY(-1px);
 }
@@ -5378,7 +5371,7 @@ body.marker-pulling .audio-waveform-bar {
   width: 28px;
   z-index: 50;
   overflow: hidden;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--float-shadow);
   transform-origin: bottom center;
   animation: verticalSliderExtend 160ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
 }
@@ -5559,7 +5552,7 @@ body.marker-pulling .audio-waveform-bar {
 }
 
 .retro-transport-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary);
   transform: translateY(-1px);
 }
@@ -5735,12 +5728,13 @@ body.marker-pulling .audio-waveform-bar {
 }
 
 .eq-bypass-btn:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
 .eq-bypass-btn.active .eq-bypass-track {
   background: var(--green-bg-default);
   border-color: var(--green-border);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--green) 50%, transparent);
 }
 
 .eq-bypass-track {
@@ -5780,39 +5774,29 @@ body.marker-pulling .audio-waveform-bar {
 
 .eq-bypass-thumb {
   position: absolute;
-  top: 50%;
-  left: 2px;
-  width: 10px;
-  height: 10px;
+  top: 2.5px;
+  left: 3px;
+  width: 8px;
+  height: 8px;
   z-index: 1;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--text-muted);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.35),
     0 0 0 0.5px rgba(0, 0, 0, 0.12);
-  transform: translate(0, -50%);
+  translate: 0;
+  rotate: 45deg;
   transition:
     background 0.16s,
-    transform 0.24s cubic-bezier(0.34, 1.4, 0.64, 1),
+    translate 0.38s cubic-bezier(0.34, 1.45, 0.64, 1),
+    rotate 0.46s cubic-bezier(0.3, 1.25, 0.5, 1),
     box-shadow 0.16s;
-}
-
-.eq-bypass-thumb::after {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  border-radius: 1px;
-  background-image: repeating-linear-gradient(
-    to right,
-    rgba(0, 0, 0, 0.24) 0 1px,
-    transparent 1px 2px
-  );
-  opacity: 0.7;
 }
 
 .eq-bypass-btn.active .eq-bypass-thumb {
   background: var(--green-soft);
-  transform: translate(14px, -50%);
+  translate: 13px;
+  rotate: 225deg;
 }
 
 .eq-bypass-label {
@@ -5840,7 +5824,7 @@ body.marker-pulling .audio-waveform-bar {
   padding: 4px 8px;
   border-radius: 6px;
   border: 0.5px solid transparent;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-secondary);
   font-family: var(--font-family);
   font-size: 10px;
@@ -5852,7 +5836,7 @@ body.marker-pulling .audio-waveform-bar {
 }
 
 .eq-preset-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 
 .eq-preset-btn span {
@@ -5874,12 +5858,12 @@ body.marker-pulling .audio-waveform-bar {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid var(--bg-border);
-  border-radius: 9px;
+  border-radius: var(--panel-radius);
   padding: 4px;
   display: flex;
   flex-direction: column;
   gap: 1px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--panel-shadow);
   animation: eqPresetDropdownIn 140ms cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
 }
 
@@ -5900,7 +5884,7 @@ body.marker-pulling .audio-waveform-bar {
 }
 
 .eq-preset-item:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 
 .eq-preset-item.active {
@@ -6210,7 +6194,6 @@ body.marker-pulling .audio-waveform-bar {
 [data-theme="light"] .loop-drop-menu,
 [data-theme="light"] .track-menu {
   border-color: var(--bg-border);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
 }
 [data-theme="light"] .subtitle-menu::-webkit-scrollbar-thumb,
 [data-theme="light"] .track-menu-subpanel::-webkit-scrollbar-thumb {
@@ -6455,7 +6438,7 @@ body.marker-pulling .audio-waveform-bar {
 }
 
 .queue-row:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
 }
 
 .queue-row.dragging {
@@ -6486,7 +6469,7 @@ body.marker-pulling .audio-waveform-bar {
 
 .queue-drag-handle:hover {
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
 }
 
 .queue-index {
@@ -6574,7 +6557,7 @@ body.marker-pulling .audio-waveform-bar {
   padding: 4px 5px;
   border: 0.5px solid transparent;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-muted);
   font-family: var(--font-family);
   font-size: 9px;
@@ -6599,7 +6582,7 @@ body.marker-pulling .audio-waveform-bar {
 
 .queue-utility-btn:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.09);
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
 }
 
 .queue-utility-btn.folder:hover {
@@ -6838,8 +6821,8 @@ body.marker-pulling .audio-waveform-bar {
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   border: 0.5px solid var(--bg-border);
-  border-radius: 9px;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--panel-shadow);
 }
 
 .sleep-timer-header {
@@ -6876,7 +6859,7 @@ body.marker-pulling .audio-waveform-bar {
 }
 
 .sleep-timer-close:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
   color: var(--text-primary);
 }
 
@@ -6912,7 +6895,7 @@ body.marker-pulling .audio-waveform-bar {
   padding: 4px 0;
   border: 0.5px solid transparent;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-muted);
   font-family: var(--font-family);
   font-size: 10px;
@@ -6948,7 +6931,7 @@ body.marker-pulling .audio-waveform-bar {
   padding: 5px 6px;
   border: 0.5px solid transparent;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.055);
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-muted);
   font-family: var(--font-family);
   font-size: 10px;
@@ -6995,8 +6978,8 @@ body.marker-pulling .audio-waveform-bar {
 .sleep-timer-option.on .sleep-timer-switch {
   background: var(--green-bg-active, rgba(74, 222, 128, 0.5));
   box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.2),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 10px color-mix(in srgb, var(--green) 50%, transparent);
 }
 
 .sleep-timer-option.on .sleep-timer-switch::after {
@@ -7006,37 +6989,28 @@ body.marker-pulling .audio-waveform-bar {
 
 .sleep-timer-knob {
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 10px;
-  height: 10px;
+  top: 3.5px;
+  left: 4px;
+  width: 9px;
+  height: 9px;
   z-index: 1;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--text-muted);
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.35),
     0 0 0 0.5px rgba(0, 0, 0, 0.12);
+  translate: 0;
+  rotate: 45deg;
   transition:
-    transform 0.24s cubic-bezier(0.34, 1.4, 0.64, 1),
+    translate 0.38s cubic-bezier(0.34, 1.45, 0.64, 1),
+    rotate 0.46s cubic-bezier(0.3, 1.25, 0.5, 1),
     background 0.18s ease,
     box-shadow 0.18s ease;
 }
 
-.sleep-timer-knob::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border-radius: 1px;
-  background-image: repeating-linear-gradient(
-    to right,
-    rgba(0, 0, 0, 0.24) 0 1px,
-    transparent 1px 3px
-  );
-  opacity: 0.7;
-}
-
 .sleep-timer-option.on .sleep-timer-knob {
-  transform: translateX(12px);
+  translate: 11px;
+  rotate: 225deg;
   background: var(--text-primary);
 }
 
@@ -7096,7 +7070,7 @@ body.marker-pulling .audio-waveform-bar {
   font-size: 10px;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--float-shadow);
 }
 
 .sleep-timer-indicator:hover {
@@ -7428,4 +7402,47 @@ main.fullscreen .sleep-timer-menu {
 .markup-slider-panel .range-slider {
   width: calc(100% + 8px);
   margin: 0 -4px;
+}
+
+/* ── Glow on buttons that are switched on ──
+   Uses each button's own text color, so section and state colors carry over.
+   Volume is left out: its "active" state only means "not muted". */
+:is(
+  .pill-btn.active,
+  .clip-toggle-btn.is-on,
+  .cut-replace-btn.on,
+  .share-delete-toggle.is-on,
+  .share-burn-toggle.is-on,
+  .share-scrub-toggle.is-on,
+  .subtitle-burn-btn.is-on,
+  .sleep-preset-btn.active,
+  .loop-drop-btn.active,
+  .track-menu-icon-btn.active,
+  .audio-customize-btn.active,
+  .edit-menu-btn.active,
+  .eq-preset-item.active,
+  .pdf-panel-head-btn.active,
+  .ts-split-btn.is-active,
+  .library-segment button.active,
+  .workspace-period .active,
+  .cheat-sheet-tab.active,
+  .feedback-bucket.active,
+  .feedback-freq-btn.active
+) {
+  box-shadow: 0 0 10px color-mix(in srgb, currentColor 32%, transparent);
+}
+
+:is(
+    .fs-btn.is-on,
+    .fs-btn.active,
+    .speed-btn.active,
+    .queue-btn.active,
+    .wc-btn.pip-btn.active,
+    .lib-filter-toggle.is-on,
+    .library-search-toggle.is-on
+  )
+  svg {
+  filter: drop-shadow(
+    0 0 4px color-mix(in srgb, currentColor 65%, transparent)
+  );
 }

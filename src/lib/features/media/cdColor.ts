@@ -5,7 +5,7 @@ import {
   loadCdColor as dbLoadCdColor,
   saveCdColor as dbSaveCdColor,
 } from "$lib/services/database";
-import { loadCdColor, saveCdColor } from "$lib/services/storage";
+import { historyPaused, loadCdColor, saveCdColor } from "$lib/services/storage";
 
 export interface CdColorSetters {
   setCdColor: (v: string) => void;
@@ -27,7 +27,7 @@ export async function loadCdColorForFile(
     setters.setCdColor(CD_COLORS[idx]);
   } else {
     const rand = Math.floor(Math.random() * CD_COLORS.length);
-    dbSaveCdColor(filePath, rand);
+    if (!historyPaused()) dbSaveCdColor(filePath, rand);
     setters.setCdColorIndex(rand);
     setters.setCdColor(CD_COLORS[rand]);
   }

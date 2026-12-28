@@ -185,14 +185,30 @@
   --text-secondary: #cccccc;
   --text-mid: #aaaaaa;
   --text-muted: #888888;
-  --text-dim: #444444;
+  --text-dim: #5c5c5c;
 
-  --text-hint: #555555;
+  --text-hint: #7d7d7d;
 
   --bg-shimmer: #222222;
   --border-subtle: #323232;
 
   --settings-card-divider: rgba(255, 255, 255, 0.08);
+
+  /* Floating surfaces share one shape: a soft radius, a fine lit top edge and
+     a layered shadow. */
+  --panel-radius: 12px;
+  --dialog-radius: 14px;
+  --panel-edge: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --panel-shadow:
+    var(--panel-edge), 0 2px 6px rgba(0, 0, 0, 0.3),
+    0 14px 36px rgba(0, 0, 0, 0.5);
+  --dialog-shadow:
+    var(--panel-edge), 0 4px 12px rgba(0, 0, 0, 0.35),
+    0 24px 64px rgba(0, 0, 0, 0.65);
+  --float-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.35);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+
+  --dialog-dim: rgba(0, 0, 0, 0.6);
 
   --menu-opacity: 80%;
   --menu-blur: 12px;
@@ -364,95 +380,95 @@
 }
 
 [data-theme="light"] {
-  --bg-base: #e3e4e8;
-  --bg-primary: #eceef1;
-  --bg-secondary: #fbfbfc;
-  --bg-elevated: #ffffff;
-  --bg-border: #c6c7cf;
+  --bg-base: #eeeef1;
+  --bg-primary: #f6f6f8;
+  --bg-secondary: #ffffff;
+  --bg-elevated: #ebebef;
+  --bg-border: #d9d9e0;
 
-  --text-primary: #111113;
-  --text-secondary: #2d2d31;
-  --text-mid: #3f3f45;
-  --text-muted: #52525b;
-  --text-dim: #61616a;
+  --text-primary: #18181b;
+  --text-secondary: #303036;
+  --text-mid: #46464e;
+  --text-muted: #5b5b65;
+  --text-dim: #6c6c77;
 
-  --text-hint: #52525b;
+  --text-hint: #666671;
 
-  --bg-shimmer: #e4e5e9;
-  --border-subtle: #b6b7c1;
+  --bg-shimmer: #e6e6eb;
+  --border-subtle: #cfcfd8;
 
-  --settings-card-divider: rgba(0, 0, 0, 0.09);
+  --settings-card-divider: rgba(0, 0, 0, 0.07);
 
-  --yellow: #713f12;
-  --yellow-soft: #422006;
+  --yellow: #936000;
+  --yellow-soft: #855500;
 
-  --blue: #1e40af;
-  --blue-light: #1e40af;
-  --blue-lighter: #1e3a8a;
+  --blue: #2563eb;
+  --blue-light: #1d4ed8;
+  --blue-lighter: #1e40af;
 
-  --green: #14532d;
-  --green-soft: #052e16;
+  --green: #15713a;
+  --green-soft: #14632f;
 
-  --red: #991b1b;
-  --red-soft: #7f1d1d;
+  --red: #c42323;
+  --red-soft: #a51d1d;
 
-  /* Green rgba tiers (higher opacity for light bg visibility) */
-  --green-bg-subtle: rgba(22, 101, 52, 0.12);
-  --green-bg-faint: rgba(22, 101, 52, 0.16);
-  --green-bg: rgba(22, 101, 52, 0.2);
-  --green-bg-default: rgba(22, 101, 52, 0.25);
-  --green-bg-hover: rgba(22, 101, 52, 0.3);
-  --green-bg-active: rgba(22, 101, 52, 0.35);
-  --green-bg-strong: rgba(22, 101, 52, 0.5);
-  --green-border-subtle: rgba(22, 101, 52, 0.22);
-  --green-border: rgba(22, 101, 52, 0.4);
-  --green-border-strong: rgba(22, 101, 52, 0.65);
-  --green-border-solid: rgba(22, 101, 52, 0.95);
+  /* Green rgba tiers (light theme) */
+  --green-bg-subtle: rgba(22, 163, 74, 0.07);
+  --green-bg-faint: rgba(22, 163, 74, 0.1);
+  --green-bg: rgba(22, 163, 74, 0.12);
+  --green-bg-default: rgba(22, 163, 74, 0.15);
+  --green-bg-hover: rgba(22, 163, 74, 0.19);
+  --green-bg-active: rgba(22, 163, 74, 0.24);
+  --green-bg-strong: rgba(22, 163, 74, 0.32);
+  --green-border-subtle: rgba(22, 163, 74, 0.2);
+  --green-border: rgba(22, 163, 74, 0.36);
+  --green-border-strong: rgba(22, 163, 74, 0.6);
+  --green-border-solid: rgba(22, 163, 74, 0.95);
 
-  /* Blue rgba tiers (higher opacity for light bg visibility) */
-  --blue-bg-subtle: rgba(29, 78, 216, 0.12);
-  --blue-bg-faint: rgba(29, 78, 216, 0.16);
-  --blue-bg: rgba(29, 78, 216, 0.2);
-  --blue-bg-default: rgba(29, 78, 216, 0.25);
-  --blue-bg-hover: rgba(29, 78, 216, 0.3);
-  --blue-bg-active: rgba(29, 78, 216, 0.35);
-  --blue-bg-strong: rgba(29, 78, 216, 0.5);
-  --blue-border-subtle: rgba(29, 78, 216, 0.22);
-  --blue-border: rgba(29, 78, 216, 0.4);
-  --blue-border-strong: rgba(29, 78, 216, 0.65);
-  --blue-border-solid: rgba(29, 78, 216, 0.95);
+  /* Blue rgba tiers (light theme) */
+  --blue-bg-subtle: rgba(37, 99, 235, 0.07);
+  --blue-bg-faint: rgba(37, 99, 235, 0.1);
+  --blue-bg: rgba(37, 99, 235, 0.12);
+  --blue-bg-default: rgba(37, 99, 235, 0.15);
+  --blue-bg-hover: rgba(37, 99, 235, 0.19);
+  --blue-bg-active: rgba(37, 99, 235, 0.24);
+  --blue-bg-strong: rgba(37, 99, 235, 0.32);
+  --blue-border-subtle: rgba(37, 99, 235, 0.2);
+  --blue-border: rgba(37, 99, 235, 0.36);
+  --blue-border-strong: rgba(37, 99, 235, 0.6);
+  --blue-border-solid: rgba(37, 99, 235, 0.95);
 
-  /* Blue-light rgba tiers (higher opacity for light bg visibility) */
-  --blue-light-border-subtle: rgba(29, 78, 216, 0.22);
-  --blue-light-border: rgba(29, 78, 216, 0.5);
-  --blue-light-border-strong: rgba(29, 78, 216, 0.65);
-  --blue-light-border-solid: rgba(29, 78, 216, 0.9);
+  /* Blue-light rgba tiers (light theme) */
+  --blue-light-border-subtle: rgba(37, 99, 235, 0.2);
+  --blue-light-border: rgba(37, 99, 235, 0.42);
+  --blue-light-border-strong: rgba(37, 99, 235, 0.6);
+  --blue-light-border-solid: rgba(37, 99, 235, 0.9);
 
-  /* Yellow rgba tiers (higher opacity for light bg visibility) */
-  --yellow-bg-subtle: rgba(133, 77, 14, 0.12);
-  --yellow-bg-faint: rgba(133, 77, 14, 0.16);
-  --yellow-bg: rgba(133, 77, 14, 0.2);
-  --yellow-bg-default: rgba(133, 77, 14, 0.25);
-  --yellow-bg-hover: rgba(133, 77, 14, 0.3);
-  --yellow-bg-active: rgba(133, 77, 14, 0.35);
-  --yellow-bg-strong: rgba(133, 77, 14, 0.5);
-  --yellow-border-subtle: rgba(133, 77, 14, 0.22);
-  --yellow-border: rgba(133, 77, 14, 0.4);
-  --yellow-border-strong: rgba(133, 77, 14, 0.65);
-  --yellow-border-solid: rgba(133, 77, 14, 0.95);
+  /* Yellow rgba tiers (light theme) */
+  --yellow-bg-subtle: rgba(234, 170, 8, 0.11);
+  --yellow-bg-faint: rgba(234, 170, 8, 0.15);
+  --yellow-bg: rgba(234, 170, 8, 0.18);
+  --yellow-bg-default: rgba(234, 170, 8, 0.22);
+  --yellow-bg-hover: rgba(234, 170, 8, 0.29);
+  --yellow-bg-active: rgba(234, 170, 8, 0.36);
+  --yellow-bg-strong: rgba(234, 170, 8, 0.48);
+  --yellow-border-subtle: rgba(180, 115, 0, 0.2);
+  --yellow-border: rgba(180, 115, 0, 0.36);
+  --yellow-border-strong: rgba(180, 115, 0, 0.6);
+  --yellow-border-solid: rgba(180, 115, 0, 0.95);
 
-  /* Red rgba tiers (higher opacity for light bg visibility) */
-  --red-bg-subtle: rgba(185, 28, 28, 0.12);
-  --red-bg-faint: rgba(185, 28, 28, 0.16);
-  --red-bg: rgba(185, 28, 28, 0.2);
-  --red-bg-default: rgba(185, 28, 28, 0.25);
-  --red-bg-hover: rgba(185, 28, 28, 0.3);
-  --red-bg-active: rgba(185, 28, 28, 0.35);
-  --red-bg-strong: rgba(185, 28, 28, 0.5);
-  --red-border-subtle: rgba(185, 28, 28, 0.22);
-  --red-border: rgba(185, 28, 28, 0.4);
-  --red-border-strong: rgba(185, 28, 28, 0.65);
-  --red-border-solid: rgba(185, 28, 28, 0.95);
+  /* Red rgba tiers (light theme) */
+  --red-bg-subtle: rgba(220, 38, 38, 0.07);
+  --red-bg-faint: rgba(220, 38, 38, 0.1);
+  --red-bg: rgba(220, 38, 38, 0.12);
+  --red-bg-default: rgba(220, 38, 38, 0.15);
+  --red-bg-hover: rgba(220, 38, 38, 0.19);
+  --red-bg-active: rgba(220, 38, 38, 0.24);
+  --red-bg-strong: rgba(220, 38, 38, 0.32);
+  --red-border-subtle: rgba(220, 38, 38, 0.2);
+  --red-border: rgba(220, 38, 38, 0.36);
+  --red-border-strong: rgba(220, 38, 38, 0.6);
+  --red-border-solid: rgba(220, 38, 38, 0.95);
 
   /* CD visual colors */
   --cd-highlight: #f0f0e8;
@@ -468,62 +484,77 @@
   --pink: #ec4899;
 
   /* Orange rgba tiers (light theme) */
-  --orange-bg-subtle: rgba(194, 65, 12, 0.12);
-  --orange-bg-faint: rgba(194, 65, 12, 0.16);
-  --orange-bg: rgba(194, 65, 12, 0.2);
-  --orange-bg-default: rgba(194, 65, 12, 0.25);
-  --orange-bg-hover: rgba(194, 65, 12, 0.3);
-  --orange-bg-active: rgba(194, 65, 12, 0.35);
-  --orange-bg-strong: rgba(194, 65, 12, 0.5);
-  --orange-border-subtle: rgba(194, 65, 12, 0.22);
-  --orange-border: rgba(194, 65, 12, 0.4);
-  --orange-border-strong: rgba(194, 65, 12, 0.65);
-  --orange-border-solid: rgba(194, 65, 12, 0.95);
+  --orange-bg-subtle: rgba(234, 88, 12, 0.07);
+  --orange-bg-faint: rgba(234, 88, 12, 0.1);
+  --orange-bg: rgba(234, 88, 12, 0.12);
+  --orange-bg-default: rgba(234, 88, 12, 0.15);
+  --orange-bg-hover: rgba(234, 88, 12, 0.19);
+  --orange-bg-active: rgba(234, 88, 12, 0.24);
+  --orange-bg-strong: rgba(234, 88, 12, 0.32);
+  --orange-border-subtle: rgba(234, 88, 12, 0.2);
+  --orange-border: rgba(234, 88, 12, 0.36);
+  --orange-border-strong: rgba(234, 88, 12, 0.6);
+  --orange-border-solid: rgba(234, 88, 12, 0.95);
 
   /* Cyan rgba tiers (light theme) */
-  --cyan-bg-subtle: rgba(8, 145, 178, 0.12);
-  --cyan-bg-faint: rgba(8, 145, 178, 0.16);
-  --cyan-bg: rgba(8, 145, 178, 0.2);
-  --cyan-bg-default: rgba(8, 145, 178, 0.25);
-  --cyan-bg-hover: rgba(8, 145, 178, 0.3);
-  --cyan-bg-active: rgba(8, 145, 178, 0.35);
-  --cyan-bg-strong: rgba(8, 145, 178, 0.5);
-  --cyan-border-subtle: rgba(8, 145, 178, 0.22);
-  --cyan-border: rgba(8, 145, 178, 0.4);
-  --cyan-border-strong: rgba(8, 145, 178, 0.65);
+  --cyan-bg-subtle: rgba(8, 145, 178, 0.07);
+  --cyan-bg-faint: rgba(8, 145, 178, 0.1);
+  --cyan-bg: rgba(8, 145, 178, 0.12);
+  --cyan-bg-default: rgba(8, 145, 178, 0.15);
+  --cyan-bg-hover: rgba(8, 145, 178, 0.19);
+  --cyan-bg-active: rgba(8, 145, 178, 0.24);
+  --cyan-bg-strong: rgba(8, 145, 178, 0.32);
+  --cyan-border-subtle: rgba(8, 145, 178, 0.2);
+  --cyan-border: rgba(8, 145, 178, 0.36);
+  --cyan-border-strong: rgba(8, 145, 178, 0.6);
   --cyan-border-solid: rgba(8, 145, 178, 0.95);
 
   /* Purple rgba tiers (light theme) */
-  --purple-bg-subtle: rgba(126, 34, 206, 0.12);
-  --purple-bg-faint: rgba(126, 34, 206, 0.16);
-  --purple-bg: rgba(126, 34, 206, 0.2);
-  --purple-bg-default: rgba(126, 34, 206, 0.25);
-  --purple-bg-hover: rgba(126, 34, 206, 0.3);
-  --purple-bg-active: rgba(126, 34, 206, 0.35);
-  --purple-bg-strong: rgba(126, 34, 206, 0.5);
-  --purple-border-subtle: rgba(126, 34, 206, 0.22);
-  --purple-border: rgba(126, 34, 206, 0.4);
-  --purple-border-strong: rgba(126, 34, 206, 0.65);
-  --purple-border-solid: rgba(126, 34, 206, 0.95);
+  --purple-bg-subtle: rgba(147, 51, 234, 0.07);
+  --purple-bg-faint: rgba(147, 51, 234, 0.1);
+  --purple-bg: rgba(147, 51, 234, 0.12);
+  --purple-bg-default: rgba(147, 51, 234, 0.15);
+  --purple-bg-hover: rgba(147, 51, 234, 0.19);
+  --purple-bg-active: rgba(147, 51, 234, 0.24);
+  --purple-bg-strong: rgba(147, 51, 234, 0.32);
+  --purple-border-subtle: rgba(147, 51, 234, 0.2);
+  --purple-border: rgba(147, 51, 234, 0.36);
+  --purple-border-strong: rgba(147, 51, 234, 0.6);
+  --purple-border-solid: rgba(147, 51, 234, 0.95);
 
   /* Pink rgba tiers (light theme) */
-  --pink-bg-subtle: rgba(190, 24, 93, 0.12);
-  --pink-bg-faint: rgba(190, 24, 93, 0.16);
-  --pink-bg: rgba(190, 24, 93, 0.2);
-  --pink-bg-default: rgba(190, 24, 93, 0.25);
-  --pink-bg-hover: rgba(190, 24, 93, 0.3);
-  --pink-bg-active: rgba(190, 24, 93, 0.35);
-  --pink-bg-strong: rgba(190, 24, 93, 0.5);
-  --pink-border-subtle: rgba(190, 24, 93, 0.22);
-  --pink-border: rgba(190, 24, 93, 0.4);
-  --pink-border-strong: rgba(190, 24, 93, 0.65);
-  --pink-border-solid: rgba(190, 24, 93, 0.95);
+  --pink-bg-subtle: rgba(219, 39, 119, 0.07);
+  --pink-bg-faint: rgba(219, 39, 119, 0.1);
+  --pink-bg: rgba(219, 39, 119, 0.12);
+  --pink-bg-default: rgba(219, 39, 119, 0.15);
+  --pink-bg-hover: rgba(219, 39, 119, 0.19);
+  --pink-bg-active: rgba(219, 39, 119, 0.24);
+  --pink-bg-strong: rgba(219, 39, 119, 0.32);
+  --pink-border-subtle: rgba(219, 39, 119, 0.2);
+  --pink-border: rgba(219, 39, 119, 0.36);
+  --pink-border-strong: rgba(219, 39, 119, 0.6);
+  --pink-border-solid: rgba(219, 39, 119, 0.95);
 
   /* Vinyl record colors (light theme) */
   --vinyl-disc: #222222;
   --vinyl-groove: rgba(255, 255, 255, 0.05);
   --vinyl-center: var(--green);
   --vinyl-center-hole: #111111;
+
+  --menu-opacity: 95%;
+  --dialog-dim: rgba(28, 28, 42, 0.32);
+
+  /* Light surfaces carry depth with soft shadows instead of dark halos. */
+  --panel-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --panel-shadow:
+    var(--panel-edge), 0 1px 3px rgba(20, 20, 40, 0.1),
+    0 10px 30px rgba(20, 20, 40, 0.14);
+  --dialog-shadow:
+    var(--panel-edge), 0 2px 8px rgba(20, 20, 40, 0.1),
+    0 24px 60px rgba(20, 20, 40, 0.24);
+  --float-shadow:
+    0 1px 2px rgba(20, 20, 40, 0.1), 0 6px 18px rgba(20, 20, 40, 0.14);
+  --card-shadow: 0 1px 2px rgba(20, 20, 40, 0.05);
 
   color-scheme: light;
 }

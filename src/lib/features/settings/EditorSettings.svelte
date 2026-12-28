@@ -88,6 +88,7 @@
   <SettingsGroup label={t("settings.editor.group.safety")} icon="pencil">
     <SettingsRow
       label={t("settings.editor.rememberEdits.label")}
+      demo="editor.rememberEdits"
       hint={t("settings.editor.rememberEdits.hint")}
     >
       {#snippet control()}
@@ -106,6 +107,7 @@
 
     <SettingsRow
       label={t("settings.editor.confirmApply.label")}
+      demo="editor.confirmApply"
       hint={t("settings.editor.confirmApply.hint")}
     >
       {#snippet control()}
@@ -124,6 +126,7 @@
     </SettingsRow>
     <SettingsRow
       label={t("settings.editor.backup.label")}
+      demo="editor.backup"
       hint={t("settings.editor.backup.hint")}
     >
       {#snippet control()}
@@ -153,6 +156,7 @@
     {#if editing.backupMode !== "off" || settingsSearchState.active}
       <SettingsRow
         label={t("settings.editor.backup.folder.label")}
+        demo="editor.backup.folder"
         hint={t("settings.editor.backup.folder.hint")}
         subrow
       >
@@ -182,6 +186,7 @@
 
     <SettingsRow
       label={t("settings.editor.keepDate.label")}
+      demo="editor.keepDate"
       hint={t("settings.editor.keepDate.hint")}
     >
       {#snippet control()}
@@ -208,6 +213,7 @@
   <SettingsGroup label={t("settings.editor.group.imageExport")} icon="image">
     <SettingsRow
       label={t("settings.editor.imageFormat.label")}
+      demo="editor.imageFormat"
       hint={editing.imageFormat === "original"
         ? t("settings.editor.imageFormat.hint.original")
         : editing.imageFormat === "png"
@@ -245,6 +251,7 @@
 
     <SettingsRow
       label={t("settings.editor.imageQuality.label")}
+      demo="editor.imageQuality"
       hint={editing.imageFormat === "png"
         ? t("settings.editor.imageQuality.hint.png")
         : editing.imageFormat === "jpg"
@@ -279,6 +286,7 @@
   <SettingsGroup label={t("settings.editor.group.videoExport")} icon="video">
     <SettingsRow
       label={t("settings.editor.videoFormat.label")}
+      demo="editor.videoFormat"
       hint={editing.videoFormat === "original"
         ? t("settings.editor.videoFormat.hint.original")
         : t("settings.editor.videoFormat.hint.other")}
@@ -312,6 +320,7 @@
 
     <SettingsRow
       label={t("settings.editor.videoQuality.label")}
+      demo="editor.videoQuality"
       hint={t("settings.editor.videoQuality.hint")}
     >
       {#snippet control()}

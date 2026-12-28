@@ -36,51 +36,264 @@ pub fn disable_browser_ui(window: &tauri::WebviewWindow) {
     }
 }
 
-/// Longest the window stays cloaked when the frontend never reports ready.
-const REVEAL_TIMEOUT: Duration = Duration::from_secs(4);
+#[derive(Default)]
+pub struct Visibility {
+    ready: AtomicBool,
+    pending_show: AtomicBool,
+    deferred_restore: AtomicBool,
+    start_minimized: AtomicBool,
+    pub reduced_motion: AtomicBool,
+}
 
-/// A cloaked window is laid out and painted but not drawn on screen.
-fn set_cloaked(window: &tauri::WebviewWindow, cloaked: bool) {
+fn set_cloaked(window: &tauri::WebviewWindow, cloaked: bool) -> bool {
     let Ok(hwnd) = window.hwnd() else {
-        return;
+        return false;
     };
     let value = windows::core::BOOL::from(cloaked);
-    let result = unsafe {
+    unsafe {
         DwmSetWindowAttribute(
             hwnd,
             DWMWA_CLOAK,
             &value as *const _ as *const _,
             std::mem::size_of_val(&value) as u32,
         )
-    };
-    if let Err(e) = result {
-        eprintln!("Failed to change window cloaking: {e}");
+        .is_ok()
     }
 }
 
-/// The window is created hidden (tauri.conf.json) so its default size never
-/// appears. This restores the saved bounds and shows it cloaked, so the webview
-/// can paint its first frame before `reveal` puts it on screen.
-pub fn show_at_startup(window: &tauri::WebviewWindow, skip: &Arc<AtomicBool>, minimized: bool) {
-    restore_window_state(window, skip);
-    set_cloaked(window, true);
-    let _ = window.show();
+fn fade_alpha(opening: bool, progress: f64) -> u8 {
+    let t = progress.clamp(0.0, 1.0);
+    let opacity = if opening {
+        1.0 - (1.0 - t).powi(2)
+    } else {
+        1.0 - t * t
+    };
+    (opacity * 255.0).round() as u8
+}
 
-    if minimized {
-        let _ = window.minimize();
-        reveal(window);
+// Tao registers CS_OWNDC, which rules out WS_EX_LAYERED. Fade a live DWM
+// copy on a temporary, non-activating surface with no opaque backing bitmap.
+// The source stays cloaked until the handoff. Never change WebView2 styles.
+fn fade(window: &tauri::WebviewWindow, opening: bool) {
+    use windows::Win32::Foundation::RECT;
+    use windows::Win32::Graphics::Dwm::*;
+    use windows::Win32::UI::WindowsAndMessaging::*;
+
+    if window
+        .state::<Visibility>()
+        .reduced_motion
+        .load(Ordering::Relaxed)
+        || window.is_minimized().unwrap_or(true)
+        || !window.is_visible().unwrap_or(false)
+    {
         return;
     }
+    let Ok(hwnd) = window.hwnd() else { return };
+    unsafe {
+        let mut enabled = windows::core::BOOL::default();
+        let mut rect = RECT::default();
+        if SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some(std::ptr::from_mut(&mut enabled).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+        .is_err()
+            || !enabled.as_bool()
+            || GetWindowRect(hwnd, &mut rect).is_err()
+        {
+            return;
+        }
+        let width = rect.right - rect.left;
+        let height = rect.bottom - rect.top;
+        let Ok(surface) = CreateWindowExW(
+            WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT,
+            windows::core::w!("STATIC"),
+            None,
+            WS_POPUP,
+            rect.left,
+            rect.top,
+            width,
+            height,
+            None,
+            None,
+            None,
+            None,
+        ) else {
+            return;
+        };
+        if let Ok(id) = DwmRegisterThumbnail(surface, hwnd) {
+            let mut props = DWM_THUMBNAIL_PROPERTIES {
+                dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE | DWM_TNP_OPACITY,
+                rcDestination: RECT {
+                    left: 0,
+                    top: 0,
+                    right: width,
+                    bottom: height,
+                },
+                opacity: fade_alpha(opening, 0.0),
+                fVisible: true.into(),
+                ..Default::default()
+            };
+            if DwmUpdateThumbnailProperties(id, &props).is_ok() {
+                let _ = ShowWindow(surface, SW_SHOWNOACTIVATE);
+                // Keep the proxy at the source's z-order, even for tray quit.
+                let _ = SetWindowPos(
+                    surface,
+                    Some(hwnd),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                );
+                if opening || set_cloaked(window, true) {
+                    let start = std::time::Instant::now();
+                    let duration = if opening { 0.2 } else { 0.14 };
+                    loop {
+                        let t = start.elapsed().as_secs_f64() / duration;
+                        props.opacity = fade_alpha(opening, t);
+                        if DwmUpdateThumbnailProperties(id, &props).is_err() || t >= 1.0 {
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                    if opening {
+                        set_cloaked(window, false);
+                    }
+                }
+            }
+            let _ = DwmUnregisterThumbnail(id);
+        }
+        let _ = DestroyWindow(surface);
+    }
+}
 
+pub fn hide(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+    if !window.state::<Visibility>().ready.load(Ordering::Acquire) {
+        return window.hide();
+    }
+    fade(window, false);
+    let result = window.hide();
+    set_cloaked(window, false);
+    result
+}
+
+pub fn show(window: &tauri::WebviewWindow) {
+    let state = window.state::<Visibility>();
+    if !state.ready.load(Ordering::Acquire) {
+        state.pending_show.store(true, Ordering::Release);
+        return;
+    }
+    if window.is_minimized().unwrap_or(false) {
+        let _ = window.unminimize();
+    }
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+pub fn show_at_startup(window: &tauri::WebviewWindow, skip: &Arc<AtomicBool>, minimized: bool) {
+    // Maximizing can itself show a hidden HWND.
+    let cloaked = set_cloaked(window, true);
+    if cloaked {
+        restore_window_state(window, skip);
+        let _ = window.show();
+        if minimized {
+            let _ = window.minimize();
+        }
+    } else {
+        let state = window.state::<Visibility>();
+        state.start_minimized.store(minimized, Ordering::Relaxed);
+        state.deferred_restore.store(true, Ordering::Release);
+    }
+
+    // Recovery only. Slow WebView2 or database initialization can exceed 4s.
     let window = window.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(REVEAL_TIMEOUT);
-        reveal(&window);
+    std::thread::spawn(move || loop {
+        use windows::core::HSTRING;
+        use windows::Win32::Foundation::ERROR_TIMEOUT;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            MessageBoxW, IDRETRY, MB_ICONERROR, MB_RETRYCANCEL,
+        };
+
+        std::thread::sleep(Duration::from_secs(30));
+        let state = window.state::<Visibility>();
+        if state.ready.load(Ordering::Acquire) {
+            break;
+        }
+        // Never reveal a blank renderer. Use the localized Windows timeout
+        // message and buttons since the frontend itself failed to start.
+        let error = std::io::Error::from_raw_os_error(ERROR_TIMEOUT.0 as i32);
+        let title = HSTRING::from(window.app_handle().package_info().name.as_str());
+        let choice = unsafe {
+            MessageBoxW(
+                None,
+                &HSTRING::from(error.to_string()),
+                &title,
+                MB_ICONERROR | MB_RETRYCANCEL,
+            )
+        };
+        if state.ready.load(Ordering::Acquire) {
+            break;
+        }
+        if choice != IDRETRY {
+            let _ = window.close();
+            break;
+        }
+        let _ = window.reload();
     });
 }
 
-pub fn reveal(window: &tauri::WebviewWindow) {
+pub fn reveal(window: &tauri::WebviewWindow, reduced_motion: bool) {
+    let state = window.state::<Visibility>();
+    if state.ready.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    state
+        .reduced_motion
+        .store(reduced_motion, Ordering::Relaxed);
+    let deferred = state.deferred_restore.load(Ordering::Acquire);
+    if deferred {
+        restore_window_state(window, &Arc::new(AtomicBool::new(true)));
+        let _ = window.show();
+        if state.start_minimized.load(Ordering::Relaxed) {
+            let _ = window.minimize();
+        }
+    }
+    if state.pending_show.swap(false, Ordering::AcqRel) {
+        show(window);
+    }
+    if !window.is_minimized().unwrap_or(true) {
+        if !window.is_visible().unwrap_or(false) {
+            let _ = window.show();
+        }
+        if !deferred {
+            fade(window, true);
+        }
+    }
     set_cloaked(window, false);
+    if !window.is_minimized().unwrap_or(true) {
+        let _ = window.set_focus();
+    }
+}
+
+#[cfg(test)]
+mod fade_tests {
+    use super::fade_alpha;
+
+    #[test]
+    fn fades_reach_both_endpoints_without_reversing() {
+        for opening in [true, false] {
+            let values: Vec<_> = (0..=100)
+                .map(|i| fade_alpha(opening, i as f64 / 100.0))
+                .collect();
+            assert_eq!(values[0], if opening { 0 } else { 255 });
+            assert_eq!(values[100], if opening { 255 } else { 0 });
+            assert!(values
+                .windows(2)
+                .all(|p| if opening { p[0] <= p[1] } else { p[0] >= p[1] }));
+        }
+    }
 }
 
 /// Set while the window is in picture-in-picture mode. The mini geometry must

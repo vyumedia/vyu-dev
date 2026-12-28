@@ -1,12 +1,14 @@
+import { rotatedSize } from "$lib/shared/rotatedSize";
 import { viewer } from "./viewer.svelte";
 import { editing } from "$lib/features/editing/editing.svelte";
 import { markup } from "$lib/features/markup/markup.svelte";
 import { markerStore } from "$lib/features/markers/markers.svelte";
-import { appearance } from "$lib/features/theme/appearance.svelte";
 
 export type ViewerStyleStore = ReturnType<typeof createViewerStyle>;
 
-export function createViewerStyle() {
+export function createViewerStyle(
+  getSize: () => { width: number; height: number },
+) {
   const imageScale = $derived(viewer.state.zoomLevel / 100);
   const cropClipPath = $derived.by(() => {
     const bounds = editing.previewCropBounds;
@@ -22,19 +24,35 @@ export function createViewerStyle() {
     if (hue !== 0) parts.push(`hue-rotate(${hue}deg)`);
     return parts.length ? ` filter: ${parts.join(" ")};` : "";
   });
-  const imageStyle = $derived.by(() => {
-    const { rotation, flipped, flippedVertical } = editing.previewSnapshot;
-    return `transform: translate(${viewer.state.translateX}px, ${viewer.state.translateY}px) scale(${imageScale}) rotate(${rotation}deg) scaleX(${flipped ? -1 : 1}) scaleY(${flippedVertical ? -1 : 1}); transform-origin: center center; display: block;${colorFilter}${cropClipPath ? ` clip-path: ${cropClipPath};` : ""}`;
+  const frame = $derived.by(() => {
+    const { width, height } = getSize();
+    const box = rotatedSize(width, height, editing.previewSnapshot.rotation);
+    return { width: box.width * imageScale, height: box.height * imageScale };
   });
-  const videoWrapperTransform = $derived(viewer.getVideoWrapperTransform());
-  const videoInnerTransform = $derived(viewer.getVideoInnerTransform());
+  const frameStyle = $derived.by(() => {
+    return `width: ${frame.width}px; height: ${frame.height}px; transform: translate(${viewer.state.translateX}px, ${viewer.state.translateY}px); --media-clip: ${cropClipPath || "none"};`;
+  });
   const videoControlsStyle = $derived.by(() => {
-    const scale = Math.max(viewer.state.zoomLevel / 100, 0.01);
-    return `--video-controls-width: ${scale * 100}%; --video-controls-inverse-scale: ${1 / scale};`;
+    // Anchor to the visible portion when zoomed. Give tiny clips enough
+    // space for the stacked transport row without scaling its hit targets.
+    const { viewportWidth, viewportHeight, translateX, translateY } =
+      viewer.state;
+    const x = (viewportWidth - frame.width) / 2 + translateX;
+    const y = (viewportHeight - frame.height) / 2 + translateY;
+    const left = Math.max(0, x);
+    const right = Math.min(viewportWidth, x + frame.width);
+    const width = Math.min(viewportWidth, Math.max(300, right - left));
+    const start = Math.max(
+      0,
+      Math.min(viewportWidth - width, (left + right - width) / 2),
+    );
+    const bottom = Math.min(viewportHeight, Math.max(120, y + frame.height));
+    return `width: ${width}px; left: ${start - x}px; bottom: ${y + frame.height - bottom}px;`;
   });
-  const videoInnerStyle = $derived(
-    `${videoInnerTransform}${colorFilter}${cropClipPath ? `; clip-path: ${cropClipPath}` : ""}`,
-  );
+  const innerStyle = $derived.by(() => {
+    const { rotation, flipped, flippedVertical } = editing.previewSnapshot;
+    return `transform: scale(${imageScale}) rotate(${rotation}deg) scaleX(${flipped ? -1 : 1}) scaleY(${flippedVertical ? -1 : 1});${colorFilter}`;
+  });
   const panCursor = $derived(viewer.getPanCursor());
   const fsCursor = $derived(
     markup.drawActive
@@ -45,17 +63,14 @@ export function createViewerStyle() {
   );
 
   return {
-    get imageStyle() {
-      return imageStyle;
-    },
-    get videoWrapperTransform() {
-      return videoWrapperTransform;
+    get frameStyle() {
+      return frameStyle;
     },
     get videoControlsStyle() {
       return videoControlsStyle;
     },
-    get videoInnerStyle() {
-      return videoInnerStyle;
+    get innerStyle() {
+      return innerStyle;
     },
     get panCursor() {
       return panCursor;

@@ -115,6 +115,64 @@ pub(crate) fn clear_display_caches(app: &tauri::AppHandle) -> u64 {
     freed
 }
 
+/// Converted videos, page images, covers, and subtitles are read directly by
+/// the webview, so they cannot be encrypted. They only live for one session.
+const PREPARED_DIRS: [&str; 2] = ["displays", "cover_art"];
+
+fn is_stale_prepared_dir(name: &str) -> bool {
+    PREPARED_DIRS
+        .iter()
+        .any(|dir| name.strip_prefix(dir).is_some_and(|rest| rest.starts_with(".stale-")))
+}
+
+/// Delete everything that can be deleted; a locked file must not keep the rest.
+fn remove_tree(dir: &Path) {
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                remove_tree(&entry.path());
+            } else {
+                let _ = fs::remove_file(entry.path());
+            }
+        }
+    }
+    let _ = fs::remove_dir(dir);
+}
+
+/// Runs on exit.
+pub(crate) fn purge_prepared_media(cache_root: &Path) {
+    for dir in PREPARED_DIRS {
+        remove_tree(&cache_root.join(dir));
+    }
+}
+
+/// Runs at startup, before anything is prepared. Only finds files when the last
+/// session crashed, was killed, or still had one open on exit. Moving the
+/// folders aside is instant and keeps the slow delete away from new files.
+pub(crate) fn discard_leftover_media(cache_root: &Path) {
+    for dir in PREPARED_DIRS {
+        let path = cache_root.join(dir);
+        let has_files = fs::read_dir(&path).is_ok_and(|mut entries| entries.next().is_some());
+        if !has_files {
+            continue;
+        }
+        let stale = cache_root.join(format!("{dir}.stale-{}", uuid::Uuid::new_v4().simple()));
+        if fs::rename(&path, &stale).is_err() {
+            remove_tree(&path);
+        }
+    }
+    let stale: Vec<PathBuf> = fs::read_dir(cache_root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| is_stale_prepared_dir(&entry.file_name().to_string_lossy()))
+        .map(|entry| entry.path())
+        .collect();
+    if !stale.is_empty() {
+        std::thread::spawn(move || stale.iter().for_each(|dir| remove_tree(dir)));
+    }
+}
+
 pub(crate) fn record_display_cache_write(written_bytes: u64, cache_dir: &Path) {
     let current = DISPLAY_CACHE_USED.load(Ordering::Acquire);
     let new_val = if current == u64::MAX {

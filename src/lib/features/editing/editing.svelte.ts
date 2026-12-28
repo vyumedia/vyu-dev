@@ -243,19 +243,46 @@ function createEditingStore() {
     return { ...b };
   }
 
-  function rotate(angle: number = 90) {
-    snapshot.rotation = (((snapshot.rotation + angle) % 360) + 360) % 360;
-  }
-
   function setRotation(angle: number) {
     snapshot.rotation = ((angle % 360) + 360) % 360;
   }
 
+  // Crop bounds are fractions of the displayed frame, so quarter turns and
+  // flips move them to keep the same part of the picture selected.
+  function rotate(angle: number = 90) {
+    const turn = ((angle % 360) + 360) % 360;
+    if (turn % 90 === 0) {
+      for (let i = 0; i < turn / 90; i++) {
+        const { left, top, right, bottom } = snapshot.cropBounds;
+        snapshot.cropBounds = {
+          left: bottom,
+          top: left,
+          right: top,
+          bottom: right,
+        };
+      }
+    }
+    setRotation(snapshot.rotation + angle);
+  }
+
+  // Flips apply before rotation, so a quarter turn swaps the displayed axis.
+  function mirrorCrop(horizontal: boolean) {
+    if (snapshot.rotation % 90 !== 0) return;
+    const { left, top, right, bottom } = snapshot.cropBounds;
+    const sideways = snapshot.rotation % 180 !== 0;
+    snapshot.cropBounds =
+      horizontal !== sideways
+        ? { left: right, top, right: left, bottom }
+        : { left, top: bottom, right, bottom: top };
+  }
+
   function flip() {
+    mirrorCrop(true);
     snapshot.flipped = !snapshot.flipped;
   }
 
   function flipVertical() {
+    mirrorCrop(false);
     snapshot.flippedVertical = !snapshot.flippedVertical;
   }
 

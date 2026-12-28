@@ -1,6 +1,7 @@
 <script lang="ts">
   import { open } from "@tauri-apps/plugin-dialog";
   import RangeSlider from "$lib/components/RangeSlider.svelte";
+  import SettingsAdvanced from "$lib/components/SettingsAdvanced.svelte";
   import SettingsGroup from "$lib/components/SettingsGroup.svelte";
   import SettingsRow from "$lib/components/SettingsRow.svelte";
   import {
@@ -119,9 +120,10 @@
     {t("settings.sections.process")}
   </p>
 
-  <SettingsGroup label={t("settings.process.group.quality")} icon="sliders">
+  <SettingsGroup label={t("settings.process.group.output")} icon="folder">
     <SettingsRow
       label={t("settings.process.quality.label")}
+      demo="process.quality"
       hint={t("settings.process.quality.hint")}
     >
       {#snippet control()}
@@ -149,49 +151,8 @@
     </SettingsRow>
 
     <SettingsRow
-      label={t("settings.process.gpu.label")}
-      hint={!ffmpegLoading && ffmpegInfo && detectedEncoders.length === 0
-        ? t("settings.process.gpu.hint.missing")
-        : t("settings.process.gpu.hint.available")}
-    >
-      {#snippet control()}
-        <label class="toggle-row">
-          <input
-            type="checkbox"
-            checked={conversionPrefs.gpuEncoding}
-            disabled={!conversionPrefs.gpuEncoding &&
-              !ffmpegLoading &&
-              ffmpegInfo !== null &&
-              detectedEncoders.length === 0}
-            onchange={(e) =>
-              conversionPrefs.setGpuEncoding(e.currentTarget.checked)}
-          />
-          <span class="toggle-track" class:on={conversionPrefs.gpuEncoding}
-            ><span class="toggle-thumb"></span></span
-          >
-        </label>
-      {/snippet}
-    </SettingsRow>
-
-    <SettingsRow
-      label={t("settings.process.ffmpeg.label")}
-      hint={ffmpegStatus()}
-    >
-      {#snippet control()}
-        <button
-          class="settings-action-btn"
-          title={ffmpegInfo?.ffmpegPath ||
-            t("settings.process.ffmpeg.pathUnavailable")}
-          onclick={loadFfmpegInfo}
-          disabled={ffmpegLoading}>{t("settings.process.ffmpeg.check")}</button
-        >
-      {/snippet}
-    </SettingsRow>
-  </SettingsGroup>
-
-  <SettingsGroup label={t("settings.process.group.output")} icon="folder">
-    <SettingsRow
       label={t("settings.process.output.label")}
+      demo="process.output"
       hint={t("settings.process.output.hint")}
     >
       {#snippet control()}
@@ -221,6 +182,7 @@
 
     <SettingsRow
       label={t("settings.process.openOutput.label")}
+      demo="process.openOutput"
       hint={t("settings.process.openOutput.hint")}
     >
       {#snippet control()}
@@ -240,6 +202,7 @@
 
     <SettingsRow
       label={t("settings.process.overwrite.label")}
+      demo="process.overwrite"
       hint={t("settings.process.overwrite.hint")}
     >
       {#snippet control()}
@@ -261,6 +224,7 @@
 
     <SettingsRow
       label={t("settings.process.deleteOriginal.label")}
+      demo="process.deleteOriginal"
       hint={t("settings.process.deleteOriginal.hint")}
     >
       {#snippet control()}
@@ -279,46 +243,97 @@
     </SettingsRow>
   </SettingsGroup>
 
-  <SettingsGroup label={t("settings.process.group.metadata")} icon="image">
-    <SettingsRow
-      label={t("settings.process.coverArt.label")}
-      hint={t("settings.process.coverArt.hint")}
-    >
-      {#snippet control()}
-        <div class="pill-group pill-group-2">
-          <button
-            class="pill-btn"
-            class:active={conversionPrefs.coverArtMode === "cover"}
-            onclick={() => conversionPrefs.setCoverArtMode("cover")}
-            >{t("settings.process.coverArt.cover")}</button
-          >
-          <button
-            class="pill-btn"
-            class:active={conversionPrefs.coverArtMode === "waveform"}
-            onclick={() => conversionPrefs.setCoverArtMode("waveform")}
-            >{t("settings.process.coverArt.waveform")}</button
-          >
-        </div>
-      {/snippet}
-    </SettingsRow>
+  <SettingsAdvanced>
+    <SettingsGroup label={t("settings.process.group.quality")} icon="sliders">
+      <SettingsRow
+        label={t("settings.process.gpu.label")}
+        demo="process.gpu"
+        hint={!ffmpegLoading && ffmpegInfo && detectedEncoders.length === 0
+          ? t("settings.process.gpu.hint.missing")
+          : t("settings.process.gpu.hint.available")}
+      >
+        {#snippet control()}
+          <label class="toggle-row">
+            <input
+              type="checkbox"
+              checked={conversionPrefs.gpuEncoding}
+              disabled={!conversionPrefs.gpuEncoding &&
+                !ffmpegLoading &&
+                ffmpegInfo !== null &&
+                detectedEncoders.length === 0}
+              onchange={(e) =>
+                conversionPrefs.setGpuEncoding(e.currentTarget.checked)}
+            />
+            <span class="toggle-track" class:on={conversionPrefs.gpuEncoding}
+              ><span class="toggle-thumb"></span></span
+            >
+          </label>
+        {/snippet}
+      </SettingsRow>
 
-    <SettingsRow
-      label={t("settings.process.metadata.label")}
-      hint={t("settings.process.metadata.hint")}
-    >
-      {#snippet control()}
-        <label class="toggle-row">
-          <input
-            type="checkbox"
-            checked={conversionPrefs.preserveMetadata}
-            onchange={(e) =>
-              conversionPrefs.setPreserveMetadata(e.currentTarget.checked)}
-          />
-          <span class="toggle-track" class:on={conversionPrefs.preserveMetadata}
-            ><span class="toggle-thumb"></span></span
+      <SettingsRow
+        label={t("settings.process.ffmpeg.label")}
+        demo="process.ffmpeg"
+        hint={ffmpegStatus()}
+      >
+        {#snippet control()}
+          <button
+            class="settings-action-btn"
+            title={ffmpegInfo?.ffmpegPath ||
+              t("settings.process.ffmpeg.pathUnavailable")}
+            onclick={loadFfmpegInfo}
+            disabled={ffmpegLoading}
+            >{t("settings.process.ffmpeg.check")}</button
           >
-        </label>
-      {/snippet}
-    </SettingsRow>
-  </SettingsGroup>
+        {/snippet}
+      </SettingsRow>
+    </SettingsGroup>
+
+    <SettingsGroup label={t("settings.process.group.metadata")} icon="image">
+      <SettingsRow
+        label={t("settings.process.coverArt.label")}
+        demo="process.coverArt"
+        hint={t("settings.process.coverArt.hint")}
+      >
+        {#snippet control()}
+          <div class="pill-group pill-group-2">
+            <button
+              class="pill-btn"
+              class:active={conversionPrefs.coverArtMode === "cover"}
+              onclick={() => conversionPrefs.setCoverArtMode("cover")}
+              >{t("settings.process.coverArt.cover")}</button
+            >
+            <button
+              class="pill-btn"
+              class:active={conversionPrefs.coverArtMode === "waveform"}
+              onclick={() => conversionPrefs.setCoverArtMode("waveform")}
+              >{t("settings.process.coverArt.waveform")}</button
+            >
+          </div>
+        {/snippet}
+      </SettingsRow>
+
+      <SettingsRow
+        label={t("settings.process.metadata.label")}
+        demo="process.metadata"
+        hint={t("settings.process.metadata.hint")}
+      >
+        {#snippet control()}
+          <label class="toggle-row">
+            <input
+              type="checkbox"
+              checked={conversionPrefs.preserveMetadata}
+              onchange={(e) =>
+                conversionPrefs.setPreserveMetadata(e.currentTarget.checked)}
+            />
+            <span
+              class="toggle-track"
+              class:on={conversionPrefs.preserveMetadata}
+              ><span class="toggle-thumb"></span></span
+            >
+          </label>
+        {/snippet}
+      </SettingsRow>
+    </SettingsGroup>
+  </SettingsAdvanced>
 </div>

@@ -111,6 +111,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.app.export.label")}
+      demo="accessibility.app.export"
       hint={t("settings.accessibility.app.export.hint")}
     >
       {#snippet control()}
@@ -125,6 +126,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.app.import.label")}
+      demo="accessibility.app.import"
       hint={t("settings.accessibility.app.import.hint")}
     >
       {#snippet control()}
@@ -144,6 +146,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.app.resetAll.label")}
+      demo="accessibility.app.resetAll"
       hint={t("settings.accessibility.app.resetAll.hint")}
     >
       {#snippet control()}
@@ -260,6 +263,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.app.inheritWindows.label")}
+      demo="accessibility.app.inheritWindows"
       hint={t("settings.accessibility.app.inheritWindows.hint")}
     >
       {#snippet control()}

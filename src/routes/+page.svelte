@@ -35,7 +35,11 @@
   import CommandPalette from "$lib/features/command-palette/CommandPalette.svelte";
   import QuickHideOverlay from "$lib/features/panic/QuickHideOverlay.svelte";
   import { systemPrefs } from "$lib/features/system/systemPrefs.svelte";
-  import { invokeSetKeepAwake } from "$lib/features/system/api";
+  import { appearance } from "$lib/features/theme/appearance.svelte";
+  import {
+    invokeSetKeepAwake,
+    invokeWindowReducedMotion,
+  } from "$lib/features/system/api";
   import {
     createOnMediaEnded,
     createFrameStep,
@@ -296,7 +300,10 @@
       setMediaPropsLoading: (v) => (mediaPropsLoading = v),
     });
 
-  const style = createViewerStyle();
+  const style = createViewerStyle(() => ({
+    width: isVideo ? videoNaturalWidth : imageNaturalWidth,
+    height: isVideo ? videoNaturalHeight : imageNaturalHeight,
+  }));
   const pdf = createPdf();
   const comic = createComic();
   const isGifVideo = $derived(isVideo && getFileExt(filePath) === "gif");
@@ -1139,6 +1146,23 @@
     getPdf: () => pdf,
     loadFile,
     folderWatcher,
+  });
+
+  // Adaptive streams can change the intrinsic size after loadedmetadata.
+  $effect(() => {
+    const video = videoEl;
+    if (!video) return;
+    function updateSize() {
+      if (!video?.videoWidth || !video.videoHeight) return;
+      videoNaturalWidth = video.videoWidth;
+      videoNaturalHeight = video.videoHeight;
+      if (viewer.state.zoomLevel === viewer.state.baseZoomLevel) {
+        const { width, height } = getViewerContentSize();
+        viewer.fitToScreen(width, height, video.videoWidth, video.videoHeight);
+      }
+    }
+    video.addEventListener("resize", updateSize);
+    return () => video.removeEventListener("resize", updateSize);
   });
 
   function handleVideoLoad() {
@@ -2544,6 +2568,12 @@
       console.error("Failed to clean temp files on close:", e);
     }
   }
+
+  $effect(() => {
+    void invokeWindowReducedMotion(appearance.reducedMotion).catch((e) => {
+      console.error("Failed to sync window motion preference:", e);
+    });
+  });
 
   setupInit({
     volume: { get: () => volume, set: (v) => (volume = v) },

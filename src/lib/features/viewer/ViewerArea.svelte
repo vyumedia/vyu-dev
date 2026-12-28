@@ -691,7 +691,8 @@
         bind:imageEl
         onImageLoad={handleImageLoad}
         onImageError={handleImageError}
-        imageStyle={style.imageStyle}
+        frameStyle={style.frameStyle}
+        innerStyle={style.innerStyle}
         bind:cropContainerEl
         slideshowActive={slideshow.active}
         {slideshowTransition}
@@ -718,8 +719,8 @@
         bind:cropContainerEl
         drawActive={markup.drawActive}
         markupCursor={markup.cursorStyle}
-        videoWrapperTransform={style.videoWrapperTransform}
-        videoInnerStyle={style.videoInnerStyle}
+        videoWrapperTransform={style.frameStyle}
+        videoInnerStyle={style.innerStyle}
         videoControlsStyle={style.videoControlsStyle}
         panCursor={style.panCursor}
         {isGifVideo}

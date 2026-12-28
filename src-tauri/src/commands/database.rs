@@ -606,6 +606,41 @@ pub async fn clear_all_markers(app: AppHandle, mode: String) -> Result<u64, Stri
     .await
 }
 
+/// Forget which files were opened. Things people make on purpose (markers,
+/// clips, bookmarks, EQ, subtitle choices) keep their rows. Disc colors are
+/// picked at random for every opened track, so they count as history.
+fn clear_view_history_in_conn(conn: &mut rusqlite::Connection) -> Result<u64, String> {
+    let tx = conn
+        .transaction()
+        .map_err(|e| format!("Failed to begin history clear: {e}"))?;
+    let run = |sql: &str| {
+        tx.execute(sql, [])
+            .map(|count| count as u64)
+            .map_err(|e| format!("Failed to clear history: {e}"))
+    };
+    let mut cleared = run("UPDATE file_metadata
+         SET last_position = NULL, last_viewed = NULL, cd_color = NULL
+         WHERE last_position IS NOT NULL OR last_viewed IS NOT NULL
+            OR cd_color IS NOT NULL")?;
+    run("DELETE FROM file_metadata
+         WHERE COALESCE(timestamp_data, '[]') = '[]'
+           AND COALESCE(clips_data, '[]') = '[]'
+           AND COALESCE(pdf_bookmarks, '[]') = '[]'
+           AND cut_data IS NULL AND eq_data IS NULL AND subtitle_data IS NULL")?;
+    cleared += run("DELETE FROM audio_loudness")?;
+    tx.commit()
+        .map_err(|e| format!("Failed to commit history clear: {e}"))?;
+    // Deleted rows stay readable in the file until it is rewritten.
+    conn.execute_batch("VACUUM; PRAGMA wal_checkpoint(TRUNCATE);")
+        .map_err(|e| format!("Failed to compact database: {e}"))?;
+    Ok(cleared)
+}
+
+#[tauri::command]
+pub async fn clear_view_history(app: AppHandle) -> Result<u64, String> {
+    with_db(app, clear_view_history_in_conn).await
+}
+
 #[tauri::command]
 pub async fn factory_reset_database(app: AppHandle) -> Result<u64, String> {
     with_db(app, |conn| {
@@ -674,6 +709,42 @@ mod tests {
         assert!(marker_clear_sql("cut").is_ok());
         assert!(marker_clear_sql("all").is_ok());
         assert!(marker_clear_sql("other").is_err());
+    }
+
+    #[test]
+    fn clearing_history_keeps_user_made_data() {
+        let mut conn = rusqlite::Connection::open_in_memory().unwrap();
+        crate::database::migrations::run(&mut conn).unwrap();
+        conn.execute_batch(
+            "INSERT INTO file_metadata (path, last_position, cd_color, timestamp_data, eq_data, updated_at)
+             VALUES ('watched', 12.5, NULL, NULL, NULL, 0),
+                    ('song', NULL, 3, '[]', NULL, 0),
+                    ('marked', 40, NULL, '[{\"time\":1}]', NULL, 0),
+                    ('tuned', NULL, 2, NULL, '{}', 0);
+             INSERT INTO audio_loudness VALUES ('song', 1, 1, -14, NULL, 0);",
+        )
+        .unwrap();
+
+        clear_view_history_in_conn(&mut conn).unwrap();
+
+        let paths: Vec<String> = conn
+            .prepare("SELECT path FROM file_metadata ORDER BY path")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(paths, ["marked", "tuned"]);
+        let traces: i64 = conn
+            .query_row(
+                "SELECT COUNT(last_position) + COUNT(cd_color)
+                        + (SELECT COUNT(*) FROM audio_loudness)
+                 FROM file_metadata",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(traces, 0);
     }
 
     #[test]

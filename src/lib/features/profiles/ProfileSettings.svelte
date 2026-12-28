@@ -34,6 +34,7 @@
   <SettingsGroup label={t("settings.profiles.group.switching")} icon="refresh">
     <SettingsRow
       label={t("settings.profiles.rememberLast.label")}
+      demo="profiles.rememberLast"
       hint={t("settings.profiles.rememberLast.hint")}
     >
       {#snippet control()}
@@ -55,6 +56,7 @@
 
     <SettingsRow
       label={t("settings.profiles.startup.label")}
+      demo="profiles.startup"
       hint={t("settings.profiles.startup.hint")}
       subrow
       open={!profiles.preferences.rememberLast}
@@ -75,6 +77,7 @@
 
     <SettingsRow
       label={t("settings.profiles.confirmSwitch.label")}
+      demo="profiles.confirmSwitch"
       hint={t("settings.profiles.confirmSwitch.hint")}
     >
       {#snippet control()}
@@ -101,6 +104,7 @@
   >
     <SettingsRow
       label={t("settings.profiles.libraryIsolation.label")}
+      demo="profiles.libraryIsolation"
       hint={t("settings.profiles.libraryIsolation.hint")}
     >
       {#snippet control()}
@@ -128,6 +132,7 @@
   >
     <SettingsRow
       label={t("settings.profiles.universalAccessibility.label")}
+      demo="profiles.universalAccessibility"
       hint={t("settings.profiles.universalAccessibility.hint")}
     >
       {#snippet control()}

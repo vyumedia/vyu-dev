@@ -12,7 +12,8 @@
     imageEl = $bindable(null),
     onImageLoad,
     onImageError,
-    imageStyle,
+    frameStyle,
+    innerStyle,
     cropContainerEl = $bindable(null),
     slideshowActive,
     slideshowTransition,
@@ -25,7 +26,8 @@
     imageEl: HTMLImageElement | null;
     onImageLoad: (e: Event) => void;
     onImageError: (e: Event) => void;
-    imageStyle: string;
+    frameStyle: string;
+    innerStyle: string;
     cropContainerEl: HTMLElement | null;
     slideshowActive: boolean;
     slideshowTransition: string;
@@ -33,18 +35,14 @@
   } = $props();
 </script>
 
-<div
-  class="media-container"
-  bind:this={cropContainerEl}
-  style="position: relative; display: flex; align-items: center; justify-content: center; max-width: 100%; max-height: 100%; overflow: hidden;"
->
+<div class="media-container" bind:this={cropContainerEl} style={frameStyle}>
   {#key slideshowActive && slideshowTransition !== "none" ? currentIndex : fileSrc}
     <div
-      class={slideshowActive && slideshowTransition !== "none"
+      class="image-clip {slideshowActive && slideshowTransition !== 'none'
         ? `transition-${slideshowTransition}`
-        : ""}
+        : ''}"
     >
-      <div class="image-frame" style={imageStyle}>
+      <div class="image-frame" style={innerStyle}>
         <img
           bind:this={imageEl}
           src={fileSrc}
@@ -67,7 +65,20 @@
 </div>
 
 <style>
+  .media-container {
+    position: relative;
+    flex: none;
+  }
+  .image-clip {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    clip-path: var(--media-clip);
+  }
   .image-frame {
+    flex: none;
     position: relative;
   }
 </style>

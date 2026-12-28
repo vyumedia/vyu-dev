@@ -7,8 +7,9 @@ import {
 } from "$lib/services/storage";
 import { appearance } from "./appearance.svelte";
 
-export type ThemeMode = "dark" | "light" | "system";
+export type ThemeMode = "dark" | "light" | "system" | "nebula";
 export type ResolvedTheme = "dark" | "light";
+type VisualTheme = "dark" | "light" | "nebula";
 
 export interface TransitionState {
   id: number;
@@ -19,8 +20,12 @@ export interface TransitionState {
   targetBg: string;
 }
 
-function getThemeBg(t: ResolvedTheme): string {
-  return t === "light" ? "#e3e4e8" : "#000000";
+function getThemeBg(t: VisualTheme): string {
+  if (t === "light") return "#eeeef1";
+  if (t === "nebula") {
+    return "radial-gradient(circle at var(--theme-ox, 50%) var(--theme-oy, 50%), #133c48 0%, #071426 38%, #02040a 100%)";
+  }
+  return "#000000";
 }
 
 function createTheme() {
@@ -32,19 +37,33 @@ function createTheme() {
       ? window.matchMedia("(prefers-color-scheme: dark)")
       : null;
 
-  function resolveEffective(mode: ThemeMode): ResolvedTheme {
-    if (mode === "system") {
+  function resolveEffective(targetMode: ThemeMode): ResolvedTheme {
+    if (targetMode === "system") {
       return mq?.matches ? "dark" : "light";
     }
-    return mode;
+    if (targetMode === "nebula") {
+      return "dark";
+    }
+    return targetMode;
   }
 
-  function applyTheme(t: ResolvedTheme) {
+  function resolveVisual(
+    targetMode: ThemeMode,
+    targetResolved: ResolvedTheme,
+  ): VisualTheme {
+    return targetMode === "nebula" ? "nebula" : targetResolved;
+  }
+
+  function applyTheme(t: ResolvedTheme, currentMode: ThemeMode = mode) {
     const root = document.documentElement;
     root.setAttribute("data-theme", t);
     root.setAttribute(
       "data-dark-variant",
-      t === "dark" ? darkVariant : "standard",
+      currentMode === "nebula"
+        ? "nebula"
+        : t === "dark"
+          ? darkVariant
+          : "standard",
     );
   }
 
@@ -63,7 +82,7 @@ function createTheme() {
   });
 
   if (typeof document !== "undefined") {
-    applyTheme(initialResolved);
+    applyTheme(initialResolved, saved);
   }
 
   function cancelTransition() {
@@ -79,13 +98,28 @@ function createTheme() {
     };
   }
 
+  // Re-sync after startup profile preferences run so startup restore applies
+  // immediately without flashing the plain dark theme.
+  function init() {
+    const nextMode = loadTheme();
+    const nextVariant = loadDarkVariant();
+    const nextResolved = resolveEffective(nextMode);
+    mode = nextMode;
+    darkVariant = nextVariant;
+    resolved = nextResolved;
+    cancelTransition();
+    if (typeof document !== "undefined") {
+      applyTheme(nextResolved, nextMode);
+    }
+  }
+
   // Listen for OS theme changes (only matters when mode === "system")
   if (mq) {
     mq.addEventListener("change", (e: MediaQueryListEvent) => {
       if (mode === "system") {
         resolved = e.matches ? "dark" : "light";
         cancelTransition();
-        applyTheme(resolved);
+        applyTheme(resolved, mode);
       }
     });
   }
@@ -94,12 +128,13 @@ function createTheme() {
     newMode: ThemeMode,
     clickOrigin?: { x: number; y: number },
   ) {
-    const oldResolved = resolved;
+    const oldVisual = resolveVisual(mode, resolved);
     mode = newMode;
     resolved = resolveEffective(newMode);
+    const nextVisual = resolveVisual(newMode, resolved);
     saveTheme(newMode);
 
-    if (oldResolved !== resolved) {
+    if (oldVisual !== nextVisual) {
       if (clickOrigin && !appearance.reducedMotion) {
         // Animated transition from the clicked element
         transitionSeq += 1;
@@ -109,12 +144,12 @@ function createTheme() {
           phase: "expanding",
           originX: clickOrigin.x,
           originY: clickOrigin.y,
-          targetBg: getThemeBg(resolved),
+          targetBg: getThemeBg(nextVisual),
         };
       } else {
         // Instant switch (startup restore, system change, reduced motion)
         cancelTransition();
-        applyTheme(resolved);
+        applyTheme(resolved, mode);
       }
     }
   }
@@ -122,13 +157,13 @@ function createTheme() {
   function setDarkVariant(variant: DarkVariant) {
     darkVariant = variant;
     saveDarkVariant(variant);
-    applyTheme(resolved);
+    applyTheme(resolved, mode);
   }
 
   // Called by layout when expand animation completes
   function onExpandComplete(id: number) {
     if (!transition.active || transition.id !== id) return;
-    applyTheme(resolved);
+    applyTheme(resolved, mode);
     transition = {
       ...transition,
       phase: "fading",
@@ -155,12 +190,16 @@ function createTheme() {
     get resolved() {
       return resolved;
     },
+    get isNebula() {
+      return mode === "nebula";
+    },
     get darkVariant() {
       return darkVariant;
     },
     get transition() {
       return transition;
     },
+    init,
     setTheme,
     setDarkVariant,
     onExpandComplete,

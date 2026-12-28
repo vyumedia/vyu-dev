@@ -82,7 +82,7 @@
     border-radius: 10px;
     background: var(--bg-secondary);
     border: 0.5px solid var(--bg-border);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--float-shadow);
     font-family: var(--font-family);
   }
 

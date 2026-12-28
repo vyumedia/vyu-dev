@@ -6,8 +6,22 @@
 
   let { children } = $props();
 
+  theme.init();
   appearance.init();
   locale.init();
+
+  $effect(() => {
+    const syncVisibility = () => {
+      document.documentElement.dataset.windowHidden = document.hidden
+        ? "true"
+        : "false";
+    };
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
+  });
 
   let overlayEl = $state<HTMLDivElement | null>(null);
   let expandTimer: ReturnType<typeof setTimeout> | null = null;

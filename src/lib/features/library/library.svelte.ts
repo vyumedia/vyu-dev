@@ -524,6 +524,8 @@ function createLibrary() {
   function setRecentsDisabled(disabled: boolean) {
     recentsDisabled = disabled;
     saveRecentsDisabled(disabled);
+    // Off means nothing is remembered, including what was recorded before.
+    if (disabled) clearRecentFiles();
   }
 
   function setShowFolders(enabled: boolean) {

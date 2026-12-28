@@ -192,7 +192,7 @@
 </script>
 
 <div id="settings-section-keybinds" class="settings-section" class:flash>
-  <p class="settings-section-header">
+  <p class="settings-section-header" data-settings-demo="section.keybinds">
     <svg
       width="16"
       height="16"

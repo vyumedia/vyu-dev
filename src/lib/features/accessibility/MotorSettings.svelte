@@ -37,6 +37,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.motor.largeTargets.label")}
+      demo="accessibility.motor.largeTargets"
       hint={t("settings.accessibility.motor.largeTargets.hint")}
     >
       {#snippet control()}
@@ -57,6 +58,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.motor.largeScrollbars.label")}
+      demo="accessibility.motor.largeScrollbars"
       hint={t("settings.accessibility.motor.largeScrollbars.hint")}
     >
       {#snippet control()}
@@ -77,6 +79,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.motor.largeTimeline.label")}
+      demo="accessibility.motor.largeTimeline"
       hint={t("settings.accessibility.motor.largeTimeline.hint")}
     >
       {#snippet control()}
@@ -102,6 +105,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.motor.alwaysShowControls.label")}
+      demo="accessibility.motor.alwaysShowControls"
       hint={t("settings.accessibility.motor.alwaysShowControls.hint")}
     >
       {#snippet control()}
@@ -124,6 +128,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.motor.shortcutSheet.label")}
+      demo="accessibility.motor.shortcutSheet"
       hint={t("settings.accessibility.motor.shortcutSheet.hint")}
     >
       {#snippet control()}
@@ -138,6 +143,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.motor.reducePan.label")}
+      demo="accessibility.motor.reducePan"
       hint={t("settings.accessibility.motor.reducePan.hint")}
     >
       {#snippet control()}

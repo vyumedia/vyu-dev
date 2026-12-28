@@ -2,12 +2,14 @@
   import type { Snippet } from "svelte";
   import { slide } from "svelte/transition";
   import { settingsSearchState } from "$lib/features/settings/settingsSearchState.svelte";
+  import type { SettingsDemoId } from "$lib/features/settings/settingsDemos";
   import { appearance } from "$lib/features/theme/appearance.svelte";
 
   let {
     label,
     hint = "",
     subrow = false,
+    demo,
     open,
     control,
     children,
@@ -15,6 +17,8 @@
     label: string;
     hint?: string;
     subrow?: boolean;
+    /** Entry shown in the settings preview panel while this row is hovered. */
+    demo?: SettingsDemoId;
     open?: boolean;
     control: Snippet;
     children?: Snippet;
@@ -39,6 +43,7 @@
   <div
     class="settings-row"
     class:settings-subrow={subrow}
+    data-settings-demo={demo}
     data-settings-label={label}
     data-settings-hint={hint}
   >
@@ -48,6 +53,7 @@
   <div
     class="settings-row"
     class:settings-subrow={subrow}
+    data-settings-demo={demo}
     data-settings-label={label}
     data-settings-hint={hint}
     transition:slide={{ duration }}

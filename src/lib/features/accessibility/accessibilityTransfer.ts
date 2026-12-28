@@ -194,7 +194,6 @@ export function resetAccessibilitySection(section: AccessibilitySection): void {
       library.setPrivacyMode(false);
       library.setPrivacyBlur(12);
       library.setPrivacyHideNames(false);
-      library.setRecentsDisabled(false);
       break;
   }
 }

@@ -1,3 +1,4 @@
+import { rotatedSize } from "$lib/shared/rotatedSize";
 import {
   currentMonitor,
   getCurrentWindow,
@@ -95,10 +96,11 @@ function wait(ms: number): Promise<void> {
 
 function effectiveAspect(media: PipMedia): number {
   if (media.kind === "audio") return AUDIO_WIDTH / AUDIO_HEIGHT;
-  const rotation = Math.abs((media.rotation ?? 0) % 180);
-  const quarterTurn = rotation === 90;
-  const width = quarterTurn ? media.height : media.width;
-  const height = quarterTurn ? media.width : media.height;
+  const { width, height } = rotatedSize(
+    media.width,
+    media.height,
+    media.rotation ?? 0,
+  );
   if (width <= 0 || height <= 0) return 16 / 9;
   return width / height;
 }

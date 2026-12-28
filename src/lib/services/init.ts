@@ -1,4 +1,5 @@
-import { onMount } from "svelte";
+import { appearance } from "$lib/features/theme/appearance.svelte";
+import { onMount, tick } from "svelte";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { exists, stat } from "@tauri-apps/plugin-fs";
@@ -10,6 +11,7 @@ import {
   invokeCheckForUpdates,
   invokeRecoverPipWindow,
   invokeRevealWindow,
+  invokeHideWindow,
   updateStatusMessage,
 } from "$lib/features/system/api";
 import {
@@ -85,8 +87,12 @@ async function revealWindow(ready: Promise<void>) {
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
     );
   await Promise.race([ready, delay(REVEAL_MAX_WAIT_MS)]);
-  await Promise.race([painted(), delay(100)]);
-  await invokeRevealWindow().catch((e) => {
+  await tick();
+  // Occluded WebView2 windows can throttle rAF. Flush layout before the
+  // bounded paint wait so the timer path also has the styled shell.
+  document.documentElement.getBoundingClientRect();
+  await Promise.race([painted(), delay(250)]);
+  await invokeRevealWindow(appearance.reducedMotion).catch((e) => {
     console.error("Failed to reveal window:", e);
   });
 }
@@ -338,21 +344,38 @@ export function setupInit(s: InitState) {
 
     async function shutdown(): Promise<boolean> {
       if (closing) return true;
-      if (s.hasOpenEdits()) {
-        const quit = await confirm(locale.t("shell.app.closeWhileEditing"), {
-          title: locale.t("shell.app.closeTitle"),
-          kind: "warning",
-        });
-        if (!quit) return false;
-      }
       closing = true;
       try {
-        await s.cleanupBeforeClose();
+        if (s.hasOpenEdits()) {
+          const quit = await confirm(locale.t("shell.app.closeWhileEditing"), {
+            title: locale.t("shell.app.closeTitle"),
+            kind: "warning",
+          });
+          if (!quit) {
+            closing = false;
+            return false;
+          }
+        }
+        // Hide before cleanup tears down the visible media. A failed or
+        // stalled animation must never veto an already confirmed close.
+        await Promise.race([
+          invokeHideWindow().catch((e) =>
+            console.error("Failed to fade window:", e),
+          ),
+          new Promise<void>((resolve) => setTimeout(resolve, 450)),
+        ]);
+        await Promise.race([
+          Promise.resolve()
+            .then(() => s.cleanupBeforeClose())
+            .catch((e) => console.error("Failed to clean up:", e)),
+          new Promise<void>((resolve) => setTimeout(resolve, 5000)),
+        ]);
         await getCurrentWindow().destroy();
         return true;
       } catch (e) {
         closing = false;
         console.error("Failed to close cleanly:", e);
+        await getCurrentWindow().show();
         return false;
       }
     }
@@ -364,7 +387,7 @@ export function setupInit(s: InitState) {
         event.preventDefault();
         if (closing) return;
         if (trayPrefs.closeToTray && !quitting) {
-          await getCurrentWindow().hide();
+          await invokeHideWindow().catch(() => getCurrentWindow().hide());
           return;
         }
         await shutdown();

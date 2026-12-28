@@ -28,10 +28,10 @@
     markupCursor = "crosshair",
     videoWrapperTransform,
     videoInnerStyle,
+    videoControlsStyle,
     panCursor,
     isGifVideo,
     hoverZone = $bindable("none"),
-    videoControlsStyle,
     tsEditMenuVisible,
     timelineProps,
     playbackProps,
@@ -53,10 +53,10 @@
     markupCursor?: string;
     videoWrapperTransform: string;
     videoInnerStyle: string;
+    videoControlsStyle: string;
     panCursor: string;
     isGifVideo: boolean;
     hoverZone: string;
-    videoControlsStyle: string;
     tsEditMenuVisible: boolean;
     timelineProps: Record<string, unknown>;
     playbackProps: Record<string, unknown>;
@@ -112,42 +112,44 @@
     ? markupCursor
     : panCursor}"
 >
-  <div class="video-inner" bind:this={videoInnerEl} style={videoInnerStyle}>
-    {#key slideshowActive && slideshowTransition !== "none" ? currentIndex : fileSrc}
-      <div
-        class={slideshowActive && slideshowTransition !== "none"
-          ? `transition-${slideshowTransition}`
-          : ""}
-      >
-        <!-- svelte-ignore a11y_media_has_caption -->
-        <video
-          bind:this={videoEl}
-          data-hdr={playbackPrefs.hdrLimit}
-          src={useHlsJs ? undefined : tracks.activeVideoSrc || fileSrc}
-          crossorigin={isRemote && !crossOrigin ? undefined : "anonymous"}
-          preload="metadata"
-          autoplay={playbackPrefs.autoplay || slideshowActive || isRemote}
-          onloadedmetadata={onVideoLoad}
-          onerror={onVideoError}
-          onended={onMediaEnded}
+  <div class="video-clip">
+    <div class="video-inner" bind:this={videoInnerEl} style={videoInnerStyle}>
+      {#key slideshowActive && slideshowTransition !== "none" ? currentIndex : fileSrc}
+        <div
+          class={slideshowActive && slideshowTransition !== "none"
+            ? `transition-${slideshowTransition}`
+            : ""}
         >
-        </video>
-      </div>
-    {/key}
-    <OcrTextLayer
-      sourcePath={filePath}
-      mediaEl={videoEl}
-      isVideo
-      enabled={!isRemote}
-    />
+          <!-- svelte-ignore a11y_media_has_caption -->
+          <video
+            bind:this={videoEl}
+            data-hdr={playbackPrefs.hdrLimit}
+            src={useHlsJs ? undefined : tracks.activeVideoSrc || fileSrc}
+            crossorigin={isRemote && !crossOrigin ? undefined : "anonymous"}
+            preload="metadata"
+            autoplay={playbackPrefs.autoplay || slideshowActive || isRemote}
+            onloadedmetadata={onVideoLoad}
+            onerror={onVideoError}
+            onended={onMediaEnded}
+          >
+          </video>
+        </div>
+      {/key}
+      <OcrTextLayer
+        sourcePath={filePath}
+        mediaEl={videoEl}
+        isVideo
+        enabled={!isRemote}
+      />
+    </div>
   </div>
   <CropOverlay containerEl={cropContainerEl} mediaEl={videoInnerEl} />
   <DrawOverlay containerEl={cropContainerEl} mediaEl={videoInnerEl} />
   <div
     class="video-controls"
+    style={videoControlsStyle}
     class:gif-only={isGifVideo}
     class:editor-open={tsEditMenuVisible}
-    style={videoControlsStyle}
   >
     <Controls fullscreen={false} {timelineProps} {playbackProps} />
   </div>
@@ -166,3 +168,14 @@
   onOffsetChange={tracks.setSubtitleOffset}
   onResetPosition={tracks.resetSubtitlePosition}
 />
+
+<style>
+  .video-clip {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    clip-path: var(--media-clip);
+  }
+</style>

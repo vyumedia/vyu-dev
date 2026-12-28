@@ -1143,6 +1143,7 @@ pub async fn get_audio_loudness(
     app: AppHandle,
     path: String,
     allow_scan: bool,
+    remember: bool,
 ) -> Result<Option<AudioLoudnessInfo>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         if !Path::new(&path).is_file() {
@@ -1190,7 +1191,7 @@ pub async fn get_audio_loudness(
         }
 
         let (integrated_lufs, peak_db) = measure_loudness(&path)?;
-        {
+        if remember {
             let db = app
                 .try_state::<DbConnection>()
                 .ok_or_else(unavailable_error)?;

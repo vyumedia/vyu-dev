@@ -18,6 +18,7 @@
   import { cubicInOut } from "svelte/easing";
   import { fly } from "svelte/transition";
   import { tick, untrack } from "svelte";
+  import { thumbnailResets } from "$lib/services/thumbnailCache.svelte";
   import { library } from "$lib/features/library/library.svelte";
   import { keybindStore } from "$lib/features/keybinds/keybindStore.svelte";
   import { isTypingTarget } from "$lib/features/keybinds/keybindUtils";
@@ -1985,6 +1986,7 @@
   $effect(() => {
     if (library.thumbnailsPaused) return;
     void library.thumbnailSize;
+    void thumbnailResets();
 
     const items = flatGridItems;
     if (items) {
@@ -4557,6 +4559,14 @@
                   <span>{t("library.empty.recentsPrivacy")}</span>
                 {:else if library.recentsDisabled}
                   <span>{t("library.empty.recentsOff")}</span>
+                  <span class="library-empty-hint"
+                    >{t("library.empty.recentsOffHint")}</span
+                  >
+                  <button
+                    class="settings-action-btn library-empty-action"
+                    onclick={() => library.setRecentsDisabled(false)}
+                    >{t("library.empty.recentsTurnOn")}</button
+                  >
                 {:else if library.getRecentPaths().length > 0}
                   <span>{t("library.empty.recentsFiltered")}</span>
                 {:else}
@@ -5992,7 +6002,7 @@
     font-size: 11px;
     line-height: 1.35;
     text-align: center;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--float-shadow);
     backdrop-filter: blur(8px);
     pointer-events: none;
     animation: lib-filter-hint-in 140ms ease both;
@@ -7262,6 +7272,11 @@
     color: var(--text-dim);
   }
 
+  .library-empty-action {
+    margin-top: 10px;
+    pointer-events: auto;
+  }
+
   .library-empty-art {
     position: relative;
     width: 96px;
@@ -7328,7 +7343,7 @@
     padding: 0;
     width: 380px;
     max-width: calc(100vw - 32px);
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8);
+    box-shadow: var(--dialog-shadow);
   }
 
   .library-dialog-anim {

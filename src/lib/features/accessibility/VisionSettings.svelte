@@ -36,6 +36,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.vision.colorBlind.label")}
+      demo="accessibility.vision.colorBlind"
       hint={t("settings.accessibility.vision.colorBlind.hint")}
     >
       {#snippet control()}
@@ -70,6 +71,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.vision.highContrast.label")}
+      demo="accessibility.vision.highContrast"
       hint={t("settings.accessibility.vision.highContrast.hint")}
     >
       {#snippet control()}
@@ -90,6 +92,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.vision.grayscale.label")}
+      demo="accessibility.vision.grayscale"
       hint={t("settings.accessibility.vision.grayscale.hint")}
     >
       {#snippet control()}
@@ -110,6 +113,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.vision.reduceTransparency.label")}
+      demo="accessibility.vision.reduceTransparency"
       hint={t("settings.accessibility.vision.reduceTransparency.hint")}
     >
       {#snippet control()}
@@ -137,6 +141,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.vision.boldText.label")}
+      demo="accessibility.vision.boldText"
       hint={t("settings.accessibility.vision.boldText.hint")}
     >
       {#snippet control()}
@@ -156,6 +161,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.vision.textSpacing.label")}
+      demo="accessibility.vision.textSpacing"
       hint={t("settings.accessibility.vision.textSpacing.hint")}
     >
       {#snippet control()}
@@ -176,6 +182,7 @@
 
     <SettingsRow
       label={t("settings.accessibility.vision.focusRings.label")}
+      demo="accessibility.vision.focusRings"
       hint={t("settings.accessibility.vision.focusRings.hint")}
     >
       {#snippet control()}
@@ -201,6 +208,7 @@
   >
     <SettingsRow
       label={t("settings.accessibility.vision.reduceMotion.label")}
+      demo="accessibility.vision.reduceMotion"
       hint={t("settings.accessibility.vision.reduceMotion.hint")}
     >
       {#snippet control()}
@@ -220,6 +228,7 @@
     </SettingsRow>
     <SettingsRow
       label={t("settings.accessibility.vision.largeControls.label")}
+      demo="accessibility.vision.largeControls"
       hint={t("settings.accessibility.vision.largeControls.hint")}
     >
       {#snippet control()}

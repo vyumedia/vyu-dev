@@ -9,6 +9,7 @@ import {
   markProfileSwitchReload,
   replaceProfileSettings,
   saveProfileRegistry,
+  withoutHistory,
   type ProfileIcon,
   type ProfileRecord,
   type ProfileRegistry,
@@ -273,6 +274,14 @@ function createProfiles() {
     persist();
   }
 
+  /** Inactive profiles keep their own recents and queue in a snapshot. */
+  function clearHistory(): void {
+    for (const profile of registry.profiles) {
+      profile.settings = withoutHistory(profile.settings);
+    }
+    persist();
+  }
+
   function setRememberLast(enabled: boolean): void {
     registry.preferences.rememberLast = enabled;
     if (enabled) return;
@@ -360,6 +369,7 @@ function createProfiles() {
     setIcon,
     setLibraryIsolation,
     setUniversalAccessibility,
+    clearHistory,
     setRememberLast,
     setStartupProfile,
     setConfirmSwitch,

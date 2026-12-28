@@ -134,7 +134,9 @@ export function createViewerEffects(deps: ViewerEffectsDeps) {
     if (!viewerEl) return;
     const el = viewerEl;
     let rafId: number | null = null;
-    const observer = new ResizeObserver(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      viewer.state.viewportWidth = entry.contentRect.width;
+      viewer.state.viewportHeight = entry.contentRect.height;
       if (rafId !== null) return;
       rafId = requestAnimationFrame(() => {
         rafId = null;
@@ -172,7 +174,7 @@ export function createViewerEffects(deps: ViewerEffectsDeps) {
     void deps.getThumbnailBarVisible();
     void deps.getIsFullscreen();
     void deps.getPipActive();
-    void editing.snapshot.rotation;
+    void editing.previewSnapshot.rotation;
     if (deps.getViewerEl() && deps.getFileSrc() && deps.getIsPdf()) {
       refitPdfIfNeeded();
     } else if (deps.getViewerEl() && deps.getFileSrc() && !deps.getIsPdf()) {

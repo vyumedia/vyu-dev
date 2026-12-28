@@ -12,6 +12,7 @@
     isThumbnailFailed,
     isThumbnailLocked,
     requestThumbnails,
+    thumbnailResets,
   } from "$lib/services/thumbnailCache.svelte";
   import { library } from "$lib/features/library/library.svelte";
   import { queue } from "$lib/features/media/queue.svelte";
@@ -114,6 +115,7 @@
   // are already painted as the slide-in transition finishes.
   $effect(() => {
     if (!visible) return;
+    void thumbnailResets();
     requestThumbnails(
       visibleItems.map((item) => item.path),
       THUMB_SIZE,
