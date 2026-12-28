@@ -16,6 +16,7 @@ import {
 } from "$lib/services/storage";
 import { locale } from "$lib/features/i18n/locale.svelte";
 import { library } from "$lib/features/library/library.svelte";
+import { sanitizeImportedProfileSettings } from "$lib/features/profiles/profileTransfer";
 
 const NAME_MAX = 32;
 
@@ -313,10 +314,11 @@ function createProfiles() {
   }
 
   function importInto(id: string, settings: Record<string, string>): void {
+    const safeSettings = sanitizeImportedProfileSettings(settings);
     if (id === registry.activeId) {
       library.flushRecentSave();
       replaceProfileSettings(
-        settings,
+        safeSettings,
         registry.preferences.libraryIsolation,
         registry.preferences.universalAccessibility,
       );
@@ -333,7 +335,7 @@ function createProfiles() {
       });
       return;
     }
-    profile.settings = { ...settings };
+    profile.settings = { ...safeSettings };
     profile.updatedAt = Date.now();
     if (persist()) {
       showToast({

@@ -255,7 +255,12 @@ export function createEditActions(deps: EditActionsDeps) {
   }
 
   async function performApply(keepBackup?: boolean) {
+    const filePath = deps.getFilePath();
+    if (!filePath) return;
+    const fileName = deps.getFileName();
     const isVideo = deps.getIsVideo();
+    const s = editing.snapshot;
+    const stillOnFile = () => deps.getFilePath() === filePath;
     const shouldBackup = keepBackup ?? editing.backupMode === "always";
     let progressToastId: number | null = null;
     let unlisten: (() => void) | null = null;
@@ -277,12 +282,20 @@ export function createEditActions(deps: EditActionsDeps) {
       }
     }
 
+    if (!stillOnFile()) {
+      unlisten?.();
+      if (progressToastId !== null) dismissToast(progressToastId);
+      return;
+    }
+
+    let appliedPath = filePath;
+
     try {
       editing.isApplying = true;
 
-      const s = editing.snapshot;
-      const filePath = deps.getFilePath();
       const videoEl = deps.getVideoEl();
+      const videoWidth = videoEl?.videoWidth ?? 0;
+      const videoHeight = videoEl?.videoHeight ?? 0;
       const pngOverride =
         !isVideo && editDialogStore.exportFormatOverride === "png";
       const sourceExt = getFileExt(filePath);
@@ -313,21 +326,21 @@ export function createEditActions(deps: EditActionsDeps) {
       }
 
       if (isVideo) {
-        if (!videoEl || videoEl.videoWidth <= 0 || videoEl.videoHeight <= 0) {
+        if (!videoEl || videoWidth <= 0 || videoHeight <= 0) {
           throw new Error(locale.t("editing.error.videoNotReady"));
         }
         await invokeExportEditedMedia(
           filePath,
           filePath,
           s,
-          videoEl.videoWidth,
-          videoEl.videoHeight,
+          videoWidth,
+          videoHeight,
           editing.exportQuality,
           conversionPrefs.gpuEncoding,
         );
       } else if (pngOverride) {
         const outputDir = getParentFolder(filePath);
-        const stem = deps.getFileName().replace(/\.[^.]+$/, "");
+        const stem = fileName.replace(/\.[^.]+$/, "");
         let pngPath = joinPath(outputDir, `${stem}.png`);
         await allowMediaPathSafe(outputDir);
         for (let copy = 1; await exists(pngPath); copy++) {
@@ -337,7 +350,8 @@ export function createEditActions(deps: EditActionsDeps) {
         invalidatePath(pngPath);
         requestThumbnail(pngPath);
         library.triggerRescan();
-        await deps.loadFile(pngPath);
+        appliedPath = pngPath;
+        if (stillOnFile()) await deps.loadFile(pngPath);
       } else {
         await exportEditedImage(filePath, s, filePath, quality);
       }
@@ -350,12 +364,18 @@ export function createEditActions(deps: EditActionsDeps) {
         }
       }
 
+      // The user may have switched files while the apply was running. Reset
+      // and reload only when the edited file still owns the viewer.
+      const ownsCurrentFile =
+        deps.getFilePath() === appliedPath && editing.filePath === appliedPath;
       editing.isApplying = false;
-      editing.isApplied = true;
-      editing.clearEdits();
+      if (ownsCurrentFile) {
+        editing.isApplied = true;
+        editing.clearEdits();
+      }
       const exportOverride = editDialogStore.exportFormatOverride;
       editDialogStore.exportFormatOverride = null;
-      if (!exportOverride) {
+      if (ownsCurrentFile && !exportOverride) {
         await deps.loadFile(filePath, true);
       }
 
@@ -398,6 +418,8 @@ export function createEditActions(deps: EditActionsDeps) {
       const ext = getFileExt(filePath);
       const isVideo = deps.getIsVideo();
       const videoEl = deps.getVideoEl();
+      const s = editing.snapshot;
+      const stillOnFile = () => deps.getFilePath() === filePath;
       const pngOverride =
         !isVideo && editDialogStore.exportFormatOverride === "png";
       const targetExt = isVideo
@@ -430,7 +452,6 @@ export function createEditActions(deps: EditActionsDeps) {
         duration: 0,
       });
 
-      const s = editing.snapshot;
       const qualityFormat = pngOverride ? "png" : editing.imageFormat;
       const quality = editing.imageQualityFor(qualityFormat) / 100;
       if (isVideo) {
@@ -450,10 +471,13 @@ export function createEditActions(deps: EditActionsDeps) {
         await exportEditedImage(filePath, s, outputPath, quality);
       }
 
+      const ownsCurrentFile = stillOnFile() && editing.filePath === filePath;
       editing.isExporting = false;
-      editing.clearEdits();
-      unsavedToastDismissed = true;
-      hideUnsavedToast();
+      if (ownsCurrentFile) {
+        editing.clearEdits();
+        unsavedToastDismissed = true;
+        hideUnsavedToast();
+      }
       invalidatePath(outputPath);
       requestThumbnail(outputPath);
       library.triggerRescan();
@@ -469,10 +493,12 @@ export function createEditActions(deps: EditActionsDeps) {
           },
         ],
       });
-      try {
-        await deps.loadFile(outputPath);
-      } catch (e) {
-        console.error("Failed to open exported clone:", e);
+      if (ownsCurrentFile) {
+        try {
+          await deps.loadFile(outputPath);
+        } catch (e) {
+          console.error("Failed to open exported clone:", e);
+        }
       }
     } catch (err) {
       editing.isExporting = false;
@@ -484,6 +510,7 @@ export function createEditActions(deps: EditActionsDeps) {
   }
 
   async function handleApplyEdits() {
+    const startPath = deps.getFilePath();
     const hasEdits = editing.getHasEdits() || editing.getCropBounds() !== null;
     if (!hasEdits && !markup.hasUnapplied) return;
     if (hasEdits) {
@@ -499,6 +526,7 @@ export function createEditActions(deps: EditActionsDeps) {
 
       if (!editing.confirmBeforeApply && editing.backupMode !== "ask") {
         await performApply();
+        if (deps.getFilePath() !== startPath) return;
       } else {
         editDialogStore.applyKeepBackup = true;
         editDialogStore.editApplyConfirm = true;
@@ -509,6 +537,7 @@ export function createEditActions(deps: EditActionsDeps) {
       menuStore.markupMenuVisible = false;
       if (!editing.confirmBeforeApply && editing.backupMode !== "ask") {
         await deps.handleMarkupApply();
+        if (deps.getFilePath() !== startPath) return;
       } else {
         editDialogStore.applyKeepBackup = true;
         editDialogStore.editApplyConfirm = true;
@@ -556,6 +585,7 @@ export function createEditActions(deps: EditActionsDeps) {
   }
 
   async function handleApplyConfirm() {
+    const startPath = deps.getFilePath();
     editDialogStore.editApplyConfirm = false;
     const keepBackup =
       editing.backupMode === "ask"
@@ -563,6 +593,7 @@ export function createEditActions(deps: EditActionsDeps) {
         : undefined;
     if (markup.hasUnapplied && deps.handleMarkupApply) {
       await deps.handleMarkupApply(keepBackup);
+      if (deps.getFilePath() !== startPath) return;
     }
     const hasImageEdits =
       editing.getHasEdits() || editing.getCropBounds() !== null;
@@ -572,10 +603,12 @@ export function createEditActions(deps: EditActionsDeps) {
   }
 
   async function handleApplyExportInstead() {
+    const startPath = deps.getFilePath();
     editDialogStore.editApplyConfirm = false;
     editDialogStore.exportFormatOverride = null;
     if (markup.hasUnapplied && deps.handleMarkupExport) {
       await deps.handleMarkupExport();
+      if (deps.getFilePath() !== startPath) return;
     }
     const hasImageEdits =
       editing.getHasEdits() || editing.getCropBounds() !== null;
@@ -611,11 +644,12 @@ export function createEditActions(deps: EditActionsDeps) {
     const path = deps.getFilePath();
     const wasApplied = editing.isApplied;
     const restored = await editing.reset();
-    if (markup.hasUnapplied && deps.handleClearMarkup) {
+    const stillOnFile = path !== "" && deps.getFilePath() === path;
+    if (stillOnFile && markup.hasUnapplied && deps.handleClearMarkup) {
       deps.handleClearMarkup();
     }
     if (restored) {
-      if (path) await deps.loadFile(path, true);
+      if (stillOnFile) await deps.loadFile(path, true);
       showToast({
         message: locale.t("editing.toast.originalRestored"),
         color: "green",

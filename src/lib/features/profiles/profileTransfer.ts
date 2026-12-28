@@ -16,6 +16,21 @@ import { locale } from "$lib/features/i18n/locale.svelte";
 const PROFILE_FILE_FORMAT = "vyu-profile";
 const PROFILE_FILE_VERSION = 1;
 const MAX_PROFILE_FILE_BYTES = 2 * 1024 * 1024;
+const NETWORK_OR_REMOTE_RE = /^(?:[\\/]{2}|[a-z][a-z0-9+.-]+:)/i;
+const JSON_PATH_SETTING_KEYS = new Set([
+  "vyu-queue",
+  "vyu-recent-files",
+  "vyu-favorites",
+  "vyu-collections",
+  "vyu-collection-covers",
+]);
+// These belong to the device, never to an imported profile.
+const DEVICE_ONLY_KEYS = new Set([
+  "vyu-system-vlc-path",
+  "vyu-system-spotify-path",
+  "vyu-system-paint-path",
+  "vyu-export-custom-apps",
+]);
 
 export interface ProfileFile {
   format: typeof PROFILE_FILE_FORMAT;
@@ -25,6 +40,63 @@ export interface ProfileFile {
   icon: ProfileIcon;
   exportedAt: string;
   settings: Record<string, string>;
+}
+
+function isRemotePathValue(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const path = value.trim();
+  return path.length > 0 && NETWORK_OR_REMOTE_RE.test(path);
+}
+
+function stripRemotePaths(value: unknown): unknown {
+  if (typeof value === "string") {
+    return isRemotePathValue(value) ? undefined : value;
+  }
+  if (Array.isArray(value)) {
+    const next: unknown[] = [];
+    for (const item of value) {
+      const cleaned = stripRemotePaths(item);
+      if (cleaned !== undefined) next.push(cleaned);
+    }
+    return next;
+  }
+  if (value && typeof value === "object") {
+    const next: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) {
+      const cleaned = stripRemotePaths(item);
+      if (cleaned !== undefined) next[key] = cleaned;
+    }
+    return next;
+  }
+  return value;
+}
+
+function sanitizeJsonPathSetting(value: string): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return null;
+  }
+  const cleaned = stripRemotePaths(parsed);
+  return cleaned === undefined ? null : JSON.stringify(cleaned);
+}
+
+export function sanitizeImportedProfileSettings(
+  settings: Record<string, string>,
+): Record<string, string> {
+  const sanitized: Record<string, string> = {};
+  for (const [key, value] of Object.entries(settings)) {
+    if (DEVICE_ONLY_KEYS.has(key)) continue;
+    if (JSON_PATH_SETTING_KEYS.has(key)) {
+      const cleaned = sanitizeJsonPathSetting(value);
+      if (cleaned !== null) sanitized[key] = cleaned;
+      continue;
+    }
+    if (isRemotePathValue(value)) continue;
+    sanitized[key] = value;
+  }
+  return sanitized;
 }
 
 function profileSlug(name: string): string {
@@ -92,7 +164,9 @@ export function parseProfileFile(text: string): ProfileFile {
       typeof raw.exportedAt === "string"
         ? raw.exportedAt
         : new Date().toISOString(),
-    settings: sanitizeProfileSettings(raw.settings),
+    settings: sanitizeImportedProfileSettings(
+      sanitizeProfileSettings(raw.settings),
+    ),
   };
 }
 

@@ -711,6 +711,17 @@ function createLibrary() {
 
   function setVisibleFiles(paths: string[]) {
     visibleFiles = paths;
+    // Keep selection scoped to what the user can currently see, except while
+    // collect mode deliberately carries one file across to the collections tab.
+    if (collectMode) return;
+    const visible = new Set(paths);
+    const selected = Object.keys(selectedPaths);
+    if (selected.every((path) => visible.has(path))) return;
+    const next: Record<string, boolean> = {};
+    for (const path of selected) {
+      if (visible.has(path)) next[path] = true;
+    }
+    selectedPaths = next;
   }
 
   /** The page owns every per-file store, so it registers how to migrate them. */

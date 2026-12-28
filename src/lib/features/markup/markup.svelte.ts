@@ -1454,6 +1454,7 @@ function createMarkupStore() {
   }
 
   function cleanup() {
+    saveToSession();
     drawActive = false;
     drawColor = "#000000";
     drawThickness = 3;
@@ -1490,6 +1491,12 @@ function createMarkupStore() {
     currentPage = 0;
     pageMax = 0;
     pageDimensions = new Map();
+    sessionHasStrokes = false;
+  }
+
+  /** Clear active markup and every per-file session entry (app shutdown only). */
+  function clearSession() {
+    cleanup();
     sessionStrokes.clear();
     sessionStrokesOrder.length = 0;
     sessionHasStrokes = false;
@@ -1702,6 +1709,7 @@ function createMarkupStore() {
     selectShapes,
     switchFile,
     cleanup,
+    clearSession,
     setActiveTool,
     deactivateTools,
     setFillShapes,

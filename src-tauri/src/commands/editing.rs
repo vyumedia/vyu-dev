@@ -71,8 +71,24 @@ fn backup_root(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .join("backups"))
 }
 
+fn is_rejected_remote_backup_dir(dir: &str) -> bool {
+    let trimmed = dir.trim();
+    if trimmed.starts_with("\\\\") || trimmed.starts_with("//") {
+        return true;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    lower.starts_with("smb:")
+        || lower.starts_with("file:")
+        || lower.starts_with("http:")
+        || lower.starts_with("https:")
+        || lower.starts_with("ftp:")
+}
+
 fn resolve_backup_root(app: &tauri::AppHandle, custom: Option<&str>) -> Result<PathBuf, String> {
-    match custom.filter(|dir| !dir.trim().is_empty()) {
+    match custom.map(str::trim).filter(|dir| !dir.is_empty()) {
+        Some(dir) if is_rejected_remote_backup_dir(dir) => {
+            Err("Custom backup folder must be a local path".to_string())
+        }
         Some(dir) => Ok(PathBuf::from(dir)),
         None => backup_root(app),
     }
@@ -104,6 +120,117 @@ fn unique_temp(dir: &Path, tag: &str) -> PathBuf {
         .map(|d| d.as_nanos())
         .unwrap_or(0);
     dir.join(format!(".{tag}-{nanos}"))
+}
+
+fn is_text_subtitle_codec(codec: &str) -> bool {
+    matches!(
+        codec,
+        "ass"
+            | "ssa"
+            | "subrip"
+            | "srt"
+            | "webvtt"
+            | "mov_text"
+            | "microdvd"
+            | "subviewer"
+            | "subviewer1"
+            | "vplayer"
+            | "sami"
+            | "realtext"
+            | "jacosub"
+            | "mpl2"
+            | "pjs"
+            | "stl"
+            | "text"
+    )
+}
+
+fn probe_subtitle_codecs(path: &str) -> Vec<String> {
+    ffprobe_command()
+        .args([
+            "-v",
+            "error",
+            "-select_streams",
+            "s",
+            "-show_entries",
+            "stream=codec_name",
+            "-of",
+            "csv=p=0",
+            path,
+        ])
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .and_then(|output| String::from_utf8(output.stdout).ok())
+        .map(|stdout| {
+            stdout
+                .lines()
+                .map(|line| line.trim().trim_end_matches(',').to_ascii_lowercase())
+                .filter(|codec| !codec.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Map subrip/ass/etc. into containers that accept them. For text-only
+/// containers, bitmap subtitles are skipped rather than failing the edit.
+fn subtitle_stream_args(target_ext: &str, codecs: &[String]) -> Vec<String> {
+    let mut args = Vec::new();
+    match target_ext {
+        "mp4" | "m4v" | "mov" | "3gp" => {
+            let mut mapped = 0;
+            for (index, codec) in codecs.iter().enumerate() {
+                if is_text_subtitle_codec(codec) {
+                    args.push("-map".into());
+                    args.push(format!("0:s:{index}"));
+                    mapped += 1;
+                }
+            }
+            if mapped > 0 {
+                args.extend(["-c:s".into(), "mov_text".into()]);
+            }
+        }
+        "mkv" => {
+            let mut out_index = 0;
+            for (index, codec) in codecs.iter().enumerate() {
+                let codec_arg = if matches!(
+                    codec.as_str(),
+                    "subrip"
+                        | "ass"
+                        | "ssa"
+                        | "dvd_subtitle"
+                        | "dvb_subtitle"
+                        | "hdmv_pgs_subtitle"
+                ) {
+                    "copy"
+                } else if is_text_subtitle_codec(codec) {
+                    "srt"
+                } else {
+                    continue;
+                };
+                args.push("-map".into());
+                args.push(format!("0:s:{index}"));
+                args.push(format!("-c:s:{out_index}"));
+                args.push(codec_arg.into());
+                out_index += 1;
+            }
+        }
+        "webm" => {
+            let mut mapped = 0;
+            for (index, codec) in codecs.iter().enumerate() {
+                if is_text_subtitle_codec(codec) {
+                    args.push("-map".into());
+                    args.push(format!("0:s:{index}"));
+                    mapped += 1;
+                }
+            }
+            if mapped > 0 {
+                args.extend(["-c:s".into(), "webvtt".into()]);
+            }
+        }
+        _ => {}
+    }
+    args
 }
 
 fn probe_duration_us(path: &str) -> f64 {
@@ -304,9 +431,12 @@ pub async fn export_edited_media(
         } else {
             None
         };
+        let subtitle_args = subtitle_stream_args(&target_ext, &probe_subtitle_codecs(&input_str));
+        let has_subtitle_args = !subtitle_args.is_empty();
 
         let run = |copy_audio: bool,
-                   hardware: Option<&'static str>|
+                   hardware: Option<&'static str>,
+                   include_subtitles: bool|
          -> Result<(bool, String), String> {
             let mut cmd = ffmpeg_command();
             cmd.args([
@@ -317,6 +447,10 @@ pub async fn export_edited_media(
                 "-i",
                 &input_str,
             ]);
+            cmd.args(["-map", "0:v:0", "-map", "0:a?"]);
+            if include_subtitles {
+                cmd.args(&subtitle_args);
+            }
             let needs_encode = !filters.is_empty() || target_ext != source_ext;
             if needs_encode {
                 if !filters.is_empty() {
@@ -393,21 +527,29 @@ pub async fn export_edited_media(
             Ok((status.success(), stderr))
         };
 
-        let (first_ok, _) = run(true, hardware_encoder)?;
+        let (first_ok, _) = run(true, hardware_encoder, true)?;
 
         if !first_ok {
             let _ = app.emit("edit-apply-progress", 0u32);
-            let (fallback_ok, fallback_err) = run(false, hardware_encoder)?;
+            let (fallback_ok, fallback_err) = run(false, hardware_encoder, true)?;
             if !fallback_ok {
-                if hardware_encoder.is_some() {
-                    let (software_ok, software_err) = run(false, None)?;
-                    if !software_ok {
-                        let _ = std::fs::remove_file(&write_path);
-                        return Err(software_err.trim().to_string());
+                let (last_ok, last_err) = if hardware_encoder.is_some() {
+                    let (software_ok, software_err) = run(false, None, true)?;
+                    if software_ok {
+                        (true, String::new())
+                    } else if has_subtitle_args {
+                        run(false, None, false)?
+                    } else {
+                        (false, software_err)
                     }
+                } else if has_subtitle_args {
+                    run(false, None, false)?
                 } else {
+                    (false, fallback_err)
+                };
+                if !last_ok {
                     let _ = std::fs::remove_file(&write_path);
-                    return Err(fallback_err.trim().to_string());
+                    return Err(last_err.trim().to_string());
                 }
             }
         }
@@ -417,6 +559,23 @@ pub async fn export_edited_media(
                 let _ = std::fs::remove_file(&write_path);
                 return Err(e);
             }
+        }
+        // The UI may restore the original mtime after an edit, and an edit can
+        // even keep the same byte size. Drop old cache entries for the written
+        // path instead of relying on the key alone.
+        let _ =
+            crate::commands::display::invalidate_display_cache_for_path(&app, &path);
+        let _ =
+            crate::commands::thumbnail::invalidate_thumbnail_cache_for_path(&app, &path);
+        if !in_place {
+            let _ = crate::commands::display::invalidate_display_cache_for_path(
+                &app,
+                &output_path,
+            );
+            let _ = crate::commands::thumbnail::invalidate_thumbnail_cache_for_path(
+                &app,
+                &output_path,
+            );
         }
         Ok(())
     })
@@ -593,5 +752,63 @@ mod tests {
         assert_eq!(a, b);
         assert_ne!(a, c);
         assert!(a.ends_with(".mp4"));
+    }
+
+    #[test]
+    fn mp4_subtitles_map_only_text_streams_as_mov_text() {
+        let codecs = vec![
+            "subrip".to_string(),
+            "hdmv_pgs_subtitle".to_string(),
+            "ass".to_string(),
+        ];
+        assert_eq!(
+            subtitle_stream_args("mp4", &codecs),
+            vec![
+                "-map",
+                "0:s:0",
+                "-map",
+                "0:s:2",
+                "-c:s",
+                "mov_text"
+            ]
+        );
+        assert!(subtitle_stream_args("mp4", &["hdmv_pgs_subtitle".to_string()]).is_empty());
+    }
+
+    #[test]
+    fn mkv_subtitles_copy_supported_codecs_and_transcode_text() {
+        let codecs = vec![
+            "subrip".to_string(),
+            "mov_text".to_string(),
+            "hdmv_pgs_subtitle".to_string(),
+            "weird_bitmap".to_string(),
+        ];
+        assert_eq!(
+            subtitle_stream_args("mkv", &codecs),
+            vec![
+                "-map",
+                "0:s:0",
+                "-c:s:0",
+                "copy",
+                "-map",
+                "0:s:1",
+                "-c:s:1",
+                "srt",
+                "-map",
+                "0:s:2",
+                "-c:s:2",
+                "copy"
+            ]
+        );
+    }
+
+    #[test]
+    fn webm_subtitles_convert_text_to_webvtt_and_skip_bitmaps() {
+        let codecs = vec!["ass".to_string(), "dvd_subtitle".to_string()];
+        assert_eq!(
+            subtitle_stream_args("webm", &codecs),
+            vec!["-map", "0:s:0", "-c:s", "webvtt"]
+        );
+        assert!(subtitle_stream_args("avi", &codecs).is_empty());
     }
 }

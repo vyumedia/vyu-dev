@@ -275,6 +275,7 @@ export function createTrackSelection(
         restoredSubtitle = true;
       } else if (savedSubtitle) {
         restoredSubtitle = await selectSubtitle(savedSubtitle, false);
+        if (generation !== loadGeneration) return;
       }
 
       if (!restoredSubtitle) {
@@ -325,6 +326,7 @@ export function createTrackSelection(
         } else if (preferredSidecar) {
           await selectSubtitle(`sidecar:${preferredSidecar.path}`, false);
         }
+        if (generation !== loadGeneration) return;
       }
 
       subtitleDelayMs = saved?.delayMs ?? 0;
@@ -348,6 +350,7 @@ export function createTrackSelection(
         // Let the normal loadedmetadata handler run first when the element has
         // already loaded; otherwise it will pick up the pending restore.
         setTimeout(() => {
+          if (generation !== loadGeneration) return;
           if (pendingAudioTrackRestore === null || awaitingAudioSourceChange) {
             return;
           }

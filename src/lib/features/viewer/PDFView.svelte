@@ -195,7 +195,7 @@
     moveRedaction: (id: number, x: number, y: number) => void;
     clearRedactions: () => void;
     startRedaction: () => void;
-    cancelRedaction: () => void;
+    cancelRedaction: (path?: string) => void;
     setRedactionConfirmOpen: (open: boolean) => void;
     openSignaturePad: () => void;
     closeSignaturePad: () => void;
@@ -422,6 +422,20 @@
     if (currentPage > 0 && pageCount > 0) {
       markup.switchPage(currentPage);
     }
+  });
+
+  // Markup sizes are CSS pixels; export needs each page's CSS display size to
+  // convert stroke widths, font sizes, and padding into PDF points.
+  $effect(() => {
+    if (pages.length === 0 || scale <= 0) return;
+    const dims = pages.map((page) => ({
+      width: page.width * scale,
+      height: page.height * scale,
+    }));
+    if (dims.some((dim) => dim.width <= 0 || dim.height <= 0)) return;
+    queueMicrotask(() => {
+      markup.updatePageDimensions(dims);
+    });
   });
 
   function containerSize() {
@@ -833,7 +847,7 @@
   function cancelRedactMode() {
     redactDrag = null;
     redactionMove = null;
-    cancelRedaction();
+    cancelRedaction(filePath);
   }
 
   function beginRedactDrag(e: PointerEvent, pageNum: number) {

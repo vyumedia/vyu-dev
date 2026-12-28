@@ -9,7 +9,7 @@ use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Stdio};
+use std::process::{Child, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -27,6 +27,9 @@ const FTP_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const FTP_IO_TIMEOUT: Duration = Duration::from_secs(20);
 const PROBE_TIMEOUT: Duration = Duration::from_secs(15);
 const RELAY_START_TIMEOUT: Duration = Duration::from_secs(20);
+/// Stop a stalled network read so FFmpeg can exit instead of blocking forever.
+const RECORDING_RW_TIMEOUT_US: u64 = 5_000_000;
+const RECORDING_STOP_TIMEOUT: Duration = Duration::from_secs(8);
 const MAX_DIRECTORY_ENTRIES: usize = 5000;
 const MAX_FTP_LINE_BYTES: usize = 16 * 1024;
 const MAX_FTP_MULTILINE_LINES: usize = 256;
@@ -128,6 +131,7 @@ impl Drop for StreamSession {
 
 struct RecordingSession {
     child: Child,
+    output: PathBuf,
 }
 
 impl Drop for RecordingSession {
@@ -1380,6 +1384,54 @@ fn stop_all_streams(inner: &Arc<Mutex<NetworkInner>>) {
     }
 }
 
+fn recording_input_args(url: &str) -> Vec<String> {
+    let lower = url.trim().to_ascii_lowercase();
+    let scheme = lower
+        .split_once("://")
+        .map(|(scheme, _)| scheme)
+        .unwrap_or("");
+    let mut args = Vec::new();
+    if matches!(scheme, "rtsp" | "rtsps") {
+        args.extend(["-rtsp_transport".to_string(), "tcp".to_string()]);
+    }
+    if matches!(
+        scheme,
+        "rtsp" | "rtsps" | "rtmp" | "rtmps" | "http" | "https"
+    ) {
+        args.extend([
+            "-rw_timeout".to_string(),
+            RECORDING_RW_TIMEOUT_US.to_string(),
+        ]);
+    }
+    args
+}
+
+fn recording_output_args(output: &Path) -> &'static [&'static str] {
+    let fragmented_mp4 = output
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(|extension| extension.to_ascii_lowercase())
+        .is_some_and(|extension| matches!(extension.as_str(), "mp4" | "m4v" | "mov"));
+    if fragmented_mp4 {
+        &["-movflags", "+frag_keyframe+empty_moov"]
+    } else {
+        &[]
+    }
+}
+
+fn recording_exit_result(status: ExitStatus, output: &Path) -> Result<(), String> {
+    if !status.success() {
+        return Err(format!(
+            "Recording failed: FFmpeg exited with {status}. The recording may be incomplete."
+        ));
+    }
+    let size = fs::metadata(output).map(|meta| meta.len()).unwrap_or(0);
+    if size == 0 {
+        return Err("Recording failed: no output was written.".to_string());
+    }
+    Ok(())
+}
+
 fn start_recording(
     inner: &Arc<Mutex<NetworkInner>>,
     url: &str,
@@ -1399,9 +1451,7 @@ fn start_recording(
 
     let mut command = ffmpeg_command();
     command.args(["-hide_banner", "-loglevel", "error", "-y"]);
-    if url.to_ascii_lowercase().starts_with("rtsp") {
-        command.args(["-rtsp_transport", "tcp"]);
-    }
+    command.args(recording_input_args(url));
     command.args([
         "-i",
         url,
@@ -1414,6 +1464,7 @@ fn start_recording(
         "-fflags",
         "+genpts",
     ]);
+    command.args(recording_output_args(output));
     command
         .arg(output)
         .stdin(Stdio::piped())
@@ -1442,7 +1493,10 @@ fn start_recording(
         let _ = child.wait();
         return Err("A recording is already running".to_string());
     }
-    guard.recording = Some(RecordingSession { child });
+    guard.recording = Some(RecordingSession {
+        child,
+        output: output.to_path_buf(),
+    });
     Ok(())
 }
 
@@ -1456,6 +1510,17 @@ fn stop_recording(inner: &Arc<Mutex<NetworkInner>>) -> Result<(), String> {
         return Ok(());
     };
 
+    // FFmpeg may have exited on its own after the startup check; report that status.
+    match session.child.try_wait() {
+        Ok(Some(status)) => return recording_exit_result(status, &session.output),
+        Ok(None) => {}
+        Err(error) => {
+            let _ = session.child.kill();
+            let _ = session.child.wait();
+            return Err(format!("Could not read the recording status: {error}"));
+        }
+    }
+
     if let Some(mut stdin) = session.child.stdin.take() {
         let _ = stdin.write_all(b"q\n");
         let _ = stdin.flush();
@@ -1464,23 +1529,25 @@ fn stop_recording(inner: &Arc<Mutex<NetworkInner>>) -> Result<(), String> {
     let start = Instant::now();
     loop {
         match session.child.try_wait() {
-            Ok(Some(_)) => break,
+            Ok(Some(status)) => return recording_exit_result(status, &session.output),
             Ok(None) => {
-                if start.elapsed() > Duration::from_secs(5) {
+                if start.elapsed() > RECORDING_STOP_TIMEOUT {
                     let _ = session.child.kill();
                     let _ = session.child.wait();
-                    break;
+                    return Err(
+                        "Recording could not be finalized cleanly: FFmpeg did not stop in time. The recording may be incomplete."
+                            .to_string(),
+                    );
                 }
                 std::thread::sleep(Duration::from_millis(50));
             }
-            Err(_) => {
+            Err(error) => {
                 let _ = session.child.kill();
                 let _ = session.child.wait();
-                break;
+                return Err(format!("Could not read the recording status: {error}"));
             }
         }
     }
-    Ok(())
 }
 
 // ── Loopback HTTP server ──
@@ -2295,6 +2362,58 @@ mod tests {
             "rtsp://cam.local/a\r\nb",
         ] {
             assert!(validate_recording_url(bad).is_err(), "{bad} should be rejected");
+        }
+    }
+
+    #[test]
+    fn recording_input_args_set_network_timeouts() {
+        let rtsp = recording_input_args("rtsp://cam.local/stream1");
+        assert!(rtsp.contains(&"-rtsp_transport".to_string()));
+        assert!(rtsp.contains(&"-rw_timeout".to_string()));
+        let timeout_pos = rtsp.iter().position(|arg| arg == "-rw_timeout").unwrap();
+        assert_eq!(
+            rtsp[timeout_pos + 1],
+            RECORDING_RW_TIMEOUT_US.to_string()
+        );
+
+        let rtsps = recording_input_args("rtsps://cam.local/live");
+        assert!(rtsps.contains(&"-rtsp_transport".to_string()));
+        assert!(rtsps.contains(&"-rw_timeout".to_string()));
+
+        for url in [
+            "rtmp://host/app/key",
+            "rtmps://host/app/key",
+            "http://example.com/live.m3u8",
+            "https://example.com/live.m3u8",
+        ] {
+            let args = recording_input_args(url);
+            assert!(args.contains(&"-rw_timeout".to_string()), "{url}");
+            assert!(!args.contains(&"-rtsp_transport".to_string()), "{url}");
+        }
+
+        for url in [
+            "udp://239.0.0.1:1234",
+            "rtp://239.0.0.1:5004",
+        ] {
+            let args = recording_input_args(url);
+            assert!(!args.contains(&"-rw_timeout".to_string()), "{url}");
+        }
+    }
+
+    #[test]
+    fn recording_output_args_fragment_mov_family() {
+        for output in ["clip.mp4", "clip.m4v", "clip.mov", "clip.MP4"] {
+            assert_eq!(
+                recording_output_args(Path::new(output)),
+                &["-movflags", "+frag_keyframe+empty_moov"],
+                "{output}"
+            );
+        }
+        for output in ["clip.mkv", "clip.ts", "clip.mp4.tmp", "clip"] {
+            assert!(
+                recording_output_args(Path::new(output)).is_empty(),
+                "{output}"
+            );
         }
     }
 

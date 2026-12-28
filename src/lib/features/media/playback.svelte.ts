@@ -55,6 +55,7 @@ export function createPlaybackActions(
 
     if (mediaEl) {
       mediaEl.volume = volumeToActual(volume);
+      mediaEl.muted = volume === 0;
     }
 
     set({
@@ -86,7 +87,10 @@ export function createPlaybackUI(
   function setVolumeOnMedia(val: number) {
     const mediaEl = mediaElRef();
     const next = Math.max(0, Math.min(1, val));
-    if (mediaEl) applyVolume(mediaEl, next);
+    if (mediaEl) {
+      applyVolume(mediaEl, next);
+      mediaEl.muted = next === 0;
+    }
     setVolume(next);
   }
   let volumeHovered = $state(false);

@@ -584,68 +584,120 @@ export async function exportEditedImage(
   await saveCanvasToFile(canvas, outputPath, quality);
 }
 
+export interface MarkupImageTransform {
+  rotation: number;
+  flipped: boolean;
+  flippedVertical: boolean;
+}
+
+export interface RenderMarkupImageOptions {
+  transform?: MarkupImageTransform;
+  /**
+   * Rotate/flip the raster too so the output matches the viewer orientation.
+   * When false, the source pixels keep their orientation and strokes are
+   * inverse-mapped onto them.
+   */
+  bakeTransform?: boolean;
+}
+
 export async function renderMarkupOnImage(
   filePath: string,
   strokes: MarkupStroke[],
   outputPath: string,
   displayWidth: number,
   displayHeight: number,
+  options: RenderMarkupImageOptions = {},
 ) {
   const { img, url } = await loadImageAsElement(filePath);
-  let w: number;
-  let h: number;
-  let scale: number;
   const canvas = document.createElement("canvas");
-  let ctx: CanvasRenderingContext2D;
   try {
-    w = img.naturalWidth;
-    h = img.naturalHeight;
-    scale =
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const rotation = options.transform?.rotation ?? 0;
+    const flipped = options.transform?.flipped ?? false;
+    const flippedVertical = options.transform?.flippedVertical ?? false;
+    const box = rotatedSize(w, h, rotation);
+    const scale =
       displayWidth > 0 && displayHeight > 0
-        ? Math.min(w / displayWidth, h / displayHeight)
+        ? Math.min(box.width / displayWidth, box.height / displayHeight)
         : 1;
+    const rad = (rotation * Math.PI) / 180;
+    const fx = flipped ? -1 : 1;
+    const fy = flippedVertical ? -1 : 1;
+    const bake = options.bakeTransform ?? false;
 
-    canvas.width = w;
-    canvas.height = h;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Could not create canvas context");
-    ctx = context;
+    canvas.width = bake ? Math.max(1, Math.round(box.width)) : w;
+    canvas.height = bake ? Math.max(1, Math.round(box.height)) : h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Could not create canvas context");
 
-    ctx.drawImage(img, 0, 0, w, h);
+    if (bake) {
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(rad);
+      ctx.scale(fx, fy);
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, 0, 0, w, h);
+    }
+
+    const paintStrokes = (pw: number, ph: number) => {
+      for (const stroke of strokes) {
+        if (stroke.type === "freehand") {
+          renderFreehand(ctx, stroke, pw, ph, scale);
+        } else if (stroke.type === "shape") {
+          renderShape(ctx, stroke, pw, ph, scale);
+        } else if (stroke.type === "line") {
+          renderLine(ctx, stroke, pw, ph, scale);
+        } else if (stroke.type === "highlight") {
+          if (stroke.mode === "free") {
+            renderHighlightFreehand(ctx, stroke, pw, ph, scale);
+          } else {
+            renderHighlightStraightBar(
+              ctx,
+              stroke.x1,
+              stroke.y1,
+              stroke.x2,
+              stroke.y2,
+              pw,
+              ph,
+              stroke.color,
+              stroke.thickness,
+              stroke.opacity,
+              scale,
+            );
+          }
+        } else if (stroke.type === "text") {
+          renderText(ctx, stroke, pw, ph, scale);
+        }
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    if (bake) {
+      paintStrokes(canvas.width, canvas.height);
+    } else if (rotation !== 0 || flipped || flippedVertical) {
+      // Stroke coordinates are in the displayed frame; map them back onto the
+      // unrotated source raster (inverse of the viewer's rotate/flip).
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const a = fx * cos;
+      const b = -fy * sin;
+      const c = fx * sin;
+      const d = fy * cos;
+      const e = w / 2 - (a * box.width) / 2 - (c * box.height) / 2;
+      const f = h / 2 - (b * box.width) / 2 - (d * box.height) / 2;
+      ctx.save();
+      ctx.setTransform(a, b, c, d, e, f);
+      paintStrokes(box.width, box.height);
+      ctx.restore();
+    } else {
+      paintStrokes(w, h);
+    }
   } finally {
     URL.revokeObjectURL(url);
   }
-
-  for (const stroke of strokes) {
-    if (stroke.type === "freehand") {
-      renderFreehand(ctx, stroke, w, h, scale);
-    } else if (stroke.type === "shape") {
-      renderShape(ctx, stroke, w, h, scale);
-    } else if (stroke.type === "line") {
-      renderLine(ctx, stroke, w, h, scale);
-    } else if (stroke.type === "highlight") {
-      if (stroke.mode === "free") {
-        renderHighlightFreehand(ctx, stroke, w, h, scale);
-      } else {
-        renderHighlightStraightBar(
-          ctx,
-          stroke.x1,
-          stroke.y1,
-          stroke.x2,
-          stroke.y2,
-          w,
-          h,
-          stroke.color,
-          stroke.thickness,
-          stroke.opacity,
-          scale,
-        );
-      }
-    } else if (stroke.type === "text") {
-      renderText(ctx, stroke, w, h, scale);
-    }
-  }
-  ctx.globalAlpha = 1;
 
   await saveCanvasToFile(canvas, outputPath);
 }

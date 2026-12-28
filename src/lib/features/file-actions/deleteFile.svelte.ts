@@ -151,11 +151,15 @@ export function createDeleteActions(deps: DeleteActionsDeps) {
         message: locale.t("shell.files.deleteFailed"),
         color: "red",
       });
-      if (pathToDelete) await deps.loadFile(pathToDelete);
+      // Only reload when the viewer is still closed; a file opened during the
+      // delete owns the viewer now.
+      if (pathToDelete && deps.getFilePath() === "")
+        await deps.loadFile(pathToDelete);
       return;
     } finally {
       deleteStore.deletePermanently = false;
     }
+    if (deps.getFilePath() !== "") return;
     const remaining = prevList.filter((p) => p !== pathToDelete);
     if (remaining.length > 0)
       await deps.loadFile(remaining[Math.min(prevIndex, remaining.length - 1)]);

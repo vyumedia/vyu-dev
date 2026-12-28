@@ -405,6 +405,12 @@ export function createPdf() {
   let disposed = false;
   let loadGen = 0;
   let sourceNonce = 0;
+  let pendingFormSave: { doc: PDFDocumentProxy; path: string } | null = null;
+  let pendingRedaction: { doc: PDFDocumentProxy; path: string } | null = null;
+
+  function isCurrentFile(path: string): boolean {
+    return !disposed && !!pdfDoc && currentFilePath === path;
+  }
 
   function setContainer(el: HTMLElement | null) {
     pdfContainerEl = el;
@@ -1662,6 +1668,17 @@ export function createPdf() {
 
   function rotate() {
     if (state.pages.length === 0) return;
+    // Redaction rects are stored in normalized display space. A clockwise
+    // quarter turn moves (x, y) to (1 - y, x), so rotate the rects too.
+    if (state.redactions.length > 0) {
+      state.redactions = state.redactions.map((rect) => ({
+        ...rect,
+        x: 1 - (rect.y + rect.height),
+        y: rect.x,
+        width: rect.height,
+        height: rect.width,
+      }));
+    }
     state.rotation = (state.rotation + 90) % 360;
 
     for (const [pageNum, proxy] of pageProxies) {
@@ -1874,17 +1891,32 @@ export function createPdf() {
 
   async function serializePdfBytes(): Promise<Uint8Array | null> {
     const doc = pdfDoc;
+    const path = currentFilePath;
+    pendingFormSave = null;
     if (!doc || disposed) return null;
-    return doc.saveDocument();
+    const bytes = await doc.saveDocument();
+    if (disposed || pdfDoc !== doc || currentFilePath !== path) return null;
+    pendingFormSave = { doc, path };
+    return bytes;
   }
 
   function markFormsSaved() {
-    if (pdfDoc) {
-      try {
-        pdfDoc.annotationStorage.resetModified();
-      } catch {
-        // ignore
-      }
+    const pending = pendingFormSave;
+    pendingFormSave = null;
+    const doc = pdfDoc;
+    if (
+      !pending ||
+      !doc ||
+      disposed ||
+      pending.doc !== doc ||
+      pending.path !== currentFilePath
+    ) {
+      return;
+    }
+    try {
+      doc.annotationStorage.resetModified();
+    } catch {
+      // ignore
     }
     state.formDirty = false;
   }
@@ -1915,12 +1947,30 @@ export function createPdf() {
 
   function startRedaction() {
     if (state.encrypted) return;
+    pendingRedaction = null;
     state.redactActive = true;
     state.redactions = [];
     state.redactionConfirmOpen = false;
   }
 
-  function cancelRedaction() {
+  function cancelRedaction(path?: string) {
+    const pending = pendingRedaction;
+    pendingRedaction = null;
+    if (path === undefined) {
+      // Completion of an async apply: only mutate the document it started on.
+      const doc = pdfDoc;
+      if (
+        !pending ||
+        !doc ||
+        disposed ||
+        pending.doc !== doc ||
+        pending.path !== currentFilePath
+      ) {
+        return;
+      }
+    } else if (path !== currentFilePath) {
+      return;
+    }
     state.redactActive = false;
     state.redactions = [];
     state.redactionConfirmOpen = false;
@@ -1941,6 +1991,7 @@ export function createPdf() {
 
   function openSignaturePad() {
     if (state.encrypted) return;
+    pendingRedaction = null;
     state.redactionConfirmOpen = false;
     state.redactActive = false;
     state.redactions = [];
@@ -1988,7 +2039,9 @@ export function createPdf() {
 
   async function renderRedactionPages(): Promise<PdfRedactionPageImage[]> {
     const doc = pdfDoc;
+    const path = currentFilePath;
     if (!doc || disposed) return [];
+    pendingRedaction = { doc, path };
     const byPage = new Map<number, PdfRedactionRect[]>();
     for (const rect of state.redactions) {
       const existing = byPage.get(rect.pageNum);
@@ -1999,7 +2052,7 @@ export function createPdf() {
     const MAX_PIXELS = 16_000_000;
     const images: PdfRedactionPageImage[] = [];
     for (const [pageNum, rects] of byPage) {
-      if (disposed || pdfDoc !== doc) return [];
+      if (disposed || pdfDoc !== doc || currentFilePath !== path) return [];
       const pdfPage = await ensurePageLoaded(pageNum);
       // Skipping a page would report success while its content stays readable.
       if (!pdfPage) throw new Error(`Page ${pageNum} could not be loaded`);
@@ -2027,7 +2080,7 @@ export function createPdf() {
         viewport,
         annotationMode: pdfjsLib?.AnnotationMode.ENABLE_STORAGE,
       }).promise;
-      if (disposed || pdfDoc !== doc) return [];
+      if (disposed || pdfDoc !== doc || currentFilePath !== path) return [];
       ctx.fillStyle = "#000";
       for (const rect of rects) {
         ctx.fillRect(
@@ -2457,6 +2510,7 @@ export function createPdf() {
     get state() {
       return state;
     },
+    isCurrentFile,
     setContainer,
     loadFile,
     cleanup,

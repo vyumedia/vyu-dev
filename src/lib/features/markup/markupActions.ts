@@ -46,6 +46,11 @@ export function createMarkupActions(deps: MarkupActionsDeps) {
     const path = deps.getFilePath();
     const strokes = [...markup.strokes];
     const { displayWidth, displayHeight } = markup;
+    const transform = {
+      rotation: editing.snapshot.rotation,
+      flipped: editing.snapshot.flipped,
+      flippedVertical: editing.snapshot.flippedVertical,
+    };
     try {
       deps.folderWatcher.stopWatching();
       const shouldBackup = keepBackup ?? editing.backupMode === "always";
@@ -58,6 +63,7 @@ export function createMarkupActions(deps: MarkupActionsDeps) {
         path,
         displayWidth,
         displayHeight,
+        { transform },
       );
       if (deps.getFilePath() === path) {
         markup.clearAllStrokes();
@@ -135,6 +141,11 @@ export function createMarkupActions(deps: MarkupActionsDeps) {
       await exportPdfPageMarkup();
       return;
     }
+    const transform = {
+      rotation: editing.snapshot.rotation,
+      flipped: editing.snapshot.flipped,
+      flippedVertical: editing.snapshot.flippedVertical,
+    };
     try {
       const ext = getFileExt(deps.getFilePath()) || "png";
       const defaultName =
@@ -152,6 +163,7 @@ export function createMarkupActions(deps: MarkupActionsDeps) {
         outputPath,
         markup.displayWidth,
         markup.displayHeight,
+        { transform, bakeTransform: true },
       );
       invalidatePath(outputPath);
       requestThumbnail(outputPath);

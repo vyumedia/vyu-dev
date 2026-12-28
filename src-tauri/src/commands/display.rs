@@ -12,7 +12,7 @@ use crate::constants::{
     REMUX_VIDEO_EXTS_RUST,
 };
 use crate::util::{
-    check_cache, ffmpeg_command, flatten_alpha_over_black, hash_path_xxh3, linear_light_filter,
+    ffmpeg_command, flatten_alpha_over_black, hash_path_xxh3, linear_light_filter,
     open_image_auto,
 };
 use crate::types::ThumbState;
@@ -89,6 +89,69 @@ pub(crate) fn display_cache_dir(app: &tauri::AppHandle) -> PathBuf {
         .join("displays");
     let _ = fs::create_dir_all(&dir);
     dir
+}
+
+/// Source stamp that also changes when an edit restores the original mtime.
+fn source_stamp(path: &Path) -> Result<(u64, u64), String> {
+    let meta = fs::metadata(path).map_err(|e| format!("Cannot access file: {e}"))?;
+    let mtime = meta
+        .modified()
+        .map_err(|e| format!("Cannot read mtime: {e}"))?
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0);
+    Ok((mtime, meta.len()))
+}
+
+fn display_cache_path(cache_dir: &Path, hash: &str, mtime: u64, size: u64, ext: &str) -> PathBuf {
+    cache_dir.join(format!("{hash}_{mtime}_{size}.{ext}"))
+}
+
+fn invalidate_display_cache_in_dir(cache_dir: &Path, path_hash: &str) -> u64 {
+    let Ok(entries) = fs::read_dir(cache_dir) else {
+        return 0;
+    };
+    let mut freed = 0u64;
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
+            continue;
+        };
+        let matches = name
+            .strip_prefix(path_hash)
+            .is_some_and(|suffix| suffix.starts_with('_') || suffix.starts_with('.'));
+        if !matches {
+            continue;
+        }
+        freed += entry.metadata().map(|m| m.len()).unwrap_or(0);
+        let _ = fs::remove_file(&path);
+    }
+    freed
+}
+
+/// Drop prepared renditions for one source path so an in-place edit is not
+/// hidden by a cache entry created before the UI restores the source mtime.
+pub(crate) fn invalidate_display_cache_for_path(app: &tauri::AppHandle, path: &str) -> u64 {
+    let display_dir = display_cache_dir(app);
+    let mut hashes = HashSet::new();
+    hashes.insert(hash_path_xxh3(path));
+    if let Ok(canonical) = std::fs::canonicalize(path) {
+        hashes.insert(hash_path_xxh3(&canonical.to_string_lossy()));
+    }
+    let freed: u64 = hashes
+        .iter()
+        .map(|hash| invalidate_display_cache_in_dir(&display_dir, hash))
+        .sum();
+    if freed > 0 {
+        DISPLAY_CACHE_USED.store(
+            compute_display_cache_size(&display_dir),
+            Ordering::Relaxed,
+        );
+    }
+    freed
 }
 
 pub(crate) fn clear_display_caches(app: &tauri::AppHandle) -> u64 {
@@ -209,7 +272,7 @@ pub(crate) fn record_display_cache_write(written_bytes: u64, cache_dir: &Path) {
 
 /// Move a finished FFmpeg rendition into the shared cache. Writing to a unique
 /// temp file first keeps concurrent preparations from corrupting each other and
-/// keeps partial outputs out of `check_cache`.
+/// keeps partial outputs out of the cache.
 fn commit_prepared_file(temp: &Path, cached: &Path, cache_dir: &Path) -> Result<(), String> {
     if let Err(e) = fs::rename(temp, cached) {
         let _ = fs::remove_file(temp);
@@ -306,12 +369,12 @@ pub async fn prepare_display_image(
     let display_dir = display_cache_dir(&app);
 
     let input_path = Path::new(&path);
-    if let Some(cached) = check_cache(input_path, &display_dir, "jpg") {
-        return Ok(Some(cached.to_string_lossy().to_string()));
-    }
-
+    let (mtime, file_len) = source_stamp(input_path)?;
     let hash = hash_path_xxh3(&path);
-    let cached_jpg = display_dir.join(format!("{hash}.jpg"));
+    let cached_jpg = display_cache_path(&display_dir, &hash, mtime, file_len, "jpg");
+    if cached_jpg.is_file() {
+        return Ok(Some(cached_jpg.to_string_lossy().to_string()));
+    }
     // Write to a unique temp file and rename into place so a concurrent request
     // never observes a partially written JPEG.
     let temp_jpg = display_dir.join(format!(
@@ -443,12 +506,12 @@ pub async fn prepare_video_display(
     let display_dir = display_cache_dir(&app);
 
     let input_path = Path::new(&path);
-    if let Some(cached) = check_cache(input_path, &display_dir, "mp4") {
-        return Ok(Some(cached.to_string_lossy().to_string()));
-    }
-
+    let (mtime, file_len) = source_stamp(input_path)?;
     let hash = hash_path_xxh3(&path);
-    let cached_mp4 = display_dir.join(format!("{hash}.mp4"));
+    let cached_mp4 = display_cache_path(&display_dir, &hash, mtime, file_len, "mp4");
+    if cached_mp4.is_file() {
+        return Ok(Some(cached_mp4.to_string_lossy().to_string()));
+    }
 
     let path_clone = path.clone();
     let cached_clone = cached_mp4.clone();
@@ -548,12 +611,12 @@ pub async fn prepare_audio_display(
     let display_dir = display_cache_dir(&app);
 
     let input_path = Path::new(&path);
-    if let Some(cached) = check_cache(input_path, &display_dir, "m4a") {
-        return Ok(Some(cached.to_string_lossy().to_string()));
-    }
-
+    let (mtime, file_len) = source_stamp(input_path)?;
     let hash = hash_path_xxh3(&path);
-    let cached_m4a = display_dir.join(format!("{hash}.m4a"));
+    let cached_m4a = display_cache_path(&display_dir, &hash, mtime, file_len, "m4a");
+    if cached_m4a.is_file() {
+        return Ok(Some(cached_m4a.to_string_lossy().to_string()));
+    }
 
     let path_clone = path.clone();
     let cached_clone = cached_m4a.clone();
@@ -636,6 +699,39 @@ mod tests {
         assert!(PLAYBACK_TRANSCODE_AUDIO_EXTS_RUST.contains(&"wma"));
         assert!(!PLAYBACK_TRANSCODE_AUDIO_EXTS_RUST.contains(&"mp3"));
     }
+
+    #[test]
+    fn display_cache_key_changes_with_size() {
+        let dir = Path::new("cache");
+        let a = display_cache_path(dir, "abcd", 100, 1000, "jpg");
+        let b = display_cache_path(dir, "abcd", 100, 1001, "jpg");
+        assert_ne!(a, b);
+        assert!(a.to_string_lossy().contains("abcd_100_1000.jpg"));
+    }
+
+    #[test]
+    fn display_invalidation_removes_only_matching_entries() {
+        let dir = std::env::temp_dir().join(format!(
+            "vyu-display-inv-{}",
+            uuid::Uuid::new_v4().simple()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let hash = hash_path_xxh3("C:\\media\\clip.mkv");
+        let old = dir.join(format!("{hash}.mp4"));
+        let new = dir.join(format!("{hash}_123_456.mp4"));
+        let other = dir.join(format!("{}_123_456.mp4", hash_path_xxh3("other")));
+        for path in [&old, &new, &other] {
+            fs::write(path, b"data").unwrap();
+        }
+
+        let freed = invalidate_display_cache_in_dir(&dir, &hash);
+
+        assert_eq!(freed, 8);
+        assert!(!old.exists());
+        assert!(!new.exists());
+        assert!(other.exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
 
 /// Extract cover art
@@ -660,10 +756,11 @@ pub async fn extract_cover_art(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
         .unwrap_or(0);
+    let file_len = src_meta.len();
 
     // Bump to `_v2` so previously cached covers with white/gray letterbox bars
     // are cleanly regenerated with bar trimming & alpha-over-black flattening.
-    let cached_jpg = cache_dir.join(format!("{hash}_{mtime}_v2.jpg"));
+    let cached_jpg = cache_dir.join(format!("{hash}_{mtime}_{file_len}_v2.jpg"));
     if cached_jpg.is_file() {
         return Ok(Some(cached_jpg.to_string_lossy().to_string()));
     }

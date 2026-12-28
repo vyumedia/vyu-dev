@@ -9,7 +9,7 @@ use commands::*;
 
 use std::fs;
 use std::path::Path;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager, WindowEvent};
@@ -22,6 +22,36 @@ struct InitialFile(std::sync::Mutex<Option<String>>);
 fn get_initial_file(state: tauri::State<'_, InitialFile>) -> Option<String> {
     let mut guard = state.0.lock().ok()?;
     guard.take()
+}
+
+#[derive(Default)]
+struct PendingOpenFiles {
+    frontend_ready: AtomicBool,
+    paths: Mutex<Vec<String>>,
+}
+
+fn deliver_open_file(app: &tauri::AppHandle, file: String) {
+    let state = app.state::<PendingOpenFiles>();
+    let mut paths = match state.paths.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    if state.frontend_ready.load(Ordering::Acquire) {
+        drop(paths);
+        let _ = app.emit("system:open-file", file);
+    } else {
+        paths.push(file);
+    }
+}
+
+#[tauri::command]
+fn take_pending_open_files(state: tauri::State<'_, PendingOpenFiles>) -> Vec<String> {
+    let mut paths = match state.paths.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    state.frontend_ready.store(true, Ordering::Release);
+    paths.drain(..).collect()
 }
 
 pub fn run() {
@@ -59,12 +89,13 @@ pub fn run() {
     let launch_minimized = config_for_setup.launch_minimized;
     let mut builder = tauri::Builder::default();
     builder = builder.manage(state::window::Visibility::default());
+    builder = builder.manage(PendingOpenFiles::default());
     builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
         if let Some(window) = app.get_webview_window("main") {
             state::window::show(&window);
         }
         if let Some(file) = argv.iter().skip(1).find(|arg| Path::new(arg).is_file()) {
-            let _ = app.emit("system:open-file", file.clone());
+            deliver_open_file(app, file.clone());
         }
     }));
 
@@ -237,6 +268,7 @@ pub fn run() {
             create_collection_folder,
             delete_collection_folder,
             get_initial_file,
+            take_pending_open_files,
             get_system_config,
             set_show_tray_icon,
             set_close_to_tray,

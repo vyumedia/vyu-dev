@@ -1,5 +1,6 @@
 import { appearance } from "$lib/features/theme/appearance.svelte";
 import { onMount, tick } from "svelte";
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { exists, stat } from "@tauri-apps/plugin-fs";
@@ -304,9 +305,26 @@ export function setupInit(s: InitState) {
     listen<string>("system:open-file", (event) => {
       void s.loadFile(event.payload);
     })
-      .then((fn) => {
-        if (disposed) fn();
-        else unlistenOpenFile = fn;
+      .then(async (fn) => {
+        if (disposed) {
+          fn();
+          return;
+        }
+        unlistenOpenFile = fn;
+        try {
+          // Marks the listener ready and drains files opened by another
+          // instance before the frontend finished registering.
+          const pending = await invoke<string[]>("take_pending_open_files");
+          if (pending.length === 0) return;
+          await initialView;
+          if (disposed) return;
+          for (const path of pending) {
+            if (disposed) break;
+            await s.loadFile(path);
+          }
+        } catch (e) {
+          console.error("Failed to open pending files:", e);
+        }
       })
       .catch((e) => {
         console.error("Failed to register second-instance listener:", e);

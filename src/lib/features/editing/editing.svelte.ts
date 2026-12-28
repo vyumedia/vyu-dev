@@ -130,6 +130,30 @@ function createEditingStore() {
   const SESSION_EDITS_MAX = 100;
   const sessionEdits = new Map<string, EditSnapshot>();
   const sessionEditsOrder: string[] = [];
+  // The media loader resets its legacy rotation/flip state right before
+  // switchFile/cleanup, which would otherwise overwrite the outgoing file's
+  // edits when it is saved. Hold the pre-reset snapshot for the rest of the task.
+  let resetRestore: EditSnapshot | null = null;
+  let resetRestoreGen = 0;
+
+  function clearResetRestore() {
+    resetRestore = null;
+    resetRestoreGen++;
+  }
+
+  function captureBeforeReset() {
+    if (!resetRestore) resetRestore = cloneSnapshot(snapshot);
+    const gen = ++resetRestoreGen;
+    queueMicrotask(() => {
+      if (gen === resetRestoreGen) resetRestore = null;
+    });
+  }
+
+  function restoreBeforeReset() {
+    if (!resetRestore) return;
+    snapshot = cloneSnapshot(resetRestore);
+    clearResetRestore();
+  }
 
   if (initialRememberEdits) {
     const saved = loadEditSession();
@@ -181,6 +205,7 @@ function createEditingStore() {
 
   function undo() {
     if (undoStack.length === 0) return;
+    clearResetRestore();
     const prev = undoStack[undoStack.length - 1];
     undoStack = undoStack.slice(0, -1);
     snapshot = { ...prev, cropBounds: { ...prev.cropBounds } };
@@ -244,7 +269,13 @@ function createEditingStore() {
   }
 
   function setRotation(angle: number) {
-    snapshot.rotation = ((angle % 360) + 360) % 360;
+    const next = ((angle % 360) + 360) % 360;
+    if (next === 0 && (snapshot.rotation !== 0 || snapshot.flipped)) {
+      captureBeforeReset();
+    } else if (next !== 0) {
+      clearResetRestore();
+    }
+    snapshot.rotation = next;
   }
 
   // Crop bounds are fractions of the displayed frame, so quarter turns and
@@ -263,6 +294,7 @@ function createEditingStore() {
       }
     }
     setRotation(snapshot.rotation + angle);
+    clearResetRestore();
   }
 
   // Flips apply before rotation, so a quarter turn swaps the displayed axis.
@@ -277,11 +309,13 @@ function createEditingStore() {
   }
 
   function flip() {
+    clearResetRestore();
     mirrorCrop(true);
     snapshot.flipped = !snapshot.flipped;
   }
 
   function flipVertical() {
+    clearResetRestore();
     mirrorCrop(false);
     snapshot.flippedVertical = !snapshot.flippedVertical;
   }
@@ -326,6 +360,7 @@ function createEditingStore() {
   }
 
   function clearEdits() {
+    clearResetRestore();
     snapshot = defaultSnapshot();
     undoStack = [];
     cropMode = false;
@@ -336,9 +371,16 @@ function createEditingStore() {
   }
 
   async function reset(): Promise<boolean> {
+    const targetPath = filePath;
     const restored = await restoreOriginal();
-    isApplied = false;
-    clearEdits();
+    if (filePath === targetPath) {
+      isApplied = false;
+      clearEdits();
+    } else if (targetPath && sessionEdits.delete(targetPath)) {
+      const idx = sessionEditsOrder.indexOf(targetPath);
+      if (idx !== -1) sessionEditsOrder.splice(idx, 1);
+      persistSession();
+    }
     return restored;
   }
 
@@ -355,6 +397,7 @@ function createEditingStore() {
   }
 
   function switchFile(newPath: string) {
+    restoreBeforeReset();
     const sessionChanged = saveCurrentToSession();
     if (sessionChanged) persistSession();
     filePath = newPath;
@@ -374,6 +417,7 @@ function createEditingStore() {
   }
 
   function cleanup() {
+    restoreBeforeReset();
     const sessionChanged = saveCurrentToSession();
     if (sessionChanged) persistSession();
     undoStack = [];

@@ -237,7 +237,7 @@ pub fn show_at_startup(window: &tauri::WebviewWindow, skip: &Arc<AtomicBool>, mi
             break;
         }
         if choice != IDRETRY {
-            let _ = window.close();
+            window.app_handle().exit(1);
             break;
         }
         let _ = window.reload();

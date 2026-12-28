@@ -46,7 +46,7 @@ const THUMB_VERSION: &str = "v3";
 /// Bump when the frontend changes its preview bucket math or the backend
 /// changes how preview frames are selected.
 const PREVIEW_VERSION: &str = "pv2";
-/// Encrypted JPEG. Names are `{path hash}_{mtime hash}_{version}_{size}.vyt`.
+/// Encrypted JPEG. Names are `{path hash}_{source stamp hash}_{version}_{size}.vyt`.
 const THUMB_EXT: &str = "vyt";
 /// Encrypted source path, one `{path hash}.src` per source file.
 const SOURCE_EXT: &str = "src";
@@ -136,15 +136,19 @@ fn path_hash(canonical: &str) -> String {
     cache_crypto::keyed_name(canonical.as_bytes())
 }
 
-/// Cache name without its size suffix. The modification time is hashed too, so
-/// a name cannot be matched to a known file by its date.
-fn thumb_key(hash: &str, mtime: u64, suffix: &str) -> String {
-    let stamp = cache_crypto::keyed_name(&mtime.to_le_bytes());
+/// Cache name without its size suffix. The modification time and source byte
+/// length are hashed too, so a name cannot be matched to a known file by its
+/// date and an edit that restores the old mtime still misses the old entry.
+fn thumb_key(hash: &str, mtime: u64, file_len: u64, suffix: &str) -> String {
+    let mut stamp_input = [0u8; 16];
+    stamp_input[..8].copy_from_slice(&mtime.to_le_bytes());
+    stamp_input[8..].copy_from_slice(&file_len.to_le_bytes());
+    let stamp = cache_crypto::keyed_name(&stamp_input);
     format!("{hash}_{stamp}_{suffix}")
 }
 
-fn thumb_path_for(cache_dir: &Path, hash: &str, mtime: u64, size: u32) -> PathBuf {
-    let key = thumb_key(hash, mtime, &format!("{THUMB_VERSION}_{size}"));
+fn thumb_path_for(cache_dir: &Path, hash: &str, mtime: u64, file_len: u64, size: u32) -> PathBuf {
+    let key = thumb_key(hash, mtime, file_len, &format!("{THUMB_VERSION}_{size}"));
     cache_dir.join(format!("{key}.{THUMB_EXT}"))
 }
 
@@ -283,8 +287,13 @@ fn generate_video_frame(
     )
 }
 
-fn preview_cache_key(hash: &str, mtime: u64, bucket: u32, width: u32) -> String {
-    thumb_key(hash, mtime, &format!("{PREVIEW_VERSION}_{bucket}_{width}"))
+fn preview_cache_key(hash: &str, mtime: u64, file_len: u64, bucket: u32, width: u32) -> String {
+    thumb_key(
+        hash,
+        mtime,
+        file_len,
+        &format!("{PREVIEW_VERSION}_{bucket}_{width}"),
+    )
 }
 
 fn generate_video_preview_frame(
@@ -578,15 +587,16 @@ fn find_existing_cached_thumb(
     cache_dir: &Path,
     hash: &str,
     mtime: u64,
+    file_len: u64,
     thumb_size: u32,
 ) -> Option<PathBuf> {
-    let exact = thumb_path_for(cache_dir, hash, mtime, thumb_size);
+    let exact = thumb_path_for(cache_dir, hash, mtime, file_len, thumb_size);
     if exact.is_file() {
         return Some(exact);
     }
     if thumb_size <= 128 {
         for larger in [384u32, 512u32] {
-            let candidate = thumb_path_for(cache_dir, hash, mtime, larger);
+            let candidate = thumb_path_for(cache_dir, hash, mtime, file_len, larger);
             if candidate.is_file() {
                 return Some(candidate);
             }
@@ -595,13 +605,18 @@ fn find_existing_cached_thumb(
     None
 }
 
-fn source_mtime(path: &Path) -> u64 {
+fn source_stamp(path: &Path) -> (u64, u64) {
     fs::metadata(path)
-        .and_then(|m| m.modified())
-        .ok()
-        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
+        .map(|meta| {
+            let mtime = meta
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                .map(|d| d.as_nanos() as u64)
+                .unwrap_or(0);
+            (mtime, meta.len())
+        })
+        .unwrap_or((0, 0))
 }
 
 /// Extract just the filename from a cache path for `vyuthumb://` serving.
@@ -618,9 +633,10 @@ fn cached_document_thumbnail(
     cache_dir: &Path,
     hash: &str,
     mtime: u64,
+    file_len: u64,
     size: u32,
 ) -> Result<String, String> {
-    if let Some(thumb_path) = find_existing_cached_thumb(cache_dir, hash, mtime, size) {
+    if let Some(thumb_path) = find_existing_cached_thumb(cache_dir, hash, mtime, file_len, size) {
         return Ok(thumb_file_name(&thumb_path));
     }
     Ok(String::new())
@@ -662,23 +678,25 @@ async fn thumbnail_for_path_inner(
         .modified()
         .map_err(|e| format!("Cannot read mtime: {e}"))?
         .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
+        .map(|d| d.as_nanos() as u64)
         .unwrap_or(0);
     let file_len = src_meta.len();
     let canon_str = canonical.to_string_lossy().to_string();
     let hash = path_hash(&canon_str);
 
     if kind.is_document {
-        return cached_document_thumbnail(cache_dir, &hash, mtime, thumb_size);
+        return cached_document_thumbnail(cache_dir, &hash, mtime, file_len, thumb_size);
     }
 
     // Fast path 1: disk cache hit (zero worker threads, zero file read, zero base64!).
-    if let Some(existing) = find_existing_cached_thumb(cache_dir, &hash, mtime, thumb_size) {
+    if let Some(existing) =
+        find_existing_cached_thumb(cache_dir, &hash, mtime, file_len, thumb_size)
+    {
         return Ok(thumb_file_name(&existing));
     }
 
     // Fast path 2: negative cache hit (coverless audio / permanently unthumbnailable).
-    let neg_key = format!("{hash}_{mtime}");
+    let neg_key = format!("{hash}_{mtime}_{file_len}");
     if let Ok(neg) = state.negative_cache.read() {
         if neg.contains(&neg_key) {
             return Ok(String::new());
@@ -702,7 +720,8 @@ async fn thumbnail_for_path_inner(
     let job_result = match tokio::time::timeout(
         THUMBNAIL_JOB_TIMEOUT,
         pool.run(move || -> Result<Option<String>, String> {
-            let thumb_path = thumb_path_for(&cache_dir_c, &hash_c, mtime, thumb_size);
+            let thumb_path =
+                thumb_path_for(&cache_dir_c, &hash_c, mtime, file_len, thumb_size);
 
             // Double-check disk cache inside worker in case a peer just finished it.
             if thumb_path.is_file() {
@@ -923,9 +942,9 @@ pub async fn get_video_preview(
     let canonical = canonicalize_path(&path)?;
     let canonical_str = canonical.to_string_lossy().to_string();
     let hash = path_hash(&canonical_str);
-    let mtime = source_mtime(&canonical);
+    let (mtime, file_len) = source_stamp(&canonical);
     let cache_dir = thumb_cache_dir(&app).to_path_buf();
-    let cache_key = preview_cache_key(&hash, mtime, bucket, width);
+    let cache_key = preview_cache_key(&hash, mtime, file_len, bucket, width);
     let preview_path = cache_dir.join(format!("{cache_key}.{THUMB_EXT}"));
 
     if preview_path.is_file() {
@@ -1162,9 +1181,9 @@ pub async fn store_thumbnail(
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
         let canonical = canonicalize_path(&path)?;
         let path = canonical.to_string_lossy();
-        let mtime = source_mtime(&canonical);
+        let (mtime, file_len) = source_stamp(&canonical);
         let hash = path_hash(&path);
-        let thumb_path = thumb_path_for(&cache_dir, &hash, mtime, size);
+        let thumb_path = thumb_path_for(&cache_dir, &hash, mtime, file_len, size);
 
         store_thumb(&thumb_path, &bytes, &canonical)?;
         record_cache_write(bytes.len() as u64, &cache_dir);
@@ -1174,35 +1193,44 @@ pub async fn store_thumbnail(
     .map_err(|e| format!("Thread join error: {e}"))?
 }
 
+fn remove_thumb_entries(cache_dir: &Path, path: &str) -> Result<u64, String> {
+    let hashes = match canonicalize_path(path) {
+        Ok(canonical) => vec![path_hash(&canonical.to_string_lossy())],
+        // The source is already gone; cached names use its verbatim form.
+        Err(_) => vec![path_hash(&format!("{VERBATIM_PREFIX}{path}")), path_hash(path)],
+    };
+    let entries = fs::read_dir(cache_dir).map_err(|e| e.to_string())?;
+    let mut freed = 0u64;
+    for entry in entries.flatten() {
+        let entry_path = entry.path();
+        if !entry_hash(&entry_path).is_some_and(|hash| hashes.iter().any(|h| h == hash)) {
+            continue;
+        }
+        freed += entry.metadata().map(|m| m.len()).unwrap_or(0);
+        let _ = fs::remove_file(&entry_path);
+    }
+    if freed > 0 {
+        // Force a recount on the next cache write instead of tracking deltas.
+        CACHE_USED.store(u64::MAX, Ordering::Release);
+    }
+    Ok(freed)
+}
+
+/// Drop encoded thumbnails, previews, and the source record for one path after
+/// an edit. The caller may restore the old mtime, so stale entries must go.
+pub(crate) fn invalidate_thumbnail_cache_for_path(app: &tauri::AppHandle, path: &str) -> u64 {
+    let cache_dir = thumb_cache_dir(app).to_path_buf();
+    remove_thumb_entries(&cache_dir, path).unwrap_or(0)
+}
+
 /// Remove every cached thumbnail for one source path. Used when a protected
 /// document is closed so its rendered pages do not outlive the viewer session.
 #[tauri::command]
 pub async fn remove_thumbnail(app: tauri::AppHandle, path: String) -> Result<u64, String> {
     let cache_dir = thumb_cache_dir(&app).to_path_buf();
-    tauri::async_runtime::spawn_blocking(move || -> Result<u64, String> {
-        let hashes = match canonicalize_path(&path) {
-            Ok(canonical) => vec![path_hash(&canonical.to_string_lossy())],
-            // The source is already gone; cached names use its verbatim form.
-            Err(_) => vec![path_hash(&format!("{VERBATIM_PREFIX}{path}")), path_hash(&path)],
-        };
-        let entries = fs::read_dir(&cache_dir).map_err(|e| e.to_string())?;
-        let mut freed = 0u64;
-        for entry in entries.flatten() {
-            let entry_path = entry.path();
-            if !entry_hash(&entry_path).is_some_and(|hash| hashes.iter().any(|h| h == hash)) {
-                continue;
-            }
-            freed += entry.metadata().map(|m| m.len()).unwrap_or(0);
-            let _ = fs::remove_file(&entry_path);
-        }
-        if freed > 0 {
-            // Force a recount on the next cache write instead of tracking deltas.
-            CACHE_USED.store(u64::MAX, Ordering::Release);
-        }
-        Ok(freed)
-    })
-    .await
-    .map_err(|e| format!("Thread join error: {e}"))?
+    tauri::async_runtime::spawn_blocking(move || remove_thumb_entries(&cache_dir, &path))
+        .await
+        .map_err(|e| format!("Thread join error: {e}"))?
 }
 
 // Record cache entry
@@ -1569,16 +1597,28 @@ mod tests {
 
         let hash = "0123456789abcdef";
         let mtime = 1_700_000_000u64;
-        let lib_thumb = thumb_path_for(&dir, hash, mtime, 384);
+        let file_len = 1234u64;
+        let lib_thumb = thumb_path_for(&dir, hash, mtime, file_len, 384);
         store_thumb(&lib_thumb, b"\xff\xd8\xff\xd9", Path::new("C:\\a.jpg")).unwrap();
 
-        let reused = find_existing_cached_thumb(&dir, hash, mtime, 120);
+        let reused = find_existing_cached_thumb(&dir, hash, mtime, file_len, 120);
         assert_eq!(reused.as_deref(), Some(lib_thumb.as_path()));
 
         // A 512px request must NOT reuse a smaller 384px cache entry.
-        assert!(find_existing_cached_thumb(&dir, hash, mtime, 512).is_none());
+        assert!(find_existing_cached_thumb(&dir, hash, mtime, file_len, 512).is_none());
+        // A changed byte size must not match even when the mtime is restored.
+        assert!(find_existing_cached_thumb(&dir, hash, mtime, file_len + 1, 120).is_none());
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn preview_cache_key_changes_with_source_size() {
+        let a = preview_cache_key("hash", 10, 100, 4, 128);
+        let b = preview_cache_key("hash", 10, 101, 4, 128);
+        assert_ne!(a, b);
+        let c = preview_cache_key("hash", 11, 100, 4, 128);
+        assert_ne!(a, c);
     }
 
     fn age(path: &Path) {
@@ -1602,7 +1642,7 @@ mod tests {
         let dir = test_dir("thumb-seal");
         let source = r"\\?\C:\Private\holiday.jpg";
         let hash = path_hash(source);
-        let thumb = thumb_path_for(&dir, &hash, 1_700_000_000, 384);
+        let thumb = thumb_path_for(&dir, &hash, 1_700_000_000, 1234, 384);
         store_thumb(&thumb, b"\xff\xd8\xff picture", Path::new(source)).unwrap();
 
         assert_eq!(read_thumb(&thumb).as_deref(), Some(&b"\xff\xd8\xff picture"[..]));
@@ -1633,7 +1673,7 @@ mod tests {
 
         let store = |source: &Path| {
             let hash = path_hash(&source.to_string_lossy());
-            let thumb = thumb_path_for(&dir, &hash, 1, 384);
+            let thumb = thumb_path_for(&dir, &hash, 1, 1, 384);
             store_thumb(&thumb, b"jpeg", source).unwrap();
             let record = dir.join(format!("{hash}.src"));
             age(&thumb);
@@ -1669,7 +1709,13 @@ mod tests {
         fs::write(old.join("a.jpg"), b"x").unwrap();
         let name = |file: &Path| {
             let canonical = fs::canonicalize(file).unwrap();
-            let thumb = thumb_path_for(&cache, &path_hash(&canonical.to_string_lossy()), 7, 384);
+            let thumb = thumb_path_for(
+                &cache,
+                &path_hash(&canonical.to_string_lossy()),
+                7,
+                1,
+                384,
+            );
             (canonical, thumb)
         };
         let (source, thumb) = name(&old.join("a.jpg"));
@@ -1688,7 +1734,7 @@ mod tests {
     #[test]
     fn plaintext_from_older_versions_is_removed() {
         let dir = test_dir("thumb-plain");
-        let thumb = thumb_path_for(&dir, "hash", 1, 384);
+        let thumb = thumb_path_for(&dir, "hash", 1, 1, 384);
         store_thumb(&thumb, b"jpeg", Path::new("C:\\a.jpg")).unwrap();
         for name in ["h_1_v3_384.jpg", "h_1_v3_384.src", "h.tmp"] {
             fs::write(dir.join(name), b"C:\\a.jpg").unwrap();

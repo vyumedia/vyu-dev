@@ -644,6 +644,9 @@
     () => volume,
     (v) => {
       volume = v;
+      muted = v === 0;
+      backgroundAudio.setVolume(v);
+      backgroundAudio.setMuted(muted);
       saveVolume(v);
     },
     (speed) => {
@@ -2557,7 +2560,7 @@
     sleepTimer.clear();
     pdf.cleanup();
     editing.cleanup();
-    markup.cleanup();
+    markup.clearSession();
     fxEngine.destroy();
     eqEngine.destroy();
     void stopAllNetworkStreams().catch(() => {});

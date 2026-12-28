@@ -192,7 +192,7 @@
   let dragEnd: { x: number; y: number } | null = $state(null);
   let isDragging = $state(false);
   let dragSuppressedClick = $state(false);
-  let lastClickedIndex: number | null = null;
+  let lastClickedPath: string | null = null;
 
   let collectionFiles = $state<string[]>([]);
   let collectionFolders = $state<string[]>([]);
@@ -1542,6 +1542,24 @@
     scrollEl?.scrollTo({ top: 0, behavior: "instant" });
   });
 
+  // Selection belongs to the current visible list. Switching folder, tab, or
+  // search scope clears it so hidden files cannot be acted on by mistake.
+  let lastSelectionScope: string | null = null;
+  $effect(() => {
+    const scope = [
+      library.activeTab,
+      libraryDirPath ?? "",
+      library.activeCollectionPath ?? "",
+      library.searchQuery,
+    ].join("\u0000");
+    const previous = lastSelectionScope;
+    lastSelectionScope = scope;
+    if (previous === null || previous === scope) return;
+    lastClickedPath = null;
+    if (library.collectMode) return;
+    library.clearSelection();
+  });
+
   // Keep the section headers mounted through their exit animation before
   // swapping back to the virtualized grid.
   $effect(() => {
@@ -1659,6 +1677,31 @@
     } catch {
       showToast({ message: t("library.toasts.deleteFailed"), color: "red" });
     }
+  }
+
+  function handleFileClick(e: MouseEvent, path: string) {
+    if (dragSuppressedClick) return;
+    if (e.shiftKey) {
+      const targetIndex = sortedFiles.indexOf(path);
+      const anchorIndex =
+        lastClickedPath !== null ? sortedFiles.indexOf(lastClickedPath) : -1;
+      if (targetIndex !== -1 && anchorIndex !== -1) {
+        const start = Math.min(anchorIndex, targetIndex);
+        const end = Math.max(anchorIndex, targetIndex);
+        library.selectRange(sortedFiles.slice(start, end + 1));
+      } else {
+        library.toggleSelect(path);
+        lastClickedPath = path;
+      }
+      return;
+    }
+    if (selectMode || e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      library.toggleSelect(path);
+    } else {
+      onSelect(path);
+    }
+    lastClickedPath = path;
   }
 
   function handleKeydown(e: KeyboardEvent) {
@@ -1891,14 +1934,17 @@
         top: Math.min(dragStart.y, dragEnd.y),
         bottom: Math.max(dragStart.y, dragEnd.y),
       };
-      const cells = scrollEl?.querySelectorAll("[data-path]");
+      const cells = scrollEl?.querySelectorAll<HTMLElement>("[data-path]");
       const hitPaths: string[] = [];
       if (cells) {
         for (const cell of cells) {
+          // Folders and collections navigate on click and cannot be selected,
+          // so the marquee must never add them to the file selection.
+          if (cell.hasAttribute("data-folder")) continue;
           const r = cell.getBoundingClientRect();
           if (rectsOverlap(selRect, r)) {
-            const p = (cell as HTMLElement).dataset.path;
-            if (p) hitPaths.push(p);
+            const p = cell.dataset.path;
+            if (p && !p.startsWith("__")) hitPaths.push(p);
           }
         }
       }
@@ -2746,6 +2792,7 @@
     class:privacy-revealed={library.isPrivacyRevealed(path)}
     {style}
     data-path={path}
+    data-folder
     role="button"
     tabindex="0"
     onclick={() => navigateToFolder(path)}
@@ -3395,15 +3442,7 @@
                         data-path={path}
                         role="button"
                         tabindex="0"
-                        onclick={(e) => {
-                          if (dragSuppressedClick) return;
-                          if (selectMode || e.ctrlKey || e.metaKey) {
-                            e.preventDefault();
-                            library.toggleSelect(path);
-                          } else {
-                            onSelect(path);
-                          }
-                        }}
+                        onclick={(e) => handleFileClick(e, path)}
                         oncontextmenu={(e) => openLibCtxMenu(e, path)}
                         onkeydown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
@@ -3602,15 +3641,7 @@
                           data-path={path}
                           role="button"
                           tabindex="0"
-                          onclick={(e) => {
-                            if (dragSuppressedClick) return;
-                            if (selectMode || e.ctrlKey || e.metaKey) {
-                              e.preventDefault();
-                              library.toggleSelect(path);
-                            } else {
-                              onSelect(path);
-                            }
-                          }}
+                          onclick={(e) => handleFileClick(e, path)}
                           oncontextmenu={(e) => openLibCtxMenu(e, path)}
                           onkeydown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
@@ -3778,15 +3809,7 @@
                         tabindex="0"
                         style="height: {riverRowH}px; flex-grow: {ratio *
                           riverRowH};"
-                        onclick={(e) => {
-                          if (dragSuppressedClick) return;
-                          if (selectMode || e.ctrlKey || e.metaKey) {
-                            e.preventDefault();
-                            library.toggleSelect(path);
-                          } else {
-                            onSelect(path);
-                          }
-                        }}
+                        onclick={(e) => handleFileClick(e, path)}
                         oncontextmenu={(e) => openLibCtxMenu(e, path)}
                         onkeydown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
@@ -3976,15 +3999,7 @@
                         : filmstripBase}px; width: {(active
                         ? filmstripBase * 1.33
                         : filmstripBase) * ratio}px;"
-                      onclick={(e) => {
-                        if (dragSuppressedClick) return;
-                        if (selectMode || e.ctrlKey || e.metaKey) {
-                          e.preventDefault();
-                          library.toggleSelect(path);
-                        } else {
-                          onSelect(path);
-                        }
-                      }}
+                      onclick={(e) => handleFileClick(e, path)}
                       oncontextmenu={(e) => openLibCtxMenu(e, path)}
                       onkeydown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
@@ -4304,29 +4319,7 @@
                         data-path={path}
                         role="button"
                         tabindex="0"
-                        onclick={(e) => {
-                          if (dragSuppressedClick) return;
-                          if (e.shiftKey) {
-                            if (lastClickedIndex !== null) {
-                              const globalIdx = sortedFiles.indexOf(path);
-                              const start = Math.min(
-                                lastClickedIndex,
-                                globalIdx,
-                              );
-                              const end = Math.max(lastClickedIndex, globalIdx);
-                              const range = sortedFiles.slice(start, end + 1);
-                              library.selectRange(range);
-                            }
-                            return;
-                          }
-                          if (selectMode || e.ctrlKey || e.metaKey) {
-                            e.preventDefault();
-                            library.toggleSelect(path);
-                          } else {
-                            onSelect(path);
-                          }
-                          lastClickedIndex = sortedFiles.indexOf(path);
-                        }}
+                        onclick={(e) => handleFileClick(e, path)}
                         oncontextmenu={(e) => openLibCtxMenu(e, path)}
                         onkeydown={(e) => {
                           if (e.key === "Enter" || e.key === " ") {
@@ -4744,6 +4737,7 @@
                     class:privacy-blur={library.privacyMode}
                     class:privacy-revealed={library.isPrivacyRevealed(col.path)}
                     data-path={col.path}
+                    data-folder
                     role="button"
                     tabindex="0"
                     onclick={() => {

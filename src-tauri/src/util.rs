@@ -657,26 +657,6 @@ pub fn ffmpeg_extract_segment(
     }
 }
 
-/// Check cache freshness
-pub fn check_cache(path: &Path, cache_dir: &Path, ext: &str) -> Option<PathBuf> {
-    let hash = hash_path_xxh3(&path.to_string_lossy());
-    let cached = cache_dir.join(format!("{hash}.{ext}"));
-    if !cached.exists() {
-        return None;
-    }
-    let (Ok(src_meta), Ok(cached_meta)) = (fs::metadata(path), fs::metadata(&cached)) else {
-        return None;
-    };
-    let (Ok(src_time), Ok(cached_time)) = (src_meta.modified(), cached_meta.modified()) else {
-        return None;
-    };
-    if cached_time >= src_time {
-        Some(cached)
-    } else {
-        None
-    }
-}
-
 /// FFmpeg parses arguments that start with `-` as options, so a user-chosen
 /// output path must never be passed to it in that form.
 pub fn ensure_safe_ffmpeg_output(path: &Path) -> Result<(), String> {

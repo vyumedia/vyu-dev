@@ -12,6 +12,7 @@ import { getFileExt } from "$lib/services/files";
 import { stringToBase64 } from "$lib/shared/base64";
 import { PLAYLIST_EXTS } from "$lib/shared/constants";
 import {
+  isNetworkOrRemotePath,
   parsePlaylist,
   playlistFormatForPath,
   serializePlaylist,
@@ -23,6 +24,14 @@ function playlistFromPath(path: string): string {
 
 /** Replace Up Next with the playlist's tracks and start playing the first. */
 export async function openPlaylistFile(path: string): Promise<boolean> {
+  if (isNetworkOrRemotePath(path)) {
+    showToast({
+      message: locale.t("menus.queue.playlistOpenFailed"),
+      color: "red",
+    });
+    return false;
+  }
+
   let tracks: string[];
   try {
     await allowMediaPathSafe(path);

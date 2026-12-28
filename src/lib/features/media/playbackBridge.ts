@@ -40,6 +40,7 @@ export function createPlaybackBridge(deps: PlaybackBridgeDeps) {
     playback.setVolume(val, ({ volume, muted }) => {
       deps.setVolume(volume);
       deps.setMuted(muted);
+      backgroundAudio.setMuted(muted);
     });
     saveVolume(val);
     backgroundAudio.setVolume(val);

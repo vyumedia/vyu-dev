@@ -8,7 +8,7 @@ import { ALL_EXTS_SET, PLAYLIST_EXTS } from "$lib/shared/constants";
 
 export type PlaylistFormat = "m3u" | "pls";
 
-const REMOTE_SCHEME_RE = /^[a-z][a-z0-9+.-]*:\/\//i;
+const NETWORK_OR_REMOTE_RE = /^(?:[\\/]{2}|[a-z][a-z0-9+.-]+:)/i;
 const FILE_SCHEME_RE = /^file:\/\//i;
 const WINDOWS_ABSOLUTE_RE = /^[a-zA-Z]:[\\/]/;
 
@@ -20,24 +20,45 @@ export function playlistFormatForPath(path: string): PlaylistFormat {
   return getFileExt(path) === "pls" ? "pls" : "m3u";
 }
 
+/** Reject UNC, device-namespace, SMB, and other remote paths. */
+export function isNetworkOrRemotePath(path: string): boolean {
+  const value = path.trim();
+  return value.length > 0 && NETWORK_OR_REMOTE_RE.test(value);
+}
+
+function localPathFromFileUrl(entry: string): string {
+  let rest: string;
+  try {
+    rest = decodeURIComponent(entry.replace(FILE_SCHEME_RE, ""));
+  } catch {
+    return "";
+  }
+
+  const normalized = rest.replace(/\//g, "\\");
+  if (normalized.startsWith("\\\\")) return "";
+
+  const path = normalized.startsWith("\\") ? normalized.slice(1) : normalized;
+  if (WINDOWS_ABSOLUTE_RE.test(path)) return path;
+
+  // file://localhost/C:/music/a.flac → C:\music\a.flac
+  const localhost = /^localhost\\(.*)$/i.exec(path);
+  if (localhost && WINDOWS_ABSOLUTE_RE.test(localhost[1])) {
+    return localhost[1];
+  }
+  return "";
+}
+
 function resolveEntry(raw: string, playlistPath: string): string {
   let entry = raw.trim();
   if (!entry) return "";
 
   if (FILE_SCHEME_RE.test(entry)) {
-    try {
-      entry = decodeURIComponent(entry.replace(FILE_SCHEME_RE, ""));
-    } catch {
-      return "";
-    }
-    // file:///C:/music/a.flac → C:/music/a.flac
-    entry = entry.replace(/^\/([a-zA-Z]:)/, "$1").replace(/\//g, "\\");
-  } else if (REMOTE_SCHEME_RE.test(entry)) {
-    // The queue only plays local files.
-    return "";
+    entry = localPathFromFileUrl(entry);
+    if (!entry) return "";
   }
+  if (isNetworkOrRemotePath(entry)) return "";
 
-  if (WINDOWS_ABSOLUTE_RE.test(entry) || entry.startsWith("\\\\")) {
+  if (WINDOWS_ABSOLUTE_RE.test(entry)) {
     return entry;
   }
 

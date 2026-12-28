@@ -33,15 +33,20 @@ export function createPdfActions(deps: PdfActionsDeps) {
       const data = new Uint8Array(bytes);
       await invokeWritePdfAtomic(path, bytesToBase64(data));
       pdf.markFormsSaved();
-      await deps.loadFile(path, true);
-      deps.folderWatcher.startWatching(getParentFolder(path) || "");
+      const stillCurrent = deps.getFilePath() === path;
+      if (stillCurrent) {
+        await deps.loadFile(path, true);
+      }
+      const watchTarget = deps.getFilePath() || path;
+      deps.folderWatcher.startWatching(getParentFolder(watchTarget) || "");
       showToast({
         message: locale.t("shell.viewer.pdf.formSaved"),
         color: "green",
       });
     } catch (err) {
       if (stopped) {
-        deps.folderWatcher.startWatching(getParentFolder(path) || "");
+        const watchTarget = deps.getFilePath() || path;
+        deps.folderWatcher.startWatching(getParentFolder(watchTarget) || "");
       }
       console.error("Failed to save PDF form changes:", err);
       showToast({
@@ -82,16 +87,20 @@ export function createPdfActions(deps: PdfActionsDeps) {
           heightPt: page.heightPt,
         })),
       });
-      pdf.cancelRedaction();
-      await deps.loadFile(path, true);
-      deps.folderWatcher.startWatching(getParentFolder(path) || "");
+      pdf.cancelRedaction(path);
+      if (deps.getFilePath() === path) {
+        await deps.loadFile(path, true);
+      }
+      const watchTarget = deps.getFilePath() || path;
+      deps.folderWatcher.startWatching(getParentFolder(watchTarget) || "");
       showToast({
         message: locale.t("shell.viewer.pdf.redactDone"),
         color: "green",
       });
     } catch (err) {
       console.error("Failed to redact PDF:", err);
-      deps.folderWatcher.startWatching(getParentFolder(path) || "");
+      const watchTarget = deps.getFilePath() || path;
+      deps.folderWatcher.startWatching(getParentFolder(watchTarget) || "");
       showToast({
         message: locale.t("shell.viewer.pdf.redactFailed"),
         color: "red",
