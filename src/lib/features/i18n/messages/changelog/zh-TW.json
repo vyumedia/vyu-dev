@@ -26,5 +26,13 @@
   "startup.title": "更流暢的啟動",
   "title": "Vyu 新功能",
   "tours.body": "全新安裝後會顯示簡短的設定。教學可隨時在說明中重看。",
-  "tours.title": "初始設定與教學"
+  "tours.title": "初始設定與教學",
+  "v021.nebula.body": "外觀設定中已鎖定的星雲按鈕改以提示框顯示你的教學進度。",
+  "v021.nebula.title": "更簡潔的星雲鎖定提示",
+  "v021.polish.body": "移除了初始設定畫面的捲軸，並修正播放控制項中重疊的提示框。",
+  "v021.polish.title": "初始畫面與提示框修正",
+  "v021.startup.body": "大型對話框與媒體庫改為按需載入，背景工作會在視窗顯示後再執行。",
+  "v021.startup.title": "啟動更快",
+  "v021.window.body": "Vyu 現在預設以更寬、更符合影片比例的視窗尺寸開啟。",
+  "v021.window.title": "更寬的預設視窗"
 }

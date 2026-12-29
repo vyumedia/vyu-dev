@@ -167,6 +167,7 @@
   "appearance.theme.label": "Thème",
   "appearance.theme.light": "Clair",
   "appearance.theme.nebula": "Nebula",
+  "appearance.theme.nebulaLocked": "Verrouillé — {completed}/{total} tutoriels terminés",
   "appearance.theme.system": "Système",
   "appearance.transition.fade": "Fondu",
   "appearance.transition.hint": "Animer le passage d’un fichier à l’autre",

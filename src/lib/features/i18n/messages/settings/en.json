@@ -167,6 +167,7 @@
   "appearance.theme.label": "Theme",
   "appearance.theme.light": "Light",
   "appearance.theme.nebula": "Nebula",
+  "appearance.theme.nebulaLocked": "Locked — {completed}/{total} tutorials finished",
   "appearance.theme.system": "System",
   "appearance.transition.fade": "Fade",
   "appearance.transition.hint": "Animate when moving to another file",

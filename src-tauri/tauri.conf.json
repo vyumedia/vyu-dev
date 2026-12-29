@@ -13,8 +13,8 @@
     "windows": [
       {
         "title": "Vyu",
-        "width": 900,
-        "height": 650,
+        "width": 1120,
+        "height": 660,
         "minWidth": 400,
         "minHeight": 300,
         "dragDropEnabled": true,

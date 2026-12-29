@@ -16,6 +16,45 @@ interface Release {
 
 export const RELEASES: [Release, ...Release[]] = [
   {
+    version: "0.2.1",
+    groups: [
+      {
+        label: "changelog.group.improved",
+        items: [
+          {
+            icon: "activity",
+            title: "changelog.v021.startup.title",
+            body: "changelog.v021.startup.body",
+            highlight: true,
+          },
+          {
+            icon: "film",
+            title: "changelog.v021.window.title",
+            body: "changelog.v021.window.body",
+            highlight: true,
+          },
+          {
+            icon: "sparkle",
+            title: "changelog.v021.nebula.title",
+            body: "changelog.v021.nebula.body",
+            highlight: true,
+          },
+        ],
+      },
+      {
+        label: "changelog.group.fixed",
+        items: [
+          {
+            icon: "sliders",
+            title: "changelog.v021.polish.title",
+            body: "changelog.v021.polish.body",
+            highlight: true,
+          },
+        ],
+      },
+    ],
+  },
+  {
     version: "0.2.0",
     groups: [
       {

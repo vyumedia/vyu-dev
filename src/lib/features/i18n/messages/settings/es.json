@@ -167,6 +167,7 @@
   "appearance.theme.label": "Tema",
   "appearance.theme.light": "Claro",
   "appearance.theme.nebula": "Nebula",
+  "appearance.theme.nebulaLocked": "Bloqueado — {completed}/{total} tutoriales completados",
   "appearance.theme.system": "Sistema",
   "appearance.transition.fade": "Fundido",
   "appearance.transition.hint": "Animar al pasar a otro archivo",

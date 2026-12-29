@@ -167,6 +167,7 @@
   "appearance.theme.label": "Tema",
   "appearance.theme.light": "Açık",
   "appearance.theme.nebula": "Nebula",
+  "appearance.theme.nebulaLocked": "Kilitli — {completed}/{total} rehber tamamlandı",
   "appearance.theme.system": "Sistem",
   "appearance.transition.fade": "Solma",
   "appearance.transition.hint": "Başka bir dosyaya geçerken animasyon göster",

@@ -2,14 +2,12 @@
   import AppMenu from "$lib/features/menus/AppMenu.svelte";
   import MediaBar from "$lib/features/media/MediaBar.svelte";
   import ThumbnailBar from "$lib/features/navigation/ThumbnailBar.svelte";
-  import LibraryView from "$lib/features/library/LibraryView.svelte";
   import { library } from "$lib/features/library/library.svelte";
   import {
     deleteStore,
     performMultiDelete,
   } from "$lib/features/file-actions/deleteFile.svelte";
   import Dialog from "$lib/features/dialogs/Dialog.svelte";
-  import LibraryPropertiesDialog from "$lib/features/dialogs/LibraryPropertiesDialog.svelte";
   import type { LibraryToolMode } from "$lib/features/library/libraryTools";
   import Tooltip from "$lib/components/Tooltip.svelte";
   import EditMenu from "$lib/features/menus/EditMenu.svelte";
@@ -17,23 +15,17 @@
   import EffectsMenu from "$lib/features/menus/EffectsMenu.svelte";
   import EqualizerMenu from "$lib/features/menus/EqualizerMenu.svelte";
   import VisualizerMenu from "$lib/features/visualizer/VisualizerMenu.svelte";
-  import SettingsDialog from "$lib/features/dialogs/SettingsDialog.svelte";
-  import AccessibilityDialog from "$lib/features/dialogs/AccessibilityDialog.svelte";
   import VisualAlert from "$lib/features/accessibility/VisualAlert.svelte";
   import { accessibility } from "$lib/features/menus/accessibility.svelte";
   import {
     menuStore,
     type FeedbackSection,
   } from "$lib/features/menus/menuVisibility.svelte";
-  import HelpDialog from "$lib/features/dialogs/HelpDialog.svelte";
   import { saveLastDialogSection } from "$lib/services/storage";
   import GuideHost from "$lib/features/guides/GuideHost.svelte";
-  import AboutDialog from "$lib/features/dialogs/AboutDialog.svelte";
-  import FeedbackDialog from "$lib/features/dialogs/FeedbackDialog.svelte";
   import ShortcutCheatSheet from "$lib/features/keybinds/ShortcutCheatSheet.svelte";
   import SleepTimerMenu from "$lib/features/menus/SleepTimerMenu.svelte";
   import SleepTimerIndicator from "$lib/components/SleepTimerIndicator.svelte";
-  import DebugOverlay from "$lib/features/debug/DebugOverlay.svelte";
   import { debugPrefs } from "$lib/features/debug/debugPrefs.svelte";
   import ToastStack from "$lib/components/ToastStack.svelte";
   import { fade } from "svelte/transition";
@@ -831,6 +823,95 @@
       filterEl.setAttribute("data-colorblind", accessibility.colorBlindMode);
     }
   });
+
+  // Load heavy dialogs and the library on first open to keep cold startup lean.
+  let LazyLibraryView = $state<
+    | (typeof import("$lib/features/library/LibraryView.svelte"))["default"]
+    | null
+  >(null);
+  let LazyLibraryPropertiesDialog = $state<
+    | (typeof import("$lib/features/dialogs/LibraryPropertiesDialog.svelte"))["default"]
+    | null
+  >(null);
+  let LazySettingsDialog = $state<
+    | (typeof import("$lib/features/dialogs/SettingsDialog.svelte"))["default"]
+    | null
+  >(null);
+  let LazyAccessibilityDialog = $state<
+    | (typeof import("$lib/features/dialogs/AccessibilityDialog.svelte"))["default"]
+    | null
+  >(null);
+  let LazyHelpDialog = $state<
+    (typeof import("$lib/features/dialogs/HelpDialog.svelte"))["default"] | null
+  >(null);
+  let LazyAboutDialog = $state<
+    | (typeof import("$lib/features/dialogs/AboutDialog.svelte"))["default"]
+    | null
+  >(null);
+  let LazyFeedbackDialog = $state<
+    | (typeof import("$lib/features/dialogs/FeedbackDialog.svelte"))["default"]
+    | null
+  >(null);
+  let LazyDebugOverlay = $state<
+    (typeof import("$lib/features/debug/DebugOverlay.svelte"))["default"] | null
+  >(null);
+
+  $effect(() => {
+    if (libraryOpen && !LazyLibraryView) {
+      void import("$lib/features/library/LibraryView.svelte").then(
+        (m) => (LazyLibraryView = m.default),
+      );
+    }
+  });
+  $effect(() => {
+    if (libraryPropertiesOpen && !LazyLibraryPropertiesDialog) {
+      void import("$lib/features/dialogs/LibraryPropertiesDialog.svelte").then(
+        (m) => (LazyLibraryPropertiesDialog = m.default),
+      );
+    }
+  });
+  $effect(() => {
+    if (settingsOpen && !LazySettingsDialog) {
+      void import("$lib/features/dialogs/SettingsDialog.svelte").then(
+        (m) => (LazySettingsDialog = m.default),
+      );
+    }
+  });
+  $effect(() => {
+    if (accessibilityOpen && !LazyAccessibilityDialog) {
+      void import("$lib/features/dialogs/AccessibilityDialog.svelte").then(
+        (m) => (LazyAccessibilityDialog = m.default),
+      );
+    }
+  });
+  $effect(() => {
+    if (helpOpen && !LazyHelpDialog) {
+      void import("$lib/features/dialogs/HelpDialog.svelte").then(
+        (m) => (LazyHelpDialog = m.default),
+      );
+    }
+  });
+  $effect(() => {
+    if (aboutOpen && !LazyAboutDialog) {
+      void import("$lib/features/dialogs/AboutDialog.svelte").then(
+        (m) => (LazyAboutDialog = m.default),
+      );
+    }
+  });
+  $effect(() => {
+    if (feedbackOpen && !LazyFeedbackDialog) {
+      void import("$lib/features/dialogs/FeedbackDialog.svelte").then(
+        (m) => (LazyFeedbackDialog = m.default),
+      );
+    }
+  });
+  $effect(() => {
+    if (debugPrefs.overlayOpen && !LazyDebugOverlay) {
+      void import("$lib/features/debug/DebugOverlay.svelte").then(
+        (m) => (LazyDebugOverlay = m.default),
+      );
+    }
+  });
 </script>
 
 <!-- Daltonization correction filters (Fidaner/Walowit/Yun pipeline).
@@ -927,22 +1008,24 @@
           transition:fade={{ duration: viewFadeMs }}
           style="grid-area: 1 / 1; display: flex; flex-direction: column; overflow: hidden;"
         >
-          <LibraryView
-            {fileList}
-            {currentIndex}
-            selectMode={library.selectedCount > 0 || library.collagePickMode}
-            {onFolderMoved}
-            onSelect={async (path) => {
-              const idx = fileList.indexOf(path);
-              if (idx !== -1) {
-                onSelect(idx);
-              } else {
-                await loadFile(path);
-              }
-              closeLibrary();
-            }}
-            onClose={closeLibrary}
-          />
+          {#if LazyLibraryView}
+            <LazyLibraryView
+              {fileList}
+              {currentIndex}
+              selectMode={library.selectedCount > 0 || library.collagePickMode}
+              {onFolderMoved}
+              onSelect={async (path) => {
+                const idx = fileList.indexOf(path);
+                if (idx !== -1) {
+                  onSelect(idx);
+                } else {
+                  await loadFile(path);
+                }
+                closeLibrary();
+              }}
+              onClose={closeLibrary}
+            />
+          {/if}
         </div>
       {:else}
         <div
@@ -1149,18 +1232,20 @@
     {fixReplace}
   />
 
-  <LibraryPropertiesDialog
-    open={libraryPropertiesOpen}
-    openMode={libraryPropertiesMode}
-    viewInfo={library.viewInfo}
-    files={libraryOpen ? library.visibleFiles : fileList}
-    onClose={onCloseLibraryProperties}
-    onOpenFolder={viewPropsOpenFolder}
-    onCopyPath={viewPropsCopyPath}
-    onCopyAll={viewPropsCopyAll}
-    {onStartCollagePick}
-    {copyPropValue}
-  />
+  {#if LazyLibraryPropertiesDialog}
+    <LazyLibraryPropertiesDialog
+      open={libraryPropertiesOpen}
+      openMode={libraryPropertiesMode}
+      viewInfo={library.viewInfo}
+      files={libraryOpen ? library.visibleFiles : fileList}
+      onClose={onCloseLibraryProperties}
+      onOpenFolder={viewPropsOpenFolder}
+      onCopyPath={viewPropsCopyPath}
+      onCopyAll={viewPropsCopyAll}
+      {onStartCollagePick}
+      {copyPropValue}
+    />
+  {/if}
 
   <ToastStack />
   <VisualAlert />
@@ -1222,61 +1307,71 @@
   <VisualizerMenu type="heartbeat" />
   <VisualizerMenu type="diamonds" />
 
-  {#key menuStore.settingsInstance}
-    <SettingsDialog
-      {settingsOpen}
-      closeSettings={() => closeSettings()}
-      fileInfo={{
-        fileName,
-        filePath,
-        fileSize,
-        fileDimensions,
-        fileCreated,
-        fileModified,
-        mediaProps,
-        isVideo,
-        isAudio,
-        isPdf,
-        index: currentIndex,
-        count: fileList.length,
-      }}
-      {clearTimestamps}
-      {clearClips}
-      {clipDeleteOriginal}
-      {toggleClipDeleteOriginal}
-    />
-  {/key}
-  {#key menuStore.accessibilityInstance}
-    <AccessibilityDialog
-      {accessibilityOpen}
-      closeAccessibility={() => closeAccessibility()}
-    />
-  {/key}
-  {#key menuStore.helpInstance}
-    <HelpDialog {helpOpen} closeHelp={() => closeHelp()} />
-  {/key}
-  {#key menuStore.aboutInstance}
-    <AboutDialog
-      {aboutOpen}
-      closeAbout={() => closeAbout()}
-      onReportIssue={() => {
-        closeAbout();
-        openFeedback("bug");
-      }}
-    />
-  {/key}
-  {#key menuStore.feedbackInstance}
-    <FeedbackDialog
-      {feedbackOpen}
-      initialSection={feedbackSection}
-      closeFeedback={() => closeFeedback()}
-    />
-  {/key}
+  {#if LazySettingsDialog}
+    {#key menuStore.settingsInstance}
+      <LazySettingsDialog
+        {settingsOpen}
+        closeSettings={() => closeSettings()}
+        fileInfo={{
+          fileName,
+          filePath,
+          fileSize,
+          fileDimensions,
+          fileCreated,
+          fileModified,
+          mediaProps,
+          isVideo,
+          isAudio,
+          isPdf,
+          index: currentIndex,
+          count: fileList.length,
+        }}
+        {clearTimestamps}
+        {clearClips}
+        {clipDeleteOriginal}
+        {toggleClipDeleteOriginal}
+      />
+    {/key}
+  {/if}
+  {#if LazyAccessibilityDialog}
+    {#key menuStore.accessibilityInstance}
+      <LazyAccessibilityDialog
+        {accessibilityOpen}
+        closeAccessibility={() => closeAccessibility()}
+      />
+    {/key}
+  {/if}
+  {#if LazyHelpDialog}
+    {#key menuStore.helpInstance}
+      <LazyHelpDialog {helpOpen} closeHelp={() => closeHelp()} />
+    {/key}
+  {/if}
+  {#if LazyAboutDialog}
+    {#key menuStore.aboutInstance}
+      <LazyAboutDialog
+        {aboutOpen}
+        closeAbout={() => closeAbout()}
+        onReportIssue={() => {
+          closeAbout();
+          openFeedback("bug");
+        }}
+      />
+    {/key}
+  {/if}
+  {#if LazyFeedbackDialog}
+    {#key menuStore.feedbackInstance}
+      <LazyFeedbackDialog
+        {feedbackOpen}
+        initialSection={feedbackSection}
+        closeFeedback={() => closeFeedback()}
+      />
+    {/key}
+  {/if}
 
   <ShortcutCheatSheet />
 
-  {#if debugPrefs.overlayOpen}
-    <DebugOverlay
+  {#if debugPrefs.overlayOpen && LazyDebugOverlay}
+    <LazyDebugOverlay
       {fileName}
       {filePath}
       {isVideo}

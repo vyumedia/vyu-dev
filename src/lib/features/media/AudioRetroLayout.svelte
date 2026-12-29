@@ -351,13 +351,14 @@
             <div
               class="volume-control"
               class:audio-off={muted || volume === 0}
+              class:slider-dragging={playbackUI.volumeDragging}
               onmouseenter={playbackUI.showVolumeOverlay}
               onmouseleave={playbackUI.handleVolumeAreaLeave}
               onwheel={playbackUI.handleVolumeScroll}
               role="presentation"
             >
               <button
-                class="retro-slider-btn tooltip-ctrl"
+                class="retro-slider-btn tooltip-ctrl tooltip-below"
                 class:active={!(muted || volume === 0)}
                 class:equalized={eqStore.audible}
                 data-tooltip={`${eqStore.audible ? `${t("media.playback.equalized")}\n` : ""}${muted || volume === 0 ? t("media.playback.unmute") : t("media.playback.mute")}${shortcutSuffix("mute")}\n${playbackUI.volumeSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
@@ -513,13 +514,14 @@
             </div>
             <div
               class="speed-control"
+              class:slider-dragging={playbackUI.speedDragging}
               onmouseenter={playbackUI.showSpeedOverlay}
               onmouseleave={playbackUI.handleSpeedAreaLeave}
               onwheel={playbackUI.handleSpeedScroll}
               role="presentation"
             >
               <button
-                class="retro-slider-btn tooltip-ctrl"
+                class="retro-slider-btn tooltip-ctrl tooltip-below"
                 class:active={playbackUI.playbackSpeed !== 1}
                 data-tooltip={`${t("media.playback.speed")}\n${playbackUI.speedSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
                 aria-label={t("media.playback.speedAria")}

@@ -90,15 +90,13 @@ async function revealWindow(ready: Promise<void>) {
   const delay = (ms: number) =>
     new Promise<void>((resolve) => setTimeout(resolve, ms));
   const painted = () =>
-    new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-    );
+    new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
   await Promise.race([ready, delay(REVEAL_MAX_WAIT_MS)]);
   await tick();
   // Occluded WebView2 windows can throttle rAF. Flush layout before the
   // bounded paint wait so the timer path also has the styled shell.
   document.documentElement.getBoundingClientRect();
-  await Promise.race([painted(), delay(250)]);
+  await Promise.race([painted(), delay(120)]);
   await invokeRevealWindow(appearance.reducedMotion).catch((e) => {
     console.error("Failed to reveal window:", e);
   });
@@ -106,6 +104,7 @@ async function revealWindow(ready: Promise<void>) {
 
 export function setupInit(s: InitState) {
   onMount(() => {
+    let disposed = false;
     s.volume.set(loadVolume());
     s.loopMode.set(loadLoopMode());
     const sliderPrefs = loadSliderMode();
@@ -116,14 +115,14 @@ export function setupInit(s: InitState) {
       s.speedSliderMode.get(),
     );
     s.clips.loadPrefs();
-    powerStatus.start();
-    void trayPrefs.load();
     // A webview reload during PiP leaves the window at mini geometry; restore
     // the bounds saved when PiP started before the app settles.
     invokeRecoverPipWindow().catch((e) => {
       console.error("Failed to restore window after PiP reload:", e);
     });
-    systemPrefs.setAlwaysOnTop(systemPrefs.alwaysOnTop);
+    if (systemPrefs.alwaysOnTop) {
+      systemPrefs.setAlwaysOnTop(true);
+    }
 
     let storedRootsRequested = false;
     const ensureStoredRoots = () => {
@@ -139,7 +138,6 @@ export function setupInit(s: InitState) {
 
     const initialView = (async () => {
       try {
-        const { invoke } = await import("@tauri-apps/api/core");
         const initial = await invoke<string | null>("get_initial_file");
         if (initial) {
           if (guides.active === "setup") resolveRevealReady();
@@ -152,6 +150,9 @@ export function setupInit(s: InitState) {
         if (systemPrefs.startupView === "library") {
           ensureStoredRoots();
           s.openLibrary();
+          await import("$lib/features/library/LibraryView.svelte").catch(
+            () => {},
+          );
           return;
         }
         if (systemPrefs.startupView === "last-file" && systemPrefs.lastFile) {
@@ -171,13 +172,60 @@ export function setupInit(s: InitState) {
         resolveRevealReady();
       }
     })();
+
+    // Defer non-critical background checks until the window is visible so they
+    // never contend with initial file loading or the first paint.
+    const startPostRevealTasks = () => {
+      if (disposed) return;
+      ensureStoredRoots();
+      powerStatus.start();
+      void trayPrefs.load();
+      void checkDatabaseStatus();
+      if (systemPrefs.checkUpdatesOnLaunch) {
+        void invokeCheckForUpdates()
+          .then((result) => {
+            if (disposed) return;
+            if (result.status === "update") {
+              const url = result.releaseUrl;
+              showToast({
+                message: updateStatusMessage(result),
+                color: "grey",
+                duration: 7000,
+                actions: url
+                  ? [
+                      {
+                        label: locale.t("settings.system.cache.open"),
+                        variant: "accent",
+                        onClick: () => {
+                          void openExternalUrl(url).catch((error) =>
+                            showToast({
+                              message: locale.t(
+                                "settings.system.toast.releaseFailed",
+                                { error: String(error) },
+                              ),
+                              color: "red",
+                            }),
+                          );
+                        },
+                      },
+                    ]
+                  : [],
+              });
+            }
+          })
+          .catch(() => {
+            // Update checks are best-effort at launch.
+          });
+      }
+    };
+
     void revealWindow(
       Promise.all([locale.ready, revealReady]).then(() => {}),
-    ).finally(ensureStoredRoots);
+    ).finally(startPostRevealTasks);
 
     // A failed SQLite open only degrades history and saved settings, so keep
     // the app usable and offer a bounded retry instead of blocking startup.
-    void (async () => {
+    async function checkDatabaseStatus() {
       let toastId: number | null = null;
       let attempts = 0;
 
@@ -216,7 +264,7 @@ export function setupInit(s: InitState) {
 
       try {
         const status = await getDatabaseStatus();
-        if (status.ok) return;
+        if (disposed || status.ok) return;
         toastId = showToast({
           message: locale.t("shell.database.unavailable"),
           color: "red",
@@ -226,45 +274,8 @@ export function setupInit(s: InitState) {
       } catch (e) {
         console.error("Failed to check database status:", e);
       }
-    })();
-
-    if (systemPrefs.checkUpdatesOnLaunch) {
-      void invokeCheckForUpdates()
-        .then((result) => {
-          if (result.status === "update") {
-            const url = result.releaseUrl;
-            showToast({
-              message: updateStatusMessage(result),
-              color: "grey",
-              duration: 7000,
-              actions: url
-                ? [
-                    {
-                      label: locale.t("settings.system.cache.open"),
-                      variant: "accent",
-                      onClick: () => {
-                        void openExternalUrl(url).catch((error) =>
-                          showToast({
-                            message: locale.t(
-                              "settings.system.toast.releaseFailed",
-                              { error: String(error) },
-                            ),
-                            color: "red",
-                          }),
-                        );
-                      },
-                    },
-                  ]
-                : [],
-            });
-          }
-        })
-        .catch(() => {
-          // Update checks are best-effort at launch.
-        });
     }
 
-    let disposed = false;
     let idleHandle: number | null = null;
     let idleTimeout: ReturnType<typeof setTimeout> | null = null;
 

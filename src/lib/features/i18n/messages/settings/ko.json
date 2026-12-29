@@ -167,6 +167,7 @@
   "appearance.theme.label": "테마",
   "appearance.theme.light": "밝게",
   "appearance.theme.nebula": "네뷸라",
+  "appearance.theme.nebulaLocked": "잠김 — 튜토리얼 {completed}/{total} 완료",
   "appearance.theme.system": "시스템",
   "appearance.transition.fade": "페이드",
   "appearance.transition.hint": "다른 파일로 이동할 때 애니메이션 표시",

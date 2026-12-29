@@ -152,14 +152,14 @@ fn fade(window: &tauri::WebviewWindow, opening: bool) {
                 );
                 if opening || set_cloaked(window, true) {
                     let start = std::time::Instant::now();
-                    let duration = if opening { 0.2 } else { 0.14 };
+                    let duration = if opening { 0.12 } else { 0.11 };
                     loop {
                         let t = start.elapsed().as_secs_f64() / duration;
                         props.opacity = fade_alpha(opening, t);
                         if DwmUpdateThumbnailProperties(id, &props).is_err() || t >= 1.0 {
                             break;
                         }
-                        std::thread::sleep(Duration::from_millis(10));
+                        std::thread::sleep(Duration::from_millis(8));
                     }
                     if opening {
                         set_cloaked(window, false);

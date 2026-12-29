@@ -26,5 +26,13 @@
   "startup.title": "Démarrage plus fluide",
   "title": "Nouveautés de Vyu",
   "tours.body": "Les nouvelles installations commencent par une courte configuration. Revoyez les guides depuis l’aide à tout moment.",
-  "tours.title": "Configuration et guides"
+  "tours.title": "Configuration et guides",
+  "v021.nebula.body": "Le bouton Nebula verrouillé dans Apparence affiche désormais votre progression des tutoriels dans une infobulle.",
+  "v021.nebula.title": "Verrouillage Nebula épuré",
+  "v021.polish.body": "La barre de défilement de l’écran initial a été supprimée et les infobulles qui se chevauchaient ont été corrigées.",
+  "v021.polish.title": "Correctifs d’accueil et d’infobulles",
+  "v021.startup.body": "Les boîtes de dialogue lourdes et la bibliothèque se chargent à la demande, et les tâches en arrière-plan attendent l’affichage de la fenêtre.",
+  "v021.startup.title": "Démarrage plus rapide",
+  "v021.window.body": "Vyu s’ouvre désormais dans une fenêtre par défaut plus large, mieux proportionnée pour la vidéo.",
+  "v021.window.title": "Fenêtre par défaut plus large"
 }

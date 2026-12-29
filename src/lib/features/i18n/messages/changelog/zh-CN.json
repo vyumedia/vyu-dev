@@ -26,5 +26,13 @@
   "startup.title": "更流畅的启动",
   "title": "Vyu 新功能",
   "tours.body": "全新安装后会显示简短的设置。教程可随时在帮助中重看。",
-  "tours.title": "初始设置与教程"
+  "tours.title": "初始设置与教程",
+  "v021.nebula.body": "外观设置中已锁定的星云按钮现以提示框显示你的教程进度。",
+  "v021.nebula.title": "更简洁的星云解锁提示",
+  "v021.polish.body": "移除了初始设置界面的滚动条，并修复了播放控件中重叠的提示框。",
+  "v021.polish.title": "初始界面与提示框修复",
+  "v021.startup.body": "大型弹窗与媒体库改为按需加载，后台任务会在窗口显示后再启动。",
+  "v021.startup.title": "启动更快",
+  "v021.window.body": "Vyu 现在默认以更宽、更契合视频比例的窗口尺寸打开。",
+  "v021.window.title": "更宽的默认窗口"
 }

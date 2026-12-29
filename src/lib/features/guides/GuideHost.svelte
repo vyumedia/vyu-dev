@@ -298,12 +298,20 @@
     height: 100dvh;
     max-width: none;
     max-height: none;
-    padding: max(20px, calc(50dvh - 300px)) max(20px, calc(50vw - 220px)) 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    padding: 16px max(20px, calc(50vw - 220px));
+    overflow: hidden auto;
+    scrollbar-width: none;
     border: 0;
     border-radius: 0;
     box-shadow: none;
     background: var(--ground);
     animation: none;
+  }
+  .setup::-webkit-scrollbar {
+    display: none;
   }
   :global([data-theme="light"]) .setup {
     --ground: var(--bg-primary);
@@ -318,7 +326,8 @@
     position: relative;
   }
   .setup .brand {
-    height: 104px;
+    height: 76px;
+    flex-shrink: 0;
   }
   .brand img {
     width: 64px;
@@ -328,8 +337,8 @@
     animation: logo 0.7s cubic-bezier(0.18, 0.9, 0.22, 1.2) both;
   }
   .setup .brand img {
-    width: 74px;
-    height: 74px;
+    width: 60px;
+    height: 60px;
   }
   /* Four diamonds leave the logo and settle around it. */
   .orbit {
@@ -385,7 +394,8 @@
     letter-spacing: -0.03em;
   }
   .setup h1 {
-    font-size: 32px;
+    font-size: 28px;
+    margin: 6px 0 12px;
   }
   p {
     margin: -7px auto 17px;
@@ -394,7 +404,7 @@
     text-wrap: balance;
   }
   .setup p {
-    margin-bottom: 22px;
+    margin-bottom: 16px;
   }
   /* The page arrives from top to bottom. */
   .setup > :is(h1, p, .card, footer) {
@@ -579,6 +589,19 @@
     :is(.sheet, .sheet > *, .brand img, .orbit i, .set) {
     animation: none;
   }
+  .setup .row {
+    min-height: 40px;
+    padding: 5px 0;
+  }
+  .setup .themes {
+    margin: 2px 0 10px;
+  }
+  .setup .sample {
+    height: 46px;
+  }
+  .setup footer {
+    margin-top: 12px;
+  }
   @media (max-height: 640px), (max-width: 460px) {
     .setup {
       padding-block: 12px;
@@ -597,14 +620,14 @@
     .setup p {
       margin-bottom: 12px;
     }
-    .row {
+    .setup .row {
       min-height: 38px;
       padding: 4px 0;
     }
-    .sample {
+    .setup .sample {
       height: 38px;
     }
-    footer {
+    .setup footer {
       margin-top: 10px;
     }
   }

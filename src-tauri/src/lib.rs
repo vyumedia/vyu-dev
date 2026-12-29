@@ -344,10 +344,14 @@ pub fn run() {
                 state::window::disable_browser_ui(&window);
             }
 
-            // Warm the native picker shell/DLL path off the click path.
+            // Warm the native picker shell/DLL path off the click path after
+            // startup settles so shell DLL loading does not contend with launch.
             let _ = std::thread::Builder::new()
                 .name("vyu-dialog-prewarm".into())
-                .spawn(commands::file_ops::ensure_file_dialog_prewarmed);
+                .spawn(|| {
+                    std::thread::sleep(Duration::from_millis(1500));
+                    commands::file_ops::ensure_file_dialog_prewarmed();
+                });
 
             let config_dir = app
                 .path()
@@ -392,9 +396,9 @@ pub fn run() {
             let cache_dir = commands::thumbnail::thumb_cache_dir(app.handle()).to_path_buf();
             let started = std::time::SystemTime::now();
             std::thread::spawn(move || {
-                commands::thumbnail::remove_plaintext_thumbs(&cache_dir, started);
                 // Defer 5s — avoids I/O contention during app init
                 std::thread::sleep(Duration::from_secs(5));
+                commands::thumbnail::remove_plaintext_thumbs(&cache_dir, started);
                 commands::thumbnail::sweep_thumb_cache(&cache_dir);
             });
 

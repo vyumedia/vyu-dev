@@ -95,9 +95,18 @@ pub fn init(app: &tauri::AppHandle) -> Result<(), String> {
 
     let mut conn = Connection::open(&path).map_err(|e| format!("Failed to open database: {e}"))?;
 
-    // WAL mode — concurrent reads without blocking writers (critical for UI responsiveness)
-    conn.execute_batch("PRAGMA journal_mode=WAL;")
-        .map_err(|e| format!("Failed to set journal_mode: {e}"))?;
+    // Configure SQLite pragmas in one batch to minimize startup round-trips:
+    // WAL mode, synchronous=NORMAL, foreign keys, 5s busy timeout, 64MB cache,
+    // and in-memory temp storage.
+    conn.execute_batch(
+        "PRAGMA journal_mode=WAL;
+         PRAGMA synchronous=NORMAL;
+         PRAGMA foreign_keys=ON;
+         PRAGMA busy_timeout=5000;
+         PRAGMA cache_size=-64000;
+         PRAGMA temp_store=MEMORY;",
+    )
+    .map_err(|e| format!("Failed to configure database pragmas: {e}"))?;
 
     let journal_mode: String = conn
         .pragma_query_value(None, "journal_mode", |row| row.get(0))
@@ -109,26 +118,6 @@ pub fn init(app: &tauri::AppHandle) -> Result<(), String> {
              a filesystem that does not support WAL."
         );
     }
-
-    // synchronous=NORMAL is safe with WAL
-    conn.execute_batch("PRAGMA synchronous=NORMAL;")
-        .map_err(|e| format!("Failed to set synchronous pragma: {e}"))?;
-
-    // Foreign keys — enforce integrity for future tables
-    conn.execute_batch("PRAGMA foreign_keys=ON;")
-        .map_err(|e| format!("Failed to set foreign_keys pragma: {e}"))?;
-
-    // Busy timeout — wait 5s instead of failing with SQLITE_BUSY
-    conn.execute_batch("PRAGMA busy_timeout=5000;")
-        .map_err(|e| format!("Failed to set busy_timeout pragma: {e}"))?;
-
-    // 64MB page cache — reduces disk I/O for large JSON blob queries
-    conn.execute_batch("PRAGMA cache_size=-64000;")
-        .map_err(|e| format!("Failed to set cache_size pragma: {e}"))?;
-
-    // Keep temp tables/indexes in memory, not on disk
-    conn.execute_batch("PRAGMA temp_store=MEMORY;")
-        .map_err(|e| format!("Failed to set temp_store pragma: {e}"))?;
 
     crate::database::migrations::run(&mut conn)?;
 

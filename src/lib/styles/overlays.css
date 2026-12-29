@@ -5414,8 +5414,14 @@ main.fullscreen .pdf-page-panel {
   overflow: hidden;
 }
 
-.settings-card.has-child:has(.language-menu) {
+.settings-card.has-child:has(.language-menu, [data-tooltip]:hover) {
   overflow: visible;
+}
+
+.menu-open .settings-dialog [data-tooltip]:hover::after {
+  opacity: 1 !important;
+  transition: opacity 0.15s ease !important;
+  transition-delay: 0.35s !important;
 }
 
 .settings-card > .settings-row {

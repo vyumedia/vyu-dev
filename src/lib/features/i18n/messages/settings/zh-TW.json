@@ -167,6 +167,7 @@
   "appearance.theme.label": "主題",
   "appearance.theme.light": "淺色",
   "appearance.theme.nebula": "星雲",
+  "appearance.theme.nebulaLocked": "已鎖定 — 已完成 {completed}/{total} 個教學",
   "appearance.theme.system": "系統",
   "appearance.transition.fade": "淡入淡出",
   "appearance.transition.hint": "切換至其他檔案時播放動畫",

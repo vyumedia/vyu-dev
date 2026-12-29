@@ -167,6 +167,7 @@
   "appearance.theme.label": "主题",
   "appearance.theme.light": "浅色",
   "appearance.theme.nebula": "星云",
+  "appearance.theme.nebulaLocked": "已锁定 — 已完成 {completed}/{total} 个教程",
   "appearance.theme.system": "跟随系统",
   "appearance.transition.fade": "淡入淡出",
   "appearance.transition.hint": "切换到其他文件时播放动画",

@@ -167,6 +167,7 @@
   "appearance.theme.label": "テーマ",
   "appearance.theme.light": "ライト",
   "appearance.theme.nebula": "ネビュラ",
+  "appearance.theme.nebulaLocked": "ロック中 — チュートリアル {completed}/{total} 完了",
   "appearance.theme.system": "システム",
   "appearance.transition.fade": "フェード",
   "appearance.transition.hint": "別のファイルに移動するときにアニメーション表示",

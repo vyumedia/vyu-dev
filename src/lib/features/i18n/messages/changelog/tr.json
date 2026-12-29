@@ -26,5 +26,13 @@
   "startup.title": "Daha akıcı başlangıç",
   "title": "Vyu’daki yenilikler",
   "tours.body": "Yeni kurulumlar kısa bir ayarlamayla başlar. Rehberleri istediğiniz zaman Yardım’dan tekrar izleyin.",
-  "tours.title": "Kurulum ve rehberler"
+  "tours.title": "Kurulum ve rehberler",
+  "v021.nebula.body": "Görünüm ayarlarındaki kilitli Nebula düğmesi artık rehber ilerlemenizi ipucu balonunda gösterir.",
+  "v021.nebula.title": "Daha sade Nebula kilidi",
+  "v021.polish.body": "İlk kurulum ekranındaki kaydırma çubuğu kaldırıldı ve çakışan oynatma ipuçları düzeltildi.",
+  "v021.polish.title": "Kurulum ve ipucu düzeltmeleri",
+  "v021.startup.body": "Ağır pencereler ve kitaplık gerektiğinde yüklenir, arka plan görevleri pencere açılana kadar bekler.",
+  "v021.startup.title": "Daha hızlı açılış",
+  "v021.window.body": "Vyu artık videolar için daha uygun oranlara sahip daha geniş bir varsayılan pencerede açılır.",
+  "v021.window.title": "Daha geniş varsayılan pencere"
 }

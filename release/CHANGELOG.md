@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1
+
+**Improved**
+
+- Faster startup: heavy dialogs and the library load on demand, background tasks wait until the window appears, and startup database setup is batched.
+- Larger, wider default window size (1120×660) better proportioned for video playback.
+- Replaced the Nebula unlock banner in Appearance settings with a tooltip on the locked Nebula button showing tutorial progress.
+
+**Fixed**
+
+- Removed the scrollbar on the first-run setup screen.
+- Fixed overlapping tooltips on volume, speed, and dropdown playback controls.
+
 ## 0.2.0
 
 **New**

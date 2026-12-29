@@ -698,6 +698,7 @@
         <div
           class="volume-control"
           class:audio-off={muted || volume === 0}
+          class:slider-dragging={volumeDragging}
           onmouseenter={showVolumeOverlay}
           onmouseleave={handleVolumeAreaLeave}
           onwheel={handleVolumeScroll}
@@ -705,6 +706,7 @@
         >
           <button
             class="ctrl-btn volume-btn tooltip-ctrl"
+            class:tooltip-right={compact}
             class:active={!(muted || volume === 0)}
             class:equalized={eqStore.audible}
             bind:this={volumeButtonEl}
@@ -930,6 +932,7 @@
     <div class="controls-tools" bind:this={toolsGroupEl}>
       <div
         class="speed-control"
+        class:slider-dragging={speedDragging}
         onmouseenter={showSpeedOverlay}
         onmouseleave={handleSpeedAreaLeave}
         onwheel={handleSpeedScroll}
@@ -937,6 +940,7 @@
       >
         <button
           class="ctrl-btn speed-btn tooltip-ctrl"
+          class:tooltip-left={compact}
           class:active={playbackSpeed !== 1}
           data-tooltip={`${t("media.playback.speed")}\n${speedSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
           aria-label={t("media.playback.speedAria")}
@@ -1565,13 +1569,14 @@
       <div
         class="volume-control"
         class:audio-off={muted || volume === 0}
+        class:slider-dragging={volumeDragging}
         onmouseenter={showVolumeOverlay}
         onmouseleave={handleVolumeAreaLeave}
         onwheel={handleVolumeScroll}
         role="presentation"
       >
         <button
-          class="fs-ctrl-btn volume-btn tooltip-ctrl"
+          class="fs-ctrl-btn volume-btn tooltip-ctrl tooltip-right"
           class:active={!(muted || volume === 0)}
           class:equalized={eqStore.audible}
           data-tooltip={`${eqStore.audible ? `${t("media.playback.equalized")}\n` : ""}${muted || volume === 0 ? t("media.playback.unmute") : t("media.playback.mute")}${shortcutSuffix("mute")}\n${volumeSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
@@ -1709,13 +1714,14 @@
     <div class="controls-spacer"></div>
     <div
       class="speed-control"
+      class:slider-dragging={speedDragging}
       onmouseenter={showSpeedOverlay}
       onmouseleave={handleSpeedAreaLeave}
       onwheel={handleSpeedScroll}
       role="presentation"
     >
       <button
-        class="fs-ctrl-btn speed-btn tooltip-ctrl"
+        class="fs-ctrl-btn speed-btn tooltip-ctrl tooltip-left"
         class:active={playbackSpeed !== 1}
         data-tooltip={`${t("media.playback.speed")}\n${speedSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
         aria-label={t("media.playback.speedAria")}

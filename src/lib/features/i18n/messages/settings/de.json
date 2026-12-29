@@ -167,6 +167,7 @@
   "appearance.theme.label": "Design",
   "appearance.theme.light": "Hell",
   "appearance.theme.nebula": "Nebula",
+  "appearance.theme.nebulaLocked": "Gesperrt — {completed}/{total} Tutorials abgeschlossen",
   "appearance.theme.system": "System",
   "appearance.transition.fade": "Überblenden",
   "appearance.transition.hint": "Beim Wechsel zu einer anderen Datei animieren",

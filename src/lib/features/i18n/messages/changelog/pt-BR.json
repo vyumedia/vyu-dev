@@ -26,5 +26,13 @@
   "startup.title": "Início mais suave",
   "title": "Novidades do Vyu",
   "tours.body": "Novas instalações começam com uma configuração rápida. Reveja os guias na Ajuda quando quiser.",
-  "tours.title": "Configuração e guias"
+  "tours.title": "Configuração e guias",
+  "v021.nebula.body": "O botão bloqueado do tema Nebula em Aparência agora mostra seu progresso nos tutoriais em uma dica.",
+  "v021.nebula.title": "Bloqueio do Nebula mais limpo",
+  "v021.polish.body": "Removida a barra de rolagem da tela inicial e corrigidas as dicas sobrepostas nos controles de reprodução.",
+  "v021.polish.title": "Correções de início e dicas",
+  "v021.startup.body": "Diálogos pesados e a biblioteca agora carregam sob demanda, e tarefas em segundo plano aguardam a janela aparecer.",
+  "v021.startup.title": "Inicialização mais rápida",
+  "v021.window.body": "O Vyu agora abre em uma janela padrão mais larga e melhor proporcionada para vídeos.",
+  "v021.window.title": "Janela padrão mais larga"
 }

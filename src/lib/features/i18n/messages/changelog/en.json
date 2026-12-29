@@ -26,5 +26,13 @@
   "startup.title": "Smoother startup",
   "title": "What’s new in Vyu",
   "tours.body": "New installs start with a short setup. Replay the tutorials from Help at any time.",
-  "tours.title": "Setup and tutorials"
+  "tours.title": "Setup and tutorials",
+  "v021.nebula.body": "The locked Nebula button in Appearance now shows your tutorial progress in a tooltip.",
+  "v021.nebula.title": "Cleaner Nebula lock",
+  "v021.polish.body": "Removed the scrollbar on the setup screen and fixed overlapping playback tooltips.",
+  "v021.polish.title": "Setup and tooltip fixes",
+  "v021.startup.body": "Heavy dialogs and the library load on demand, and background tasks wait until the window appears.",
+  "v021.startup.title": "Faster startup",
+  "v021.window.body": "Vyu now opens in a wider default window better proportioned for video.",
+  "v021.window.title": "Wider default window"
 }

@@ -26,5 +26,13 @@
   "startup.title": "Flüssigerer Start",
   "title": "Neu in Vyu",
   "tours.body": "Neue Installationen beginnen mit einer kurzen Einrichtung. Die Anleitungen findest du jederzeit in der Hilfe.",
-  "tours.title": "Einrichtung und Anleitungen"
+  "tours.title": "Einrichtung und Anleitungen",
+  "v021.nebula.body": "Die gesperrte Nebula-Schaltfläche unter Darstellung zeigt deinen Anleitungsfortschritt jetzt im Tooltip.",
+  "v021.nebula.title": "Kompakterer Nebula-Hinweis",
+  "v021.polish.body": "Die Bildlaufleiste im Einrichtungsbildschirm wurde entfernt und überlappende Wiedergabe-Tooltips wurden behoben.",
+  "v021.polish.title": "Einrichtung und Tooltips korrigiert",
+  "v021.startup.body": "Große Dialoge und die Mediathek werden erst bei Bedarf geladen, und Hintergrundaufgaben warten, bis das Fenster sichtbar ist.",
+  "v021.startup.title": "Schnellerer Start",
+  "v021.window.body": "Vyu startet jetzt in einem breiteren Standardfenster, das besser zu Videos passt.",
+  "v021.window.title": "Breiteres Standardfenster"
 }

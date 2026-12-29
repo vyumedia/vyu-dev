@@ -167,6 +167,7 @@
   "appearance.theme.label": "Тема",
   "appearance.theme.light": "Светлая",
   "appearance.theme.nebula": "Nebula",
+  "appearance.theme.nebulaLocked": "Заблокировано — пройдено {completed}/{total} обучений",
   "appearance.theme.system": "Системная",
   "appearance.transition.fade": "Плавное появление",
   "appearance.transition.hint": "Анимация при переходе к другому файлу",

@@ -385,6 +385,7 @@
         <div
           class="volume-control"
           class:audio-off={muted || volume === 0}
+          class:slider-dragging={playbackUI.volumeDragging}
           onmouseenter={playbackUI.showVolumeOverlay}
           onmouseleave={playbackUI.handleVolumeAreaLeave}
           onwheel={playbackUI.handleVolumeScroll}
@@ -604,6 +605,7 @@
       <div class="audio-right-controls-card">
         <div
           class="speed-control"
+          class:slider-dragging={playbackUI.speedDragging}
           onmouseenter={playbackUI.showSpeedOverlay}
           onmouseleave={playbackUI.handleSpeedAreaLeave}
           onwheel={playbackUI.handleSpeedScroll}
