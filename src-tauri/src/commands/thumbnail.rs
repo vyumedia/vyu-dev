@@ -2053,7 +2053,8 @@ mod tests {
     #[test]
     fn renamed_folders_keep_their_thumbnails() {
         let cache = test_dir("thumb-rename-cache");
-        let root = test_dir("thumb-rename");
+        // The temp folder can be a short 8.3 path, which never matches a stored one.
+        let root = fs::canonicalize(test_dir("thumb-rename")).unwrap();
         let (old, new) = (root.join("Old"), root.join("New"));
         fs::create_dir_all(&old).unwrap();
         fs::write(old.join("a.jpg"), b"x").unwrap();
