@@ -12,6 +12,8 @@ import type { SortMode } from "$lib/shared/constants";
 import type { BatchStatItem } from "$lib/shared/types";
 import type { SubtitleSidecar } from "$lib/shared/types";
 
+const nameCollator = new Intl.Collator(undefined, { sensitivity: "base" });
+
 /** Extend the Tauri fs and asset scopes to a stored or recent path. Returns true when a directory was granted recursively. */
 export async function allowMediaPath(path: string): Promise<boolean> {
   if (!path) return false;
@@ -109,19 +111,20 @@ async function sortFileList(
   desc: boolean,
 ): Promise<string[]> {
   if (mode === "name") {
-    const sorted = [...list].sort((a, b) =>
-      a.localeCompare(b, undefined, { sensitivity: "base" }),
-    );
+    const sorted = [...list].sort((a, b) => nameCollator.compare(a, b));
     return anchorCloneCopies(desc ? sorted.reverse() : sorted);
   }
 
-  // Modes that need file stats — batch-query via single IPC call
-  const folders = new Set(list.map((path) => getParentFolder(path)));
-  await Promise.all([...folders].map(allowMediaPathSafe));
-  const items: BatchStatItem[] = await invoke("batch_stat", { paths: list });
+  // Type sorting only needs paths; skip the batch stat IPC.
   const statMap = new Map<string, BatchStatItem>();
-  for (const item of items) {
-    statMap.set(item.path, item);
+  if (mode !== "type") {
+    // Modes that need file stats — batch-query via single IPC call
+    const folders = new Set(list.map((path) => getParentFolder(path)));
+    await Promise.all([...folders].map(allowMediaPathSafe));
+    const items: BatchStatItem[] = await invoke("batch_stat", { paths: list });
+    for (const item of items) {
+      statMap.set(item.path, item);
+    }
   }
 
   const entries = list.map((path) => ({
@@ -327,9 +330,7 @@ export async function findSubtitleSidecars(
         },
       ];
     })
-    .sort((a, b) =>
-      a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
-    );
+    .sort((a, b) => nameCollator.compare(a.name, b.name));
 }
 
 // Bypass cache rescan

@@ -3,7 +3,7 @@ use std::path::Path;
 
 use crate::commands::raw_image::{decode_raw_to_jpeg, is_raw_path};
 use crate::constants::FFMPEG_IMAGE_EXTS_RUST;
-use crate::util::{decode_image_bytes, ffmpeg_command, hash_path_xxh3, linear_light_filter, open_image_auto};
+use crate::util::{decode_image_bytes, ffmpeg_command, linear_light_filter, open_image_auto};
 
 #[tauri::command]
 pub fn copy_file_to_clipboard(path: String) -> Result<(), String> {
@@ -80,7 +80,7 @@ pub fn copy_file_to_clipboard(path: String) -> Result<(), String> {
 #[tauri::command]
 pub async fn copy_image_to_clipboard(path: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let img = decode_clipboard_image(&path)?;
+        let img = decode_any_image(&path)?;
         // Consume the decoded image so already-RGBA sources are not cloned.
         let rgba = img.into_rgba8();
         let (width, height) = rgba.dimensions();
@@ -93,7 +93,8 @@ pub async fn copy_image_to_clipboard(path: String) -> Result<(), String> {
     .map_err(|e| format!("Thread join error: {e}"))?
 }
 
-fn decode_clipboard_image(path: &str) -> Result<image::DynamicImage, String> {
+/// Decode any still image Vyu can display, including RAW and FFmpeg formats.
+pub(crate) fn decode_any_image(path: &str) -> Result<image::DynamicImage, String> {
     let ext = path.rsplit('.').next().unwrap_or("").to_lowercase();
     if is_raw_path(Path::new(path)) {
         return decode_image_bytes(&decode_raw_to_jpeg(Path::new(path))?);
@@ -103,7 +104,7 @@ fn decode_clipboard_image(path: &str) -> Result<image::DynamicImage, String> {
     let needs_ffmpeg = FFMPEG_IMAGE_EXTS_RUST.contains(&ext.as_str());
     if needs_ffmpeg {
         let temp_png =
-            std::env::temp_dir().join(format!("vyu_clipboard_{}.png", hash_path_xxh3(path)));
+            std::env::temp_dir().join(format!("vyu_decode_{}.png", uuid::Uuid::new_v4().simple()));
         let status = ffmpeg_command()
             .args([
                 "-y",
@@ -117,10 +118,10 @@ fn decode_clipboard_image(path: &str) -> Result<image::DynamicImage, String> {
                 temp_png.to_str().ok_or("Temp path is not valid UTF-8")?,
             ])
             .status()
-            .map_err(|e| format!("Failed to run ffmpeg for clipboard: {e}"))?;
+            .map_err(|e| format!("Failed to run ffmpeg: {e}"))?;
         if !status.success() {
             let _ = fs::remove_file(&temp_png);
-            return Err(format!("FFmpeg could not decode .{ext} for the clipboard"));
+            return Err(format!("FFmpeg could not decode .{ext}"));
         }
         let decoded = open_image_auto(&temp_png)
             .map_err(|e| format!("Failed to decode converted image: {e}"))?;

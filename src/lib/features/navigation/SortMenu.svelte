@@ -130,7 +130,7 @@
       <button
         class="sort-menu-item"
         class:active={sortMode === option.value}
-        style="animation-delay: {i * 35}ms"
+        style="animation-delay: {i * 15}ms"
         onclick={() =>
           onSortChange(
             option.value as SortMode,
@@ -151,7 +151,7 @@
     <div class="sort-menu-separator"></div>
     <button
       class="sort-menu-item sort-dir"
-      style="animation-delay: {modes.length * 35}ms"
+      style="animation-delay: {modes.length * 15}ms"
       onclick={() => onSortChange(sortMode, !sortDesc)}
     >
       <svg

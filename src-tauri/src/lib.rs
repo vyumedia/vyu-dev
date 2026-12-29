@@ -105,26 +105,51 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .register_asynchronous_uri_scheme_protocol("vyuthumb", |ctx, request, responder| {
-            let cache_dir = commands::thumbnail::thumb_cache_dir(ctx.app_handle()).to_path_buf();
+            let app_handle = ctx.app_handle().clone();
             let raw_path = request.uri().path().trim_start_matches('/').to_string();
-            tauri::async_runtime::spawn_blocking(move || {
-                // Only serve flat, encrypted `.vyt` filenames from the thumbnail cache directory.
-                let safe = !raw_path.is_empty()
-                    && raw_path.ends_with(".vyt")
-                    && !raw_path.contains('/')
-                    && !raw_path.contains('\\')
-                    && !raw_path.contains("..");
-                if !safe {
+            // Only serve flat, encrypted `.vyt` filenames from the thumbnail cache directory.
+            let safe = !raw_path.is_empty()
+                && raw_path.ends_with(".vyt")
+                && !raw_path.contains('/')
+                && !raw_path.contains('\\')
+                && !raw_path.contains("..");
+            if !safe {
+                let resp = tauri::http::Response::builder()
+                    .status(400)
+                    .body(Vec::new())
+                    .unwrap();
+                responder.respond(resp);
+                return;
+            }
+            // Fast path: serve freshly generated, pending-write, or recently
+            // viewed JPEG directly from RAM with zero disk I/O or decryption.
+            if let Some(thumb_state) = app_handle.try_state::<types::ThumbState>() {
+                let ram_hit = thumb_state
+                    .mem_cache
+                    .get(&raw_path)
+                    .or_else(|| thumb_state.disk_writer.get_pending(&raw_path));
+                if let Some(bytes) = ram_hit {
                     let resp = tauri::http::Response::builder()
-                        .status(400)
-                        .body(Vec::new())
+                        .status(200)
+                        .header("Content-Type", "image/jpeg")
+                        .header("Cache-Control", "public, max-age=31536000, immutable")
+                        .header("Access-Control-Allow-Origin", "*")
+                        .body((*bytes).clone())
                         .unwrap();
                     responder.respond(resp);
                     return;
                 }
+            }
+            let cache_dir = commands::thumbnail::thumb_cache_dir(&app_handle).to_path_buf();
+            tauri::async_runtime::spawn_blocking(move || {
                 let file_path = cache_dir.join(&raw_path);
                 match commands::thumbnail::read_thumb(&file_path) {
                     Some(bytes) => {
+                        if let Some(thumb_state) = app_handle.try_state::<types::ThumbState>() {
+                            thumb_state
+                                .mem_cache
+                                .insert(raw_path, std::sync::Arc::new(bytes.clone()));
+                        }
                         let resp = tauri::http::Response::builder()
                             .status(200)
                             .header("Content-Type", "image/jpeg")
@@ -188,6 +213,7 @@ pub fn run() {
             get_ffmpeg_info,
             get_thumbnails,
             stream_thumbnails,
+            cancel_thumbnail_batches,
             get_video_preview,
             store_thumbnail,
             remove_thumbnail,
@@ -299,6 +325,7 @@ pub fn run() {
             clear_all_caches,
             open_app_folder,
             open_default_apps_settings,
+            default_app_status,
             restart_app,
             restart_app_mode,
             get_database_stats,
@@ -356,15 +383,16 @@ pub fn run() {
             app.manage(commands::network::NetworkState::default());
             app.manage(commands::phone_share::PhoneShareState::default());
 
-            util::cleanup_vyu_temp();
+            util::cleanup_vyu_temp_async();
 
             if let Ok(cache_root) = app.path().app_cache_dir() {
                 commands::display::discard_leftover_media(&cache_root);
             }
 
             let cache_dir = commands::thumbnail::thumb_cache_dir(app.handle()).to_path_buf();
+            let started = std::time::SystemTime::now();
             std::thread::spawn(move || {
-                commands::thumbnail::remove_plaintext_thumbs(&cache_dir);
+                commands::thumbnail::remove_plaintext_thumbs(&cache_dir, started);
                 // Defer 5s — avoids I/O contention during app init
                 std::thread::sleep(Duration::from_secs(5));
                 commands::thumbnail::sweep_thumb_cache(&cache_dir);
@@ -423,7 +451,13 @@ pub fn run() {
                     .map(|config| config.clear_cache_on_exit)
                     .unwrap_or(false);
                 if clear {
+                    if let Some(thumb_state) = app_handle.try_state::<types::ThumbState>() {
+                        thumb_state.disk_writer.clear_all();
+                        thumb_state.mem_cache.clear();
+                    }
                     let _ = fs::remove_dir_all(commands::thumbnail::thumb_cache_dir(app_handle));
+                } else if let Some(thumb_state) = app_handle.try_state::<types::ThumbState>() {
+                    thumb_state.disk_writer.drain();
                 }
                 if let Ok(cache_root) = app_handle.path().app_cache_dir() {
                     commands::display::purge_prepared_media(&cache_root);

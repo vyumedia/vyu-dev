@@ -4,9 +4,9 @@ Thanks for your interest in Vyu.
 
 ## What you can do
 
-- **Report bugs:** open an [issue](https://github.com/vyumedia/vyu/issues) with steps to reproduce and, where useful, screenshots or a short recording.
+- **Report bugs:** open an [issue](https://github.com/vyumedia/vyu-dev/issues) with steps to reproduce and, where useful, screenshots or a short recording.
 - **Report security vulnerabilities:** follow [SECURITY.md](./SECURITY.md); do not post details in a public issue.
-- **Request features:** open an issue describing the use case. The in-app feedback form prepares one for you and opens it in your browser; nothing is sent until you post it.
+- **Request features:** open an issue describing the use case. The in-app form copies a draft and opens GitHub. Paste and review it before posting publicly.
 - **Fork it:** the code is under the [MIT License](./LICENSE), so you can change it and build on it.
 
 ## Name and icons

@@ -17,7 +17,7 @@ This is where Vyu is developed. Installers are published at [vyumedia/vyu](https
 
 Vyu is a free, fast Windows media viewer for all common media types: images, video, audio, and PDFs. It is meant to replace the usual mix: Windows Photos for images, VLC or mpv for video and audio, and a separate PDF reader. One app, one interface.
 
-It covers the everyday playback workflow of VLC and mpv: broad format support, audio tracks and subtitles, speed control, loops, queues, and an equalizer. Around that it adds a library, an editor, and Windows integrations beyond playback. There are no accounts, no telemetry, and no extensions. Local playback and editing work offline; remote media, phone sharing on your local network, and the optional update check are the only features that use the network. Phone sharing serves one file to your phone over your LAN and stops when the dialog closes.
+It covers the everyday playback workflow of VLC and mpv: broad format support, audio tracks and subtitles, speed control, loops, queues, and an equalizer. Around that it adds a library, an editor, and Windows integrations beyond playback. There are no accounts, no telemetry, and no extensions. Local playback and editing work offline; remote media, phone sharing on your local network, manual feedback submissions, and the optional update check are the only features that use the network. Phone sharing serves one file to your phone over your LAN and stops when the dialog closes.
 
 ## Supported formats
 

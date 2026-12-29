@@ -139,10 +139,6 @@
     },
   ];
 
-  function formatLine(formats: string[]): string {
-    return formats.join("\u00A0· ");
-  }
-
   async function copyFormats(group: FormatGroup) {
     try {
       await copyTextToClipboard(group.formats.join(", "));
@@ -283,9 +279,11 @@
                 >
                   {t(group.labelKey)}
                 </button>
-                <span class="about-format-items"
-                  >{formatLine(group.formats)}</span
-                >
+                <span class="about-format-items">
+                  {#each group.formats as format, i}
+                    {#if i > 0}<span>{" "}</span>{/if}{format}
+                  {/each}
+                </span>
               </div>
               {#if index < FORMAT_GROUPS.length - 1}
                 <div class="about-sep"></div>

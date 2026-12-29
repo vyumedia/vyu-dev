@@ -197,10 +197,24 @@ export async function invokeStreamThumbnails(
   paths: string[],
   size: number | undefined,
   onItem: (item: ThumbStreamItem) => void,
+  options?: { priority?: "high" | "low"; batchId?: number },
 ): Promise<void> {
   const onEvent = new Channel<ThumbStreamItem>();
   onEvent.onmessage = onItem;
-  return invoke("stream_thumbnails", { paths, size: size ?? null, onEvent });
+  return invoke("stream_thumbnails", {
+    paths,
+    size: size ?? null,
+    priority: options?.priority ?? null,
+    batchId: options?.batchId ?? null,
+    onEvent,
+  });
+}
+
+export async function invokeCancelThumbnailBatches(
+  batchIds: number[],
+): Promise<void> {
+  if (batchIds.length === 0) return;
+  return invoke("cancel_thumbnail_batches", { batchIds });
 }
 
 export async function invokeStoreThumbnail(
@@ -413,6 +427,9 @@ export interface ConversionOptions {
   coverArtMode?: string;
   preset?: string;
   subtitlePath?: string;
+  /** Speed and linear gain to bake in; 1 leaves the source unchanged. */
+  playbackSpeed?: number;
+  playbackVolume?: number;
 }
 
 export interface FfmpegInfo {
@@ -444,6 +461,8 @@ export async function invokeConvertMedia(
     gpuEncoding: options.gpuEncoding ?? false,
     hardwareEncoder: "auto",
     subtitlePath: options.subtitlePath ?? null,
+    playbackSpeed: options.playbackSpeed ?? null,
+    playbackVolume: options.playbackVolume ?? null,
   });
 }
 
@@ -462,6 +481,8 @@ export async function invokeConvertAudioToWaveformVideo(
     coverArtMode: options.coverArtMode ?? "auto",
     preset: options.preset ?? "Balanced",
     scrubMetadata: options.scrubMetadata ?? false,
+    playbackSpeed: options.playbackSpeed ?? null,
+    playbackVolume: options.playbackVolume ?? null,
   });
 }
 

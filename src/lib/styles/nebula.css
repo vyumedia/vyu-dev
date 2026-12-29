@@ -1,15 +1,43 @@
-/* Nebula: a deep navy palette for the dark theme. It only sets tokens, so it
-   shares every component style with the other themes. High contrast and opaque
-   surfaces from accessibility.css (imported later) keep their own values. */
+/* Nebula: a deep navy palette, a deep-space empty screen and real nebula art
+   on the section banners and the About card. It is the richest theme: colored
+   buttons blend into a second hue with a few faint stars, and panels catch
+   violet and teal light. Size, motion and states still come from the shared
+   system in components.css. High contrast
+   and opaque surfaces from accessibility.css (imported later) win.
+
+   With OLED on (`data-nebula-oled`), surfaces, text and shadows are the ones
+   Dark OLED uses. Nebula keeps its accents, stars, artwork and two-hue keys. */
 
 [data-theme="dark"][data-dark-variant="nebula"] {
-  --bg-base: #020308;
-  --bg-primary: #060912;
-  --bg-secondary: #0b101c;
-  --bg-shimmer: #1a243d;
-  --border-subtle: #293854;
-  --settings-card-divider: rgba(152, 188, 244, 0.1);
-  --dialog-dim: rgba(2, 4, 12, 0.66);
+  /* Shade laid over artwork so text stays readable. */
+  --nebula-shade: 4 7 17;
+  --nebula-head-violet: rgb(154 123 255 / 20%);
+  --nebula-head-cyan: rgb(55 200 255 / 11%);
+  --nebula-violet: #9a7bff;
+  --nebula-magenta: #ff5fae;
+  --nebula-cyan: #37c8ff;
+  --nebula-aurora: linear-gradient(
+    90deg,
+    #2fe3b4,
+    var(--nebula-cyan) 38%,
+    var(--nebula-violet) 72%,
+    var(--nebula-magenta)
+  );
+  /* A few faint stars for the empty end of a wide row. */
+  --nebula-specks:
+    radial-gradient(1px 1px at 79% 66%, rgb(255 255 255 / 40%), transparent),
+    radial-gradient(1px 1px at 85% 28%, rgb(255 255 255 / 60%), transparent),
+    radial-gradient(
+      1.5px 1.5px at 91% 58%,
+      rgb(255 255 255 / 80%),
+      transparent
+    ),
+    radial-gradient(1px 1px at 96% 26%, rgb(255 255 255 / 50%), transparent);
+
+  --hover-glow:
+    inset 0 0 0 1px color-mix(in srgb, currentColor 34%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 18%), 0 3px 7px rgb(0 0 0 / 34%),
+    0 0 18px color-mix(in srgb, currentColor 28%, transparent);
 
   --green: #2fe3b4;
   --green-soft: #98f8de;
@@ -73,6 +101,27 @@
   --red-border: color-mix(in srgb, #ff6545 36%, transparent);
   --red-border-strong: color-mix(in srgb, #ff6545 58%, transparent);
   --red-border-solid: color-mix(in srgb, #ff6545 92%, transparent);
+}
+
+/* Navy surfaces and tinted light */
+[data-theme="dark"][data-dark-variant="nebula"]:not([data-nebula-oled]) {
+  --bg-base: #020308;
+  --bg-primary: #060912;
+  --bg-secondary: #0b101c;
+  --bg-shimmer: #1a243d;
+  --border-subtle: #293854;
+  --settings-card-divider: rgba(152, 188, 244, 0.1);
+
+  /* Panels catch violet light from above and teal from below. */
+  --panel-shadow:
+    inset 0 1px 0 rgb(190 205 255 / 14%),
+    inset 0 46px 48px -44px rgb(154 123 255 / 30%),
+    inset 0 -46px 48px -46px rgb(47 227 180 / 20%), 0 2px 6px rgb(0 0 0 / 40%),
+    0 14px 36px rgb(0 0 0 / 56%), 0 0 34px rgb(110 100 255 / 10%);
+  --dialog-shadow:
+    inset 0 1px 0 rgb(190 205 255 / 14%), 0 4px 12px rgb(0 0 0 / 42%),
+    0 26px 70px rgb(0 0 0 / 68%), 0 0 70px rgb(110 100 255 / 14%);
+  --dialog-dim: rgba(2, 4, 12, 0.66);
 
   --vinyl-disc: #101625;
   --vinyl-groove: rgba(150, 210, 255, 0.055);
@@ -82,7 +131,7 @@
 
 [data-theme="dark"][data-dark-variant="nebula"]:not(
     [data-high-contrast="true"]
-  ) {
+  ):not([data-nebula-oled]) {
   --text-primary: #f7faff;
   --text-secondary: #d8e2f2;
   --text-mid: #b6c5de;
@@ -98,6 +147,584 @@
 
 [data-theme="dark"][data-dark-variant="nebula"]:not(
     [data-high-contrast="true"]
-  ):not([data-a11y-opaque="true"]) {
+  ):not([data-a11y-opaque="true"]):not([data-nebula-oled]) {
   --bg-elevated: #131a2b;
+}
+
+[data-theme="dark"][data-dark-variant="nebula"][data-nebula-oled] {
+  --nebula-shade: 0 0 0;
+  --nebula-head-violet: transparent;
+  --nebula-head-cyan: transparent;
+}
+
+/* ── Empty screen ── */
+
+[data-theme="dark"][data-dark-variant="nebula"] .content:has(.nebula-sky) {
+  position: relative;
+  isolation: isolate;
+}
+
+/* The sky stays behind incoming media until its outro finishes. */
+[data-theme="dark"][data-dark-variant="nebula"] .nebula-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      62% 54% at 14% 12%,
+      rgba(120, 90, 255, 0.16),
+      transparent 72%
+    ),
+    radial-gradient(
+      58% 48% at 86% 18%,
+      rgba(47, 134, 232, 0.13),
+      transparent 74%
+    ),
+    radial-gradient(
+      70% 46% at 62% 104%,
+      rgba(47, 227, 180, 0.09),
+      transparent 76%
+    ),
+    #020308;
+}
+[data-theme="dark"][data-dark-variant="nebula"][data-nebula-oled] .nebula-sky {
+  background: #000000;
+}
+
+[data-theme="dark"][data-dark-variant="nebula"]
+  .content:has(.nebula-sky)
+  .viewer {
+  background: transparent;
+}
+
+/* Distant stars, drawn rather than photographed so they stay crisp at any size.
+   A second, offset copy thickens them along a faint Milky Way band. */
+[data-theme="dark"][data-dark-variant="nebula"] .nebula-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      26% 30% at 50% 50%,
+      rgb(2 3 8 / 70%),
+      rgb(2 3 8 / 40%) 60%,
+      transparent
+    ),
+    url("/nebula/stars-far.svg") 0 0 / 640px 640px,
+    linear-gradient(
+      118deg,
+      transparent 30%,
+      rgb(92 80 200 / 13%) 42%,
+      rgb(150 130 235 / 20%) 50%,
+      rgb(60 130 210 / 13%) 58%,
+      transparent 72%
+    );
+}
+
+[data-theme="dark"][data-dark-variant="nebula"][data-nebula-oled]
+  .nebula-sky::before {
+  background: url("/nebula/stars-far.svg") 0 0 / 640px 640px;
+}
+
+/* Slow drifting starfield layer 1 (transform + opacity only) */
+[data-theme="dark"][data-dark-variant="nebula"]:not(
+    [data-a11y-reduce-distractions="true"]
+  )
+  .nebula-sky::after {
+  content: "";
+  position: absolute;
+  inset: -48px;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/nebula/stars-near.svg") 0 0 / 900px 900px;
+  opacity: 0.78;
+  will-change: transform, opacity;
+  animation: nebulaStarDrift 56s ease-in-out infinite alternate;
+}
+
+/* Counter-phase twinkling starfield layer 2 */
+[data-theme="dark"][data-dark-variant="nebula"]:not(
+    [data-a11y-reduce-distractions="true"]
+  )
+  .nebula-stars::before {
+  content: "";
+  position: absolute;
+  inset: -32px;
+  z-index: 0;
+  pointer-events: none;
+  background: url("/nebula/stars-far.svg") 310px 170px / 640px 640px;
+  -webkit-mask-image: linear-gradient(
+    118deg,
+    transparent 30%,
+    #000 45%,
+    #000 55%,
+    transparent 70%
+  );
+  mask-image: linear-gradient(
+    118deg,
+    transparent 30%,
+    #000 45%,
+    #000 55%,
+    transparent 70%
+  );
+  opacity: 0.42;
+  will-change: transform, opacity;
+  animation: nebulaStarTwinkle 8.5s ease-in-out infinite alternate;
+}
+
+/* Occasional delicate shooting star gliding across the upper sky */
+[data-theme="dark"][data-dark-variant="nebula"]:not(
+    [data-a11y-reduce-distractions="true"]
+  )
+  .nebula-stars::after {
+  content: "";
+  position: absolute;
+  top: 15%;
+  left: 62%;
+  width: 112px;
+  height: 1.5px;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    270deg,
+    rgba(247, 250, 255, 0.95) 0%,
+    rgba(152, 248, 222, 0.65) 28%,
+    rgba(92, 184, 255, 0.25) 60%,
+    transparent 100%
+  );
+  opacity: 0;
+  transform-origin: right center;
+  will-change: transform, opacity;
+  animation: nebulaShootingStar 17s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+}
+
+[data-theme="dark"][data-dark-variant="nebula"] .empty-text {
+  color: var(--text-primary);
+  text-shadow: 0 2px 14px rgba(2, 3, 8, 0.92);
+}
+
+[data-theme="dark"][data-dark-variant="nebula"] .empty-hint {
+  color: var(--text-secondary);
+  text-shadow: 0 1px 10px rgba(2, 3, 8, 0.95);
+}
+
+/* ── Controls ── */
+
+[data-theme="dark"][data-dark-variant="nebula"]:not(
+    [data-high-contrast="true"]
+  ):not([data-a11y-opaque="true"]) {
+  /* Colored keys drift into a neighboring hue. */
+  :is(
+    .ctx-item,
+    .edit-menu-btn,
+    .edit-action-btn,
+    .settings-action-btn,
+    .props-btn,
+    .delete-confirm-btn
+  ):is(.green, .blue, .yellow, .red, .delete-confirm-btn, .props-btn) {
+    --nebula-drift: var(--nebula-violet);
+    --nebula-key: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in srgb, var(--nebula-drift) 30%, transparent)
+    );
+    background-image: var(--nebula-key);
+  }
+  .ctx-item:is(.green, .blue, .yellow, .red) {
+    background-image: var(--nebula-specks), var(--nebula-key);
+  }
+  :is(.ctx-item, .edit-menu-btn, .edit-action-btn, .settings-action-btn).green {
+    --nebula-drift: var(--nebula-cyan);
+  }
+  :is(
+    .ctx-item,
+    .edit-menu-btn,
+    .edit-action-btn,
+    .settings-action-btn,
+    .props-btn
+  ):is(.yellow, .red, .props-btn),
+  .delete-confirm-btn {
+    --nebula-drift: var(--nebula-magenta);
+  }
+
+  /* Selected controls blend their own color into violet. Section rules use ids,
+     hence `!important`. */
+  :is(.pill-btn, .help-tab-btn, .feedback-tab, .settings-nav-item).active {
+    background-image: linear-gradient(
+      100deg,
+      color-mix(in srgb, currentColor 16%, transparent),
+      rgb(154 123 255 / 26%)
+    ) !important;
+  }
+  .settings-nav-item.active {
+    background-image:
+      var(--nebula-specks),
+      linear-gradient(
+        100deg,
+        color-mix(in srgb, currentColor 14%, transparent),
+        rgb(154 123 255 / 22%)
+      ) !important;
+  }
+  .library-tab-highlight {
+    background-image: linear-gradient(
+      100deg,
+      rgb(154 123 255 / 34%),
+      rgb(55 200 255 / 20%)
+    );
+  }
+
+  /* Progress and sliders run through the aurora. */
+  :is(
+    .progress-fill,
+    .fs-progress-fill,
+    .playback-slider-fill,
+    .range-slider-fill
+  ) {
+    background: var(--nebula-aurora);
+  }
+  :is(.retro-slider-fill-vertical) {
+    background: linear-gradient(
+      0deg,
+      #2fe3b4,
+      var(--nebula-cyan) 45%,
+      var(--nebula-violet)
+    );
+  }
+  .toggle-track.on {
+    background: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--toggle-on) 62%, var(--nebula-violet)),
+      var(--toggle-on)
+    ) !important;
+  }
+
+  /* Dialog heads: a few stars under colored light. */
+  .settings-header-bar {
+    background-image:
+      radial-gradient(1px 1px at 47% 30%, rgb(255 255 255 / 60%), transparent),
+      radial-gradient(1px 1px at 59% 62%, rgb(255 255 255 / 40%), transparent),
+      radial-gradient(
+        1.4px 1.4px at 71% 24%,
+        rgb(200 225 255 / 80%),
+        transparent
+      ),
+      radial-gradient(1px 1px at 80% 54%, rgb(255 236 198 / 60%), transparent),
+      radial-gradient(1px 1px at 88% 78%, rgb(255 255 255 / 45%), transparent),
+      radial-gradient(
+        90% 150% at 0% 0%,
+        var(--nebula-head-violet),
+        transparent 70%
+      ),
+      radial-gradient(
+        70% 130% at 100% 0%,
+        var(--nebula-head-cyan),
+        transparent 70%
+      );
+  }
+}
+
+[data-theme="dark"][data-dark-variant="nebula"]:not(
+    [data-high-contrast="true"]
+  ):not([data-a11y-opaque="true"]):not([data-nebula-oled]) {
+  /* Neutral keys pick up a little violet. */
+  :is(
+    .settings-action-btn,
+    .language-trigger,
+    .about-link-btn,
+    .delete-cancel,
+    .library-item,
+    .loop-drop-btn,
+    .queue-utility-btn
+  ):not(.green, .blue, .yellow, .red) {
+    background-image: linear-gradient(
+      110deg,
+      rgb(154 123 255 / 17%),
+      rgb(55 200 255 / 8%)
+    );
+  }
+
+  /* Bars: a faint band of color along the frame. */
+  .topbar {
+    background-image: linear-gradient(
+      90deg,
+      rgb(154 123 255 / 15%),
+      rgb(55 200 255 / 5%) 38%,
+      transparent 70%
+    );
+  }
+  .bottombar {
+    background-image: linear-gradient(
+      270deg,
+      rgb(47 227 180 / 9%),
+      rgb(55 200 255 / 4%) 38%,
+      transparent 70%
+    );
+  }
+}
+
+/* ── Banner artwork ── */
+
+/* Each banner has its own star field. Keep the artwork behind the title subdued. */
+[data-theme="dark"][data-dark-variant="nebula"] {
+  #accessibility-section-cognitive {
+    --nebula-art: url("/nebula/headers/accessibility-cognitive.webp");
+  }
+  #accessibility-section-hearing {
+    --nebula-art: url("/nebula/headers/accessibility-hearing.webp");
+  }
+  #accessibility-section-motor {
+    --nebula-art: url("/nebula/headers/accessibility-motor.webp");
+  }
+  #accessibility-section-profiles {
+    --nebula-art: url("/nebula/headers/accessibility-profiles.webp");
+  }
+  #accessibility-section-settings {
+    --nebula-art: url("/nebula/headers/accessibility-settings.webp");
+  }
+  #accessibility-section-vision {
+    --nebula-art: url("/nebula/headers/accessibility-vision.webp");
+  }
+  .about-panel-header-yellow {
+    --nebula-art: url("/nebula/headers/formats.webp");
+  }
+  [data-feedback="experience"] {
+    --nebula-art: url("/nebula/headers/feedback-experience.webp");
+  }
+  [data-feedback="usefulness"] {
+    --nebula-art: url("/nebula/headers/feedback-usefulness.webp");
+  }
+  [data-feedback="pain"] {
+    --nebula-art: url("/nebula/headers/feedback-pain.webp");
+  }
+  [data-feedback="future"] {
+    --nebula-art: url("/nebula/headers/feedback-future.webp");
+  }
+  [data-feedback="bug"] {
+    --nebula-art: url("/nebula/headers/feedback-bug.webp");
+  }
+  [data-feedback="feature"] {
+    --nebula-art: url("/nebula/headers/feedback-feature.webp");
+  }
+  [data-feedback="security"] {
+    --nebula-art: url("/nebula/headers/feedback-security.webp");
+  }
+  #help-section-changelog {
+    --nebula-art: url("/nebula/headers/help-changelog.webp");
+  }
+  #help-section-faq {
+    --nebula-art: url("/nebula/headers/help-faq.webp");
+  }
+  #help-section-features {
+    --nebula-art: url("/nebula/headers/help-features.webp");
+  }
+  #help-section-issues {
+    --nebula-art: url("/nebula/headers/help-issues.webp");
+  }
+  #help-section-start {
+    --nebula-art: url("/nebula/headers/help-start.webp");
+  }
+  .about-panel-header:not(.about-panel-header-yellow) {
+    --nebula-art: url("/nebula/headers/links.webp");
+  }
+  #settings-section-appearance {
+    --nebula-art: url("/nebula/headers/settings-appearance.webp");
+  }
+  #settings-section-danger-zone {
+    --nebula-art: url("/nebula/headers/settings-danger-zone.webp");
+  }
+  #settings-section-debug {
+    --nebula-art: url("/nebula/headers/settings-debug.webp");
+  }
+  #settings-section-editor {
+    --nebula-art: url("/nebula/headers/settings-editor.webp");
+  }
+  #settings-section-keybinds {
+    --nebula-art: url("/nebula/headers/settings-keybinds.webp");
+  }
+  #settings-section-library {
+    --nebula-art: url("/nebula/headers/settings-library.webp");
+  }
+  #settings-section-playback {
+    --nebula-art: url("/nebula/headers/settings-playback.webp");
+  }
+  #settings-section-process {
+    --nebula-art: url("/nebula/headers/settings-process.webp");
+  }
+  #settings-section-system {
+    --nebula-art: url("/nebula/headers/settings-system.webp");
+  }
+}
+
+[data-theme="dark"][data-dark-variant="nebula"]:not(
+    [data-high-contrast="true"]
+  ):not([data-a11y-opaque="true"])
+  :is(.settings-section-header, .about-panel-header) {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  text-shadow: 0 1px 8px rgba(2, 4, 10, 0.92);
+}
+
+[data-theme="dark"][data-dark-variant="nebula"]:not(
+    [data-high-contrast="true"]
+  ):not([data-a11y-opaque="true"])
+  :is(.settings-section-header, .about-panel-header)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      95deg,
+      rgb(var(--nebula-shade) / 92%),
+      rgb(var(--nebula-shade) / 66%) 40%,
+      rgb(var(--nebula-shade) / 25%)
+    ),
+    var(--nebula-art) center / cover no-repeat;
+  opacity: 0.85;
+  transition: opacity var(--dur-smooth) ease;
+}
+
+[data-theme="dark"][data-dark-variant="nebula"]
+  :is(.settings-section, .feedback-section, .about-panel):hover
+  :is(.settings-section-header, .about-panel-header)::before {
+  opacity: 1;
+}
+
+/* ── About backdrop ── */
+
+[data-theme="dark"][data-dark-variant="nebula"]:not(
+    [data-high-contrast="true"]
+  ):not([data-a11y-opaque="true"])
+  .about-content {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-theme="dark"][data-dark-variant="nebula"]:not(
+    [data-high-contrast="true"]
+  ):not([data-a11y-opaque="true"])
+  .about-content::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 196px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      65% 70% at 50% 42%,
+      rgb(var(--nebula-shade) / 56%) 0%,
+      rgb(var(--nebula-shade) / 84%) 100%
+    ),
+    url("/nebula/bubble.webp") 50% 44% / cover no-repeat;
+  opacity: 0.78;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.76) 54%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.96) 0%,
+    rgba(0, 0, 0, 0.76) 54%,
+    transparent 100%
+  );
+}
+
+/* ── Motion ── */
+
+@keyframes nebulaStarDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-18px, -10px, 0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(-34px, -22px, 0);
+    opacity: 0.76;
+  }
+}
+
+@keyframes nebulaStarTwinkle {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.32;
+  }
+  50% {
+    transform: translate3d(8px, -6px, 0);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(14px, -12px, 0);
+    opacity: 0.44;
+  }
+}
+
+@keyframes nebulaShootingStar {
+  0%,
+  84% {
+    opacity: 0;
+    transform: translate3d(120px, -68px, 0) rotate(-25deg) scaleX(0.35);
+  }
+  87% {
+    opacity: 0.85;
+    transform: translate3d(10px, -16px, 0) rotate(-25deg) scaleX(1);
+  }
+  92% {
+    opacity: 0;
+    transform: translate3d(-170px, 68px, 0) rotate(-25deg) scaleX(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-170px, 68px, 0) rotate(-25deg) scaleX(0.35);
+  }
+}
+
+/* ── Pause When Window Is Hidden ── */
+
+[data-theme="dark"][data-dark-variant="nebula"][data-window-hidden="true"]
+  .nebula-sky::after,
+[data-theme="dark"][data-dark-variant="nebula"][data-window-hidden="true"]
+  .nebula-stars::before,
+[data-theme="dark"][data-dark-variant="nebula"][data-window-hidden="true"]
+  .nebula-stars::after {
+  animation-play-state: paused;
+}
+
+/* ── Reduced Motion & Accessibility Overrides ── */
+
+[data-theme="dark"][data-dark-variant="nebula"][data-reduce-motion="true"]
+  .nebula-stars::before,
+[data-theme="dark"][data-dark-variant="nebula"][data-reduce-motion="true"]
+  .nebula-sky::after {
+  animation: none;
+}
+
+[data-theme="dark"][data-dark-variant="nebula"][data-reduce-motion="true"]
+  .nebula-stars::after {
+  animation: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="dark"][data-dark-variant="nebula"] .nebula-stars::before,
+  [data-theme="dark"][data-dark-variant="nebula"] .nebula-sky::after {
+    animation: none;
+  }
+
+  [data-theme="dark"][data-dark-variant="nebula"] .nebula-stars::after {
+    animation: none;
+    opacity: 0;
+  }
 }

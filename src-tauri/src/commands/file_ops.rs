@@ -10,7 +10,7 @@ use tokio::sync::oneshot;
 
 use crate::constants::{AUDIO_EXTS_RUST, IMAGE_EXTS_RUST, VIDEO_EXTS_RUST};
 use crate::types::BatchStatItem;
-use crate::util::{canonicalize_path, hash_path_xxh3, unique_path};
+use crate::util::{canonicalize_path, hash_path_xxh3, unique_path, write_staged};
 
 #[cfg(target_os = "windows")]
 use std::ffi::OsStr;
@@ -108,9 +108,13 @@ pub async fn pick_media_file(
 
 #[tauri::command]
 pub async fn batch_stat(paths: Vec<String>) -> Result<Vec<BatchStatItem>, String> {
-    const CHUNK_SIZE: usize = 8;
+    // Aim for a small number of blocking tasks on large batches while keeping
+    // chunks big enough that per-task overhead stays negligible.
+    const TARGET_CHUNKS: usize = 16;
+    const MIN_CHUNK_SIZE: usize = 64;
+    let chunk_size = (paths.len() / TARGET_CHUNKS).max(MIN_CHUNK_SIZE);
     let handles: Vec<_> = paths
-        .chunks(CHUNK_SIZE)
+        .chunks(chunk_size)
         .map(|chunk| {
             let chunk = chunk.to_vec();
             tauri::async_runtime::spawn_blocking(move || {
@@ -186,7 +190,7 @@ pub async fn rename_file(old_path: String, new_path: String) -> Result<(), Strin
             Ok(()) => Ok(()),
             Err(e) if e.raw_os_error() == Some(17) => {
                 // Cross-device fallback
-                std::fs::copy(&old, &dest)
+                copy_staged(&old, &dest)
                     .map_err(|ce| format!("Failed to copy across devices: {ce}"))?;
                 std::fs::remove_file(&old)
                     .map_err(|de| format!("Copied but failed to remove original: {de}"))?;
@@ -199,12 +203,26 @@ pub async fn rename_file(old_path: String, new_path: String) -> Result<(), Strin
     .map_err(|e| format!("Thread join error: {e}"))?
 }
 
+/// Copies through a staged file, so a full disk or a lost drive never leaves half
+/// a file at the destination or ruins the one being replaced.
+fn copy_staged(source: &Path, destination: &Path) -> Result<(), String> {
+    let copy = |to: &Path| {
+        std::fs::copy(source, to)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    };
+    // Staging rejects empty output, but copying an empty file is fine.
+    if std::fs::metadata(source).is_ok_and(|meta| meta.len() == 0) {
+        return copy(destination);
+    }
+    write_staged(destination, copy)
+}
+
 #[tauri::command]
 pub async fn copy_file(source: String, destination: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
         let src = canonicalize_path(&source)?;
-        std::fs::copy(&src, &destination)
-            .map(|_| ())
+        copy_staged(&src, Path::new(&destination))
             .map_err(|e| format!("Failed to copy file: {e}"))
     })
     .await
@@ -240,7 +258,7 @@ pub async fn copy_file_unique(source: String, output_dir: String) -> Result<Stri
     tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
         let src = canonicalize_path(&source)?;
         let dest = unique_destination(&src, Path::new(&output_dir))?;
-        std::fs::copy(&src, &dest)
+        copy_staged(&src, &dest)
             .map(|_| dest.to_string_lossy().to_string())
             .map_err(|e| format!("Failed to copy file: {e}"))
     })
@@ -265,7 +283,7 @@ fn move_file_preserving_metadata(source: &Path, destination: &Path) -> Result<()
         }
     }
 
-    std::fs::copy(source, destination)
+    copy_staged(source, destination)
         .map_err(|e| format!("Failed to move file ({rename_error}); copy failed: {e}"))?;
     std::fs::remove_file(source)
         .map_err(|e| format!("Copied but failed to remove original: {e}"))?;
@@ -350,7 +368,7 @@ fn strip_verbatim_prefix(path: &Path) -> PathBuf {
 }
 
 #[cfg(target_os = "windows")]
-fn trash_file_inner(p: &std::path::Path) -> Result<(), String> {
+pub(crate) fn trash_file_inner(p: &std::path::Path) -> Result<(), String> {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::Shell::{
         SHFileOperationW, FOF_ALLOWUNDO, FOF_WANTNUKEWARNING, FO_DELETE, SHFILEOPSTRUCTW,
@@ -386,7 +404,7 @@ fn trash_file_inner(p: &std::path::Path) -> Result<(), String> {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn trash_file_inner(_p: &std::path::Path) -> Result<(), String> {
+pub(crate) fn trash_file_inner(_p: &std::path::Path) -> Result<(), String> {
     Err("Trash is not supported on this platform".into())
 }
 
@@ -721,6 +739,23 @@ mod tests {
                 "{name} should be an allowed output"
             );
         }
+    }
+
+    #[test]
+    fn failed_copy_keeps_the_existing_file() {
+        let dir = std::env::temp_dir().join(format!("vyu-copy-{}", uuid::Uuid::new_v4().simple()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (source, target) = (dir.join("a.jpg"), dir.join("b.jpg"));
+        std::fs::write(&target, b"old").unwrap();
+
+        assert!(super::copy_staged(&source, &target).is_err());
+        assert_eq!(std::fs::read(&target).unwrap(), b"old");
+
+        std::fs::write(&source, b"new").unwrap();
+        super::copy_staged(&source, &target).unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"new");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -118,7 +118,11 @@
         group: t("settings.nav.everyday"),
       },
       { id: "playback", label: t("settings.sections.playback") },
-      { id: "library", label: t("settings.sections.library") },
+      {
+        id: "library",
+        label: t("settings.sections.library"),
+        group: t("settings.nav.setup"),
+      },
       { id: "system", label: t("settings.sections.system") },
       {
         id: "editor",
@@ -152,7 +156,7 @@
 
   const searchActive = $derived(searchQuery.trim() !== "");
 
-  // The nav caption above the active section takes that section's color.
+  // Each caption covers the sections up to the next group.
   const litGroup = $derived.by(() => {
     if (searchActive) return null;
     const index = sections.findIndex((section) => section.id === activeSection);
@@ -456,7 +460,8 @@
               {#if sec.group}
                 <p
                   class="settings-nav-group"
-                  data-section={litGroup === sec.id ? activeSection : undefined}
+                  data-section={sec.id}
+                  class:lit={litGroup === sec.id}
                 >
                   {sec.group}
                 </p>

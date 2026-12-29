@@ -82,7 +82,7 @@
   }
 
   function animStyle(index: number): string {
-    return `animation: tsDropItemPopIn 200ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards; animation-delay: ${TS_DROP_ANIM_DELAYS_MS[index]}ms`;
+    return `animation: tsDropItemPopIn 150ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards; animation-delay: ${TS_DROP_ANIM_DELAYS_MS[index]}ms`;
   }
 
   function selectMode(mode: LoopMode) {

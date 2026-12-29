@@ -39,7 +39,10 @@ import {
   stopNetworkStream,
 } from "$lib/features/network/api";
 import { backgroundAudio } from "$lib/features/media/backgroundAudio.svelte";
-import { requestThumbnail } from "$lib/services/thumbnailCache.svelte";
+import {
+  CANONICAL_THUMB_SIZE,
+  requestThumbnails,
+} from "$lib/services/thumbnailCache.svelte";
 import { getPreloadedSize } from "$lib/services/imagePreload";
 import {
   AUDIO_EXTS,
@@ -205,28 +208,23 @@ export function createNavigation(deps: NavigationDeps) {
     }
   }
 
-  // Thumbnail generation is a full decode in Rust per file. Run it when the
-  // app is idle so it cannot compete with the first image decode.
+  // Gently warm a small window of adjacent canonical thumbnails when idle so
+  // opening the thumbnail bar or library feels instant without wasting work.
   function warmThumbnails(files: string[], center: number) {
     const gen = ++thumbnailWarmGen;
     const run = () => {
       if (gen !== thumbnailWarmGen) return;
-      const count = Math.min(24, files.length);
-      const order: number[] = [center];
+      const count = Math.min(9, files.length);
+      const paths: string[] = [];
+      if (center >= 0 && center < files.length) paths.push(files[center]);
       let l = center - 1;
       let r = center + 1;
-      while (order.length < count && (l >= 0 || r < files.length)) {
-        if (l >= 0) order.push(l--);
-        if (r < files.length) order.push(r++);
+      while (paths.length < count && (l >= 0 || r < files.length)) {
+        if (r < files.length) paths.push(files[r++]);
+        if (paths.length < count && l >= 0) paths.push(files[l--]);
       }
-      for (const idx of order) {
-        if (idx < 0 || idx >= files.length) continue;
-        requestThumbnail(files[idx], 120);
-      }
-      // Warm library-sized thumbnails (fewer — first screen only)
-      const libCount = Math.min(8, order.length);
-      for (let i = 0; i < libCount; i++) {
-        requestThumbnail(files[order[i]], library.thumbnailSize);
+      if (paths.length > 0) {
+        requestThumbnails(paths, CANONICAL_THUMB_SIZE, "low");
       }
     };
     if (typeof requestIdleCallback === "function") {
@@ -352,7 +350,7 @@ export function createNavigation(deps: NavigationDeps) {
   async function loadFile(
     path: string,
     refresh = false,
-    opts?: { preservePlayback?: boolean },
+    opts?: { preservePlayback?: boolean; onMediaReady?: () => void },
   ) {
     const openGen = ++networkOpenGen;
     remoteErrorHandled = false;
@@ -366,10 +364,12 @@ export function createNavigation(deps: NavigationDeps) {
         index >= 0 ? existing : [path],
         index >= 0 ? index : 0,
       );
+      opts?.onMediaReady?.();
       return;
     }
     if (isPlaylistPath(path)) {
       await openPlaylistFile(path);
+      opts?.onMediaReady?.();
       return;
     }
     if (!opts?.preservePlayback) slideshow.stop();
@@ -391,6 +391,7 @@ export function createNavigation(deps: NavigationDeps) {
         : deps.getSortMode()) as "name" | "date-modified" | "size" | "type",
       deps.getSortDesc(),
       refresh,
+      opts?.onMediaReady,
     );
     // A newer open superseded this one while it was resolving; it owns the
     // folder watch, last-file value, and preloads now.

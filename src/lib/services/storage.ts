@@ -13,6 +13,56 @@ import {
 } from "$lib/shared/constants";
 import { replacePathPrefix } from "$lib/services/files";
 
+const GUIDE_KEY = "vyu-system-guides";
+// Snapshot before startup stores write their defaults. Older installations
+// have Vyu preferences but no guide progress yet.
+const existingInstall =
+  typeof localStorage !== "undefined" &&
+  Object.keys(localStorage).some((key) => key.startsWith("vyu-"));
+
+interface GuideProgress {
+  firstRun: boolean;
+  enabled: boolean;
+  seen: string[];
+  /** Release whose notes were last shown. */
+  news: string;
+}
+
+export function loadGuideProgress(): GuideProgress {
+  if (typeof localStorage !== "undefined") {
+    const raw = localStorage.getItem(GUIDE_KEY);
+    if (raw) {
+      try {
+        const data = JSON.parse(raw);
+        return {
+          firstRun: false,
+          enabled: data.enabled !== false,
+          seen: Array.isArray(data.seen)
+            ? data.seen.filter((id: unknown) => typeof id === "string")
+            : [],
+          news: typeof data.news === "string" ? data.news : "",
+        };
+      } catch {
+        // Fall back to the upgrade path for malformed progress.
+      }
+    }
+  }
+  return {
+    firstRun: !existingInstall,
+    enabled: true,
+    seen: [],
+    news: "",
+  };
+}
+
+export function saveGuideProgress(progress: GuideProgress) {
+  try {
+    localStorage.setItem(GUIDE_KEY, JSON.stringify(progress));
+  } catch (error) {
+    console.error("Failed to save tutorial progress", error);
+  }
+}
+
 const MAX_STALE_ENTRIES = 500;
 const PER_FILE_PREFIXES = [
   "vyu-ts-",
@@ -1286,7 +1336,7 @@ export function loadViewMode(): "grid" | "list" | "river" | "filmstrip" {
     raw === "filmstrip"
   )
     return raw;
-  return "grid";
+  return "river";
 }
 
 export function saveViewMode(v: string): void {
@@ -1490,17 +1540,6 @@ export function loadRecentRetentionDays(): number {
 
 export function saveRecentRetentionDays(days: number): void {
   localStorage.setItem("vyu-recent-retention-days", String(days));
-}
-
-export function loadLibraryThumbnailSize(): number {
-  const raw = localStorage.getItem("vyu-library-thumbnail-size");
-  // 256 was the old "normal" preset; map it to the sharper 384 default.
-  if (raw === "128" || raw === "512") return Number(raw);
-  return 384;
-}
-
-export function saveLibraryThumbnailSize(size: number): void {
-  localStorage.setItem("vyu-library-thumbnail-size", String(size));
 }
 
 // ── Collections ──
@@ -2188,6 +2227,7 @@ export const PROFILE_ICONS: readonly ProfileIcon[] = [
 // Device- and window-level settings stay shared so profiles do not move
 // windows, overwrite external app paths, or change GPU behavior.
 const PROFILE_SHARED_KEYS = new Set([
+  GUIDE_KEY,
   "vyu-system-always-on-top",
   "vyu-system-check-updates-on-launch",
   "vyu-system-battery-saver-thumbnails",

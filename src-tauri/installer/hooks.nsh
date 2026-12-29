@@ -159,6 +159,23 @@
   SetAutoClose true
 !macroend
 
+; Collections hold the user's own files, but they live in the app data folder that
+; "Delete app data" removes. Move them to Documents first, and if that fails keep
+; the app data.
+!macro NSIS_HOOK_PREUNINSTALL
+  ${If} $DeleteAppDataCheckboxState = 1
+  ${AndIf} $UpdateMode <> 1
+    RMDir "$APPDATA\${BUNDLEID}\collections"
+    ${If} ${FileExists} "$APPDATA\${BUNDLEID}\collections\*.*"
+      ClearErrors
+      Rename "$APPDATA\${BUNDLEID}\collections" "$DOCUMENTS\Vyu Collections"
+      ${If} ${Errors}
+        StrCpy $DeleteAppDataCheckboxState 0
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 !macro NSIS_HOOK_POSTUNINSTALL
   DeleteRegValue SHCTX "Software\RegisteredApplications" "${PRODUCTNAME}"
   DeleteRegKey SHCTX "${VYU_CAPABILITIES}"

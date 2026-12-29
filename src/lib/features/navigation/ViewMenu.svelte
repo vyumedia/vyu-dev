@@ -34,14 +34,14 @@
     icon: string;
   }[] = [
     {
-      value: "grid",
-      label: "menus.view.grid",
-      icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>`,
-    },
-    {
       value: "river",
       label: "menus.view.river",
       icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`,
+    },
+    {
+      value: "grid",
+      label: "menus.view.grid",
+      icon: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>`,
     },
     {
       value: "list",
@@ -124,7 +124,7 @@
       <button
         class="sort-menu-item"
         class:active={viewMode === option.value}
-        style="animation-delay: {i * 35}ms"
+        style="animation-delay: {i * 15}ms"
         onclick={() => onViewChange(option.value)}
       >
         {@html option.icon}
@@ -134,7 +134,7 @@
     <div class="sort-menu-separator"></div>
     <div
       class="view-density-wrap menu-row-stagger"
-      style="animation-delay: {VIEW_OPTIONS.length * 35}ms"
+      style="animation-delay: {VIEW_OPTIONS.length * 15}ms"
     >
       <div class="view-density-row">
         <RangeSlider

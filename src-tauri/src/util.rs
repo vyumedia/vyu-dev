@@ -491,6 +491,105 @@ pub fn run_ffmpeg_low_priority(
     run_ffmpeg_with_cmd(cmd, args, output_path, timeout)
 }
 
+/// Run ffmpeg piping its output directly into memory (no plaintext temp file
+/// ever touches disk). Respects timeout, cancellation, and a hard byte cap.
+pub fn run_ffmpeg_to_stdout(
+    args: &[&str],
+    timeout: Duration,
+    low_priority: bool,
+    cancel: Option<&std::sync::atomic::AtomicBool>,
+    max_bytes: usize,
+) -> Result<Option<Vec<u8>>, String> {
+    use std::io::Read;
+    use std::sync::atomic::Ordering;
+
+    if cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
+        return Err("cancelled".to_string());
+    }
+
+    let mut cmd = if low_priority {
+        ffmpeg_command_low_priority()
+    } else {
+        ffmpeg_command()
+    };
+    cmd.stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null());
+
+    let mut child = cmd
+        .args(args)
+        .spawn()
+        .map_err(|e| format!("Failed to spawn ffmpeg: {e}"))?;
+
+    let mut stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| "Failed to capture ffmpeg stdout".to_string())?;
+
+    let reader_handle = std::thread::spawn(move || {
+        let mut buf = Vec::with_capacity(32 * 1024);
+        let mut chunk = [0u8; 16 * 1024];
+        loop {
+            match stdout.read(&mut chunk) {
+                Ok(0) => break,
+                Ok(n) => {
+                    let remaining = max_bytes.saturating_sub(buf.len());
+                    if remaining == 0 {
+                        // Drain remaining pipe so ffmpeg doesn't block on write.
+                        continue;
+                    }
+                    buf.extend_from_slice(&chunk[..n.min(remaining)]);
+                }
+                Err(_) => break,
+            }
+        }
+        buf
+    });
+
+    let start = Instant::now();
+    let mut sleep_ms = 1u64;
+    let succeeded = loop {
+        if cancel.is_some_and(|c| c.load(Ordering::Relaxed)) {
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = reader_handle.join();
+            return Err("cancelled".to_string());
+        }
+        match child.try_wait() {
+            Ok(Some(status)) => break status.success(),
+            Ok(None) => {
+                let elapsed = start.elapsed();
+                if elapsed > timeout {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    let _ = reader_handle.join();
+                    return Ok(None);
+                }
+                std::thread::sleep(Duration::from_millis(sleep_ms));
+                if elapsed < Duration::from_millis(50) {
+                    sleep_ms = 1;
+                } else if elapsed < Duration::from_millis(500) {
+                    sleep_ms = 5;
+                } else {
+                    sleep_ms = 25;
+                }
+            }
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = reader_handle.join();
+                return Err(format!("ffmpeg error: {e}"));
+            }
+        }
+    };
+
+    let bytes = reader_handle.join().unwrap_or_default();
+    if succeeded && !bytes.is_empty() {
+        Ok(Some(bytes))
+    } else {
+        Ok(None)
+    }
+}
+
 fn run_ffmpeg_with_cmd(
     mut cmd: Command,
     args: &[&str],
@@ -578,19 +677,73 @@ pub fn format_data_url(bytes: &[u8]) -> String {
     format!("data:image/jpeg;base64,{b64}")
 }
 
+const VYU_TEMP_DIR: &str = "Vyu-temp";
+const VYU_TEMP_OLD_PREFIX: &str = "Vyu-temp-old-";
+
 pub fn cleanup_vyu_temp() {
-    let temp_dir = std::env::temp_dir().join("Vyu-temp");
+    let temp_dir = std::env::temp_dir().join(VYU_TEMP_DIR);
     let _ = std::fs::remove_dir_all(&temp_dir);
 }
 
-/// Check whether a file starts with the JPEG SOI + marker prefix (`FF D8 FF`).
-pub(crate) fn is_jpeg_file(path: &Path) -> bool {
-    use std::io::Read;
-    let Ok(mut file) = fs::File::open(path) else {
-        return false;
+fn rotate_vyu_temp_dir(temp_root: &Path) -> Option<PathBuf> {
+    let current = temp_root.join(VYU_TEMP_DIR);
+    if fs::symlink_metadata(&current).is_err() {
+        return None;
+    }
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let old = temp_root.join(format!(
+        "{VYU_TEMP_OLD_PREFIX}{}-{stamp}",
+        std::process::id()
+    ));
+    match fs::rename(&current, &old) {
+        Ok(()) => Some(old),
+        Err(e) => {
+            if e.kind() != std::io::ErrorKind::NotFound {
+                eprintln!("Failed to rotate Vyu temp directory: {e}");
+            }
+            None
+        }
+    }
+}
+
+fn remove_old_vyu_temp_dirs(temp_root: &Path) {
+    let Ok(entries) = fs::read_dir(temp_root) else {
+        return;
     };
-    let mut magic = [0u8; 3];
-    file.read_exact(&mut magic).is_ok() && is_jpeg_bytes(&magic)
+    for entry in entries.flatten() {
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        if !name.starts_with(VYU_TEMP_OLD_PREFIX) {
+            continue;
+        }
+        let is_dir = entry.file_type().map(|t| t.is_dir()).unwrap_or(false);
+        if is_dir {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
+/// Rotates the startup temp directory out of the way with a synchronous rename
+/// so new temp files cannot race cleanup, then deletes the renamed directory
+/// and older leftovers on a background thread.
+pub fn cleanup_vyu_temp_async() {
+    let temp_root = std::env::temp_dir();
+    let rotated = rotate_vyu_temp_dir(&temp_root);
+    let spawn_result = std::thread::Builder::new()
+        .name("vyu-temp-cleanup".into())
+        .spawn(move || {
+            if let Some(path) = rotated {
+                let _ = fs::remove_dir_all(&path);
+            }
+            remove_old_vyu_temp_dirs(&temp_root);
+        });
+    if let Err(e) = spawn_result {
+        eprintln!("Failed to start Vyu temp cleanup: {e}");
+    }
 }
 
 pub(crate) fn is_jpeg_bytes(bytes: &[u8]) -> bool {
@@ -703,6 +856,36 @@ pub fn resolve_output_path(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rotates_and_sweeps_old_temp_dirs() {
+        let root = std::env::temp_dir().join(format!(
+            "vyu-temp-cleanup-test-{}-{}",
+            std::process::id(),
+            uuid::Uuid::new_v4().simple()
+        ));
+        let current = root.join(VYU_TEMP_DIR);
+        let leftover = root.join("Vyu-temp-old-leftover");
+        let unrelated = root.join("vyu-unrelated");
+        fs::create_dir_all(current.join("originals")).unwrap();
+        fs::create_dir_all(&leftover).unwrap();
+        fs::create_dir_all(&unrelated).unwrap();
+
+        let rotated = rotate_vyu_temp_dir(&root).expect("rotates current temp dir");
+        assert!(!current.exists());
+        assert!(rotated.exists());
+        assert!(rotated
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with(VYU_TEMP_OLD_PREFIX));
+
+        remove_old_vyu_temp_dirs(&root);
+        assert!(!rotated.exists());
+        assert!(!leftover.exists());
+        assert!(unrelated.exists());
+        let _ = fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn image_limits_are_bounded() {

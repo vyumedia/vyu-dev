@@ -47,6 +47,8 @@
     type PhoneShareInfo,
   } from "$lib/features/dialogs/api";
   import { conversionPrefs } from "$lib/features/media/conversionPrefs.svelte";
+  import { gifPlayer } from "$lib/features/media/gifPlayer.svelte";
+  import { playbackExport } from "$lib/features/media/playbackExport.svelte";
   import { subtitleBurn } from "$lib/features/media/subtitleBurn.svelte";
   import { queue } from "$lib/features/media/queue.svelte";
   import { audioTags } from "$lib/features/media/audioTags.svelte";
@@ -75,6 +77,7 @@
     BROWSER_UNSUPPORTED_IMAGE_EXTS,
     BROWSER_UNSUPPORTED_VIDEO_EXTS,
     GIF_MAX_DURATION_SECONDS,
+    VIDEO_EXTS,
   } from "$lib/shared/constants";
   import { locale } from "$lib/features/i18n/locale.svelte";
   import { copyTextToClipboard } from "$lib/services/clipboard";
@@ -131,6 +134,8 @@
     fileName,
     filePath,
     subtitleBurnPath = "",
+    playbackSpeed = 1,
+    playbackVolume = 1,
     fileExt,
     fileDimensions,
     fileSize,
@@ -220,6 +225,8 @@
     fileName: string;
     filePath: string;
     subtitleBurnPath?: string;
+    playbackSpeed?: number;
+    playbackVolume?: number;
     fileExt: () => string;
     fileDimensions: string;
     fileSize: string;
@@ -998,7 +1005,7 @@
     }
   }
 
-  function conversionOptions() {
+  function conversionOptions(format: string) {
     return {
       preserveMetadata: conversionPrefs.preserveMetadata,
       scrubMetadata: conversionPrefs.scrubMetadata,
@@ -1010,8 +1017,34 @@
         subtitleBurn.enabled && isVideo && subtitleBurnPath
           ? subtitleBurnPath
           : undefined,
+      ...playbackAdjust(format),
     };
   }
+
+  /**
+   * Speed and gain to bake into the export; empty when nothing changes. GIFs
+   * are silent, and a GIF saved as a still image has no speed to change.
+   */
+  function playbackAdjust(format: string): {
+    playbackSpeed?: number;
+    playbackVolume?: number;
+  } {
+    if (!playbackExport.enabled || !canMatchPlayback) return {};
+    const animated = format === "gif" || VIDEO_EXTS.includes(format);
+    if (gifPlayer.active && !animated) return {};
+    const silent = gifPlayer.active || format === "gif";
+    const gain = silent ? 1 : playbackExport.gain(playbackVolume);
+    return {
+      ...(playbackSpeed !== 1 && { playbackSpeed }),
+      ...(Math.abs(gain - 1) > 0.001 && { playbackVolume: gain }),
+    };
+  }
+
+  function playbackAdjustsFormat(format: string): boolean {
+    return Object.keys(playbackAdjust(format)).length > 0;
+  }
+
+  const canMatchPlayback = $derived(isVideo || isAudio || gifPlayer.active);
 
   function conversionOutputDir(): string {
     return conversionPrefs.outputDir || parentFolder();
@@ -1752,8 +1785,14 @@
       : 0;
   }
 
-  function videoExceedsGifLimit(): boolean {
-    return isVideo && videoDurationSeconds() > GIF_MAX_DURATION_SECONDS;
+  function exceedsGifLimit(): boolean {
+    const speed = playbackAdjust("gif").playbackSpeed ?? 1;
+    const duration = gifPlayer.active
+      ? gifPlayer.durationSecs
+      : isVideo
+        ? videoDurationSeconds()
+        : 0;
+    return duration / speed > GIF_MAX_DURATION_SECONDS;
   }
 
   function dismissShareConfirm() {
@@ -1850,7 +1889,17 @@
   }) {
     const { outputDir, revealDir, format, outputPath, skipGifLimitWarning } =
       opts;
-    if (!skipGifLimitWarning && format === "gif" && videoExceedsGifLimit()) {
+    // An unchanged GIF is copied as is, so the limit does not apply.
+    const plainGifCopy =
+      gifPlayer.active &&
+      !playbackAdjustsFormat("gif") &&
+      !conversionPrefs.scrubMetadata;
+    if (
+      !skipGifLimitWarning &&
+      format === "gif" &&
+      !plainGifCopy &&
+      exceedsGifLimit()
+    ) {
       pendingGifSave = () => runSaveAs({ ...opts, skipGifLimitWarning: true });
       requestShareConfirm("gifLimit");
       return;
@@ -1885,6 +1934,7 @@
       if (
         sourceExt === format &&
         !burnActive &&
+        !playbackAdjustsFormat(format) &&
         !conversionPrefs.scrubMetadata
       ) {
         if (outputPath) {
@@ -1904,7 +1954,7 @@
           sourcePath,
           outputDir,
           outputPath,
-          conversionOptions(),
+          conversionOptions(format),
         );
       } else if (isImage && format === "pdf") {
         resultPath = await invokeConvertImageToPdf(
@@ -1920,7 +1970,7 @@
           format,
           conversionPreset(),
           outputPath,
-          conversionOptions(),
+          conversionOptions(format),
         );
       }
       if (resultPath) {
@@ -2028,9 +2078,11 @@
       const { save } = await import("@tauri-apps/plugin-dialog");
       const stem = fileName.replace(/\.[^.]+$/, "");
       const startDir = parentFolder();
-      const defaultPath = startDir
-        ? joinPath(startDir, `${stem}.${format}`)
-        : `${stem}.${format}`;
+      // Same-format exports cannot overwrite their source.
+      const sameFormat =
+        playbackAdjustsFormat(format) && getFileExt(filePath) === format;
+      const name = `${stem}${sameFormat ? "_converted" : ""}.${format}`;
+      const defaultPath = startDir ? joinPath(startDir, name) : name;
       const outputPath = await save({
         defaultPath,
         filters: [{ name: format.toUpperCase(), extensions: [format] }],
@@ -2161,7 +2213,7 @@
       class="ctx-item green"
       onclick={toggleQueueCurrent}
       role="menuitem"
-      style="animation-delay: 55ms"
+      style="animation-delay: 18ms"
     >
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
         ><line
@@ -2208,7 +2260,7 @@
       class="ctx-item yellow"
       onclick={ctxProperties}
       role="menuitem"
-      style="animation-delay: 220ms"
+      style="animation-delay: 73ms"
     >
       <svg
         width="13"
@@ -2364,7 +2416,7 @@
           class="ctx-item blue"
           onclick={ctxSearchPdf}
           role="menuitem"
-          style="animation-delay: 110ms"
+          style="animation-delay: 37ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><circle
@@ -2390,7 +2442,7 @@
             class="ctx-item blue"
             onclick={ctxMarkup}
             role="menuitem"
-            style="animation-delay: 165ms"
+            style="animation-delay: 55ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><path
@@ -2415,7 +2467,7 @@
             class="ctx-item yellow"
             onclick={ctxShare}
             role="menuitem"
-            style="animation-delay: 165ms"
+            style="animation-delay: 55ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><path
@@ -2452,7 +2504,7 @@
             class="ctx-item red"
             onclick={ctxDelete}
             role="menuitem"
-            style="animation-delay: 330ms"
+            style="animation-delay: 110ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><polyline
@@ -2513,7 +2565,7 @@
           class="ctx-item blue"
           onclick={ctxEffects}
           role="menuitem"
-          style="animation-delay: 110ms"
+          style="animation-delay: 37ms"
         >
           <svg
             width="13"
@@ -2537,7 +2589,7 @@
           class="ctx-item blue"
           onclick={ctxEqualizer}
           role="menuitem"
-          style="animation-delay: 165ms"
+          style="animation-delay: 55ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><path
@@ -2555,7 +2607,7 @@
             class="ctx-item yellow"
             onclick={ctxShare}
             role="menuitem"
-            style="animation-delay: 165ms"
+            style="animation-delay: 55ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><path
@@ -2592,7 +2644,7 @@
             class="ctx-item red"
             onclick={ctxDelete}
             role="menuitem"
-            style="animation-delay: 330ms"
+            style="animation-delay: 110ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><polyline
@@ -2652,7 +2704,7 @@
           class="ctx-item blue"
           onclick={ctxSearchComic}
           role="menuitem"
-          style="animation-delay: 110ms"
+          style="animation-delay: 37ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><circle
@@ -2677,7 +2729,7 @@
           class="ctx-item blue"
           onclick={ctxMarkup}
           role="menuitem"
-          style="animation-delay: 165ms"
+          style="animation-delay: 55ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><path
@@ -2700,7 +2752,7 @@
           class="ctx-item yellow"
           onclick={ctxShare}
           role="menuitem"
-          style="animation-delay: 165ms"
+          style="animation-delay: 55ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><path
@@ -2735,7 +2787,7 @@
           class="ctx-item red"
           onclick={ctxDelete}
           role="menuitem"
-          style="animation-delay: 330ms"
+          style="animation-delay: 110ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><polyline
@@ -2795,7 +2847,7 @@
             class="ctx-item blue"
             onclick={ctxEdit}
             role="menuitem"
-            style="animation-delay: 110ms"
+            style="animation-delay: 37ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><path
@@ -2834,7 +2886,7 @@
             class="ctx-item blue"
             onclick={ctxMarkup}
             role="menuitem"
-            style="animation-delay: 165ms"
+            style="animation-delay: 55ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><path
@@ -2859,7 +2911,7 @@
             class="ctx-item yellow"
             onclick={ctxShare}
             role="menuitem"
-            style="animation-delay: 165ms"
+            style="animation-delay: 55ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><path
@@ -2896,7 +2948,7 @@
             class="ctx-item red"
             onclick={ctxDelete}
             role="menuitem"
-            style="animation-delay: 330ms"
+            style="animation-delay: 110ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><polyline
@@ -2957,7 +3009,7 @@
             class="ctx-item blue"
             onclick={ctxEdit}
             role="menuitem"
-            style="animation-delay: 110ms"
+            style="animation-delay: 37ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><path
@@ -2995,7 +3047,7 @@
           class="ctx-item blue"
           onclick={ctxEqualizer}
           role="menuitem"
-          style="animation-delay: 165ms"
+          style="animation-delay: 55ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><path
@@ -3013,7 +3065,7 @@
             class="ctx-item yellow"
             onclick={ctxShare}
             role="menuitem"
-            style="animation-delay: 165ms"
+            style="animation-delay: 55ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><path
@@ -3062,7 +3114,7 @@
               }
             }}
             role="menuitem"
-            style="animation-delay: 330ms"
+            style="animation-delay: 110ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><circle
@@ -3088,7 +3140,7 @@
             class="ctx-item red"
             onclick={ctxDelete}
             role="menuitem"
-            style="animation-delay: 330ms"
+            style="animation-delay: 110ms"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
               ><polyline
@@ -4299,12 +4351,21 @@
               >
             </div>
             <div class="share-grid share-grid-3">
-              <button
-                class="share-btn-wide"
-                data-share-tip={saveAsTip("PSD")}
-                onclick={() => handleSaveAs("psd")}
-                disabled={shareConverting}>PSD</button
-              >
+              {#if gifPlayer.active}
+                <button
+                  class="share-btn-wide"
+                  data-share-tip={saveAsTip("GIF")}
+                  onclick={() => handleSaveAs("gif")}
+                  disabled={shareConverting}>GIF</button
+                >
+              {:else}
+                <button
+                  class="share-btn-wide"
+                  data-share-tip={saveAsTip("PSD")}
+                  onclick={() => handleSaveAs("psd")}
+                  disabled={shareConverting}>PSD</button
+                >
+              {/if}
               <button
                 class="share-btn-wide"
                 data-share-tip={saveAsTip("PDF")}
@@ -4480,6 +4541,45 @@
             >
               <rect x="3" y="5" width="18" height="14" rx="3" />
               <path d="M7 14h4M13 14h4" />
+            </svg>
+          </button>
+        {/if}
+        {#if canMatchPlayback}
+          <button
+            class="share-delete-toggle share-playback-toggle"
+            class:is-on={playbackExport.enabled}
+            aria-label={t("dialogs.dialog.share.playbackSettings.label")}
+            aria-pressed={playbackExport.enabled}
+            data-share-tip={gifPlayer.active
+              ? t("dialogs.dialog.share.playbackSettings.speedHint", {
+                  settings: playbackExport.summary(
+                    playbackSpeed,
+                    playbackVolume,
+                    false,
+                  ),
+                })
+              : t("dialogs.dialog.share.playbackSettings.hint", {
+                  settings: playbackExport.summary(
+                    playbackSpeed,
+                    playbackVolume,
+                    true,
+                  ),
+                })}
+            onclick={() => playbackExport.toggle()}
+          >
+            <svg
+              width="11"
+              height="11"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4.5 19a10 10 0 1 1 15 0" />
+              <path d="M12 14l4-5" />
             </svg>
           </button>
         {/if}

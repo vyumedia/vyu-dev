@@ -6,6 +6,8 @@
   import SettingsAdvanced from "$lib/components/SettingsAdvanced.svelte";
   import SettingsGroup from "$lib/components/SettingsGroup.svelte";
   import SettingsRow from "$lib/components/SettingsRow.svelte";
+  import DefaultAppsButton from "./DefaultAppsButton.svelte";
+  import DefaultAppStatus from "./DefaultAppStatus.svelte";
   import { appearance } from "$lib/features/theme/appearance.svelte";
   import { powerStatus } from "$lib/features/system/powerStatus.svelte";
   import { systemPrefs } from "$lib/features/system/systemPrefs.svelte";
@@ -18,7 +20,6 @@
     invokeGetStartOnLogin,
     invokeGetSystemConfig,
     invokeGetSystemRestartStatus,
-    invokeOpenDefaultAppsSettings,
     invokeRestartApp,
     invokeSetExplorerContextMenu,
     invokeSetHardwareAcceleration,
@@ -63,6 +64,7 @@
   let clearCacheTimeout: ReturnType<typeof setTimeout> | null = null;
   let appVersion = $state("");
   let checkingUpdates = $state(false);
+  let defaultsExpanded = $state(false);
   let updateResult = $state<UpdateCheckResult | null>(null);
 
   const restartHardware = $derived(
@@ -199,14 +201,6 @@
   async function handleCloseToTray(enabled: boolean) {
     try {
       await trayPrefs.setCloseToTray(enabled);
-    } catch (e) {
-      showToast({ message: String(e), color: "red" });
-    }
-  }
-
-  async function handleOpenDefaultApps() {
-    try {
-      await invokeOpenDefaultAppsSettings();
     } catch (e) {
       showToast({ message: String(e), color: "red" });
     }
@@ -361,11 +355,20 @@
       hint={t("settings.system.defaultMediaApp.hint")}
     >
       {#snippet control()}
-        <button class="settings-action-btn" onclick={handleOpenDefaultApps}
-          >{t("settings.system.defaultMediaApp.open")}</button
-        >
+        <div class="default-actions">
+          <button
+            class="settings-action-btn"
+            aria-expanded={defaultsExpanded}
+            onclick={() => (defaultsExpanded = !defaultsExpanded)}
+          >
+            {t("dialogs.about.formats.title")}
+            {defaultsExpanded ? "−" : "+"}
+          </button>
+          <DefaultAppsButton />
+        </div>
       {/snippet}
     </SettingsRow>
+    {#if defaultsExpanded}<DefaultAppStatus />{/if}
 
     <SettingsRow
       label={t("settings.system.contextMenu.label")}
@@ -633,3 +636,13 @@
     </SettingsGroup>
   </SettingsAdvanced>
 </div>
+
+<style>
+  .default-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+</style>

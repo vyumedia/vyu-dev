@@ -119,6 +119,7 @@
     height: 9px;
     border-radius: 2px;
     background: var(--demo-accent);
+    box-shadow: 0 0 9px var(--demo-accent);
     rotate: 45deg;
     transition:
       translate 0.28s cubic-bezier(0.3, 0.9, 0.3, 1),
@@ -126,11 +127,17 @@
     animation: pointerIn 0.3s ease 0.12s backwards;
   }
 
-  /* The demo fills the top of the card, tinted by the section color. */
+  /* The demo fills the top of the card, lit by the section color. */
   .stage {
     padding: 10px 8px;
     border-bottom: 1px solid var(--bg-border);
-    background: color-mix(in srgb, var(--demo-accent) 5%, var(--bg-primary));
+    background:
+      radial-gradient(
+        90% 110% at 50% 0%,
+        color-mix(in srgb, var(--demo-accent) 14%, transparent),
+        transparent 75%
+      ),
+      var(--bg-primary);
     transition: background 0.3s ease;
   }
 

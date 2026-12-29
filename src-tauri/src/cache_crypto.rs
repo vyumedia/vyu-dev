@@ -5,6 +5,7 @@
 //! that DPAPI ties to the current Windows account. This stops someone browsing
 //! or copying the folder; code running as the same signed-in user can still ask
 //! Windows for the key.
+use std::cell::RefCell;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
@@ -155,6 +156,23 @@ impl Drop for AesKey {
     }
 }
 
+thread_local! {
+    /// Cached per-thread CNG AES-GCM key handle. Avoids calling
+    /// `BCryptGenerateSymmetricKey` + `BCryptDestroyKey` on every thumbnail
+    /// seal/unseal while keeping zero cross-thread lock contention.
+    static THREAD_AES_KEY: RefCell<Option<AesKey>> = const { RefCell::new(None) };
+}
+
+fn with_thread_key<T>(f: impl FnOnce(BCRYPT_KEY_HANDLE) -> Result<T, String>) -> Result<T, String> {
+    THREAD_AES_KEY.with(|cell| {
+        let mut guard = cell.borrow_mut();
+        if guard.is_none() {
+            *guard = Some(AesKey::new()?);
+        }
+        f(guard.as_ref().unwrap().0)
+    })
+}
+
 fn cipher_info(nonce: &mut [u8], tag: &mut [u8]) -> BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO {
     BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO {
         cbSize: std::mem::size_of::<BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO>() as u32,
@@ -168,31 +186,31 @@ fn cipher_info(nonce: &mut [u8], tag: &mut [u8]) -> BCRYPT_AUTHENTICATED_CIPHER_
 }
 
 pub fn seal(plain: &[u8]) -> Result<Vec<u8>, String> {
-    let key = AesKey::new()?;
     let mut nonce = random_bytes::<NONCE_LEN>();
     let mut tag = [0u8; TAG_LEN];
-    let mut body = vec![0u8; plain.len()];
+    let mut out = vec![0u8; HEADER_LEN + plain.len()];
     let info = cipher_info(&mut nonce, &mut tag);
     let mut written = 0u32;
-    unsafe {
-        BCryptEncrypt(
-            key.0,
-            Some(plain),
-            Some((&info as *const BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO).cast()),
-            None,
-            Some(&mut body),
-            &mut written,
-            BCRYPT_FLAGS(0),
-        )
-    }
-    .ok()
-    .map_err(|e| format!("Failed to encrypt a cache entry: {e}"))?;
+    with_thread_key(|key| {
+        unsafe {
+            BCryptEncrypt(
+                key,
+                Some(plain),
+                Some((&info as *const BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO).cast()),
+                None,
+                Some(&mut out[HEADER_LEN..]),
+                &mut written,
+                BCRYPT_FLAGS(0),
+            )
+        }
+        .ok()
+        .map_err(|e| format!("Failed to encrypt a cache entry: {e}"))
+    })?;
 
-    let mut out = Vec::with_capacity(HEADER_LEN + body.len());
-    out.extend_from_slice(MAGIC);
-    out.extend_from_slice(&nonce);
-    out.extend_from_slice(&tag);
-    out.extend_from_slice(&body);
+    out[..MAGIC.len()].copy_from_slice(MAGIC);
+    out[MAGIC.len()..MAGIC.len() + NONCE_LEN].copy_from_slice(&nonce);
+    out[MAGIC.len() + NONCE_LEN..HEADER_LEN].copy_from_slice(&tag);
+    out.truncate(HEADER_LEN + written as usize);
     Ok(out)
 }
 
@@ -201,25 +219,27 @@ pub fn unseal(sealed: &[u8]) -> Option<Vec<u8>> {
     if sealed.len() < HEADER_LEN || !sealed.starts_with(MAGIC) {
         return None;
     }
-    let key = AesKey::new().ok()?;
     let (header, body) = sealed.split_at(HEADER_LEN);
     let mut nonce: [u8; NONCE_LEN] = header[MAGIC.len()..MAGIC.len() + NONCE_LEN].try_into().ok()?;
     let mut tag: [u8; TAG_LEN] = header[MAGIC.len() + NONCE_LEN..].try_into().ok()?;
     let mut plain = vec![0u8; body.len()];
     let info = cipher_info(&mut nonce, &mut tag);
     let mut written = 0u32;
-    unsafe {
-        BCryptDecrypt(
-            key.0,
-            Some(body),
-            Some((&info as *const BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO).cast()),
-            None,
-            Some(&mut plain),
-            &mut written,
-            BCRYPT_FLAGS(0),
-        )
-    }
-    .ok()
+    with_thread_key(|key| {
+        unsafe {
+            BCryptDecrypt(
+                key,
+                Some(body),
+                Some((&info as *const BCRYPT_AUTHENTICATED_CIPHER_MODE_INFO).cast()),
+                None,
+                Some(&mut plain),
+                &mut written,
+                BCRYPT_FLAGS(0),
+            )
+        }
+        .ok()
+        .map_err(|_| String::new())
+    })
     .ok()?;
     plain.truncate(written as usize);
     Some(plain)
@@ -237,6 +257,23 @@ pub fn write_sealed(path: &Path, plain: &[u8]) -> Result<(), String> {
         return Err(format!("Failed to write a cache entry: {e}"));
     }
     Ok(())
+}
+
+pub enum ReadSealedOutcome {
+    Ok(Vec<u8>),
+    Missing,
+    Corrupt,
+}
+
+pub fn read_sealed_outcome(path: &Path) -> ReadSealedOutcome {
+    let bytes = match fs::read(path) {
+        Ok(b) => b,
+        Err(_) => return ReadSealedOutcome::Missing,
+    };
+    match unseal(&bytes) {
+        Some(plain) if !plain.is_empty() => ReadSealedOutcome::Ok(plain),
+        _ => ReadSealedOutcome::Corrupt,
+    }
 }
 
 pub fn read_sealed(path: &Path) -> Option<Vec<u8>> {

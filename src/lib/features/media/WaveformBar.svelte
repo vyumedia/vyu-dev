@@ -351,7 +351,7 @@
     });
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "data-dark-variant"],
+      attributeFilter: ["data-theme", "data-dark-variant", "data-nebula-oled"],
     });
     return () => observer.disconnect();
   });
@@ -905,7 +905,7 @@
     border-radius: 2px;
   }
   :global([data-theme="light"]) .audio-waveform-bar {
-    --waveform-bar: rgba(0, 0, 0, 0.22);
+    --waveform-bar: rgba(0, 0, 0, 0.42);
     --waveform-bar-played: var(--text-primary);
   }
   .audio-marker {

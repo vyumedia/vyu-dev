@@ -96,11 +96,12 @@ export const SETTINGS_DEMOS = {
   "appearance.theme": {
     scene: "window",
     frames: [
-      "settings.appearance.theme.dark",
+      "settings.appearance.theme.system",
       "settings.appearance.theme.light",
+      "settings.appearance.theme.dark",
       "settings.appearance.theme.nebula",
     ],
-    text: ["dark", "light", "nebula"],
+    text: ["system", "light", "dark", "nebula"],
   },
   "appearance.oled": {
     scene: "window",
@@ -307,12 +308,6 @@ export const SETTINGS_DEMOS = {
     scene: "tags",
     frames: OFF_ON,
     explain: "settings.explain.metadata",
-  },
-  "library.previewQuality": {
-    scene: "quality",
-    frames: ["settings.library.preview.fast", "settings.library.preview.sharp"],
-    values: [0.25, 0.8],
-    explain: "settings.explain.previewQuality",
   },
   "library.fileTypes": {
     scene: "library",

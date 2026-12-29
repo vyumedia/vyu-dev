@@ -6,7 +6,6 @@ import type { TrackSelectionStore } from "$lib/features/media/tracks.svelte";
 export interface TimelineProps {
   progress: number;
   currentTimeSecs: number;
-  isGifVideo: boolean;
   previewPath: string;
   previewAspectRatio: number;
   clipPairs: { startId: string; endId: string }[];
@@ -94,7 +93,6 @@ export function buildAudioMarkerProps(
 }
 
 export interface PlaybackProps {
-  isGifVideo: boolean;
   isAudio: boolean;
   playing: boolean;
   looping: LoopMode;

@@ -44,6 +44,7 @@
   let refreshing = $state(false);
   let compacting = $state(false);
   let error = $state("");
+  let revealed = $state<Record<string, string>>({});
   let detailsOpen = $state(false);
 
   onMount(() => {
@@ -268,6 +269,27 @@
   }
 </script>
 
+{#snippet debugValue(id: string, value: string, display = value)}
+  {@const visible = revealed[id] === value}
+  <button
+    class="settings-info-value"
+    title={visible
+      ? t("settings.debug.button.copy")
+      : t("settings.debug.button.show")}
+    onclick={() => {
+      if (visible) void copyValue(value);
+      else revealed[id] = value;
+    }}
+  >
+    {#if visible}
+      {display}
+    {:else}
+      <span class="masked" aria-hidden="true">••••••••••••</span>
+      <span>{t("settings.debug.button.show")}</span>
+    {/if}
+  </button>
+{/snippet}
+
 <div id="settings-section-debug" class="settings-section" class:flash>
   <p class="settings-section-header" data-settings-demo="section.debug">
     <svg
@@ -288,7 +310,7 @@
 
   {#if error}
     <div class="settings-row keybind-empty-row">
-      <span class="settings-hint" style="color: var(--red)">{error}</span>
+      {@render debugValue("error", error)}
     </div>
   {/if}
 
@@ -303,26 +325,19 @@
       <div class="settings-label-text">
         <span class="settings-label">{t("settings.debug.row.version")}</span>
       </div>
-      <button class="settings-info-value" onclick={() => copyValue(appLabel())}
-        >{appLabel()}</button
-      >
+      {@render debugValue("version", appLabel())}
     </div>
     <div class="settings-row">
       <div class="settings-label-text">
         <span class="settings-label">{t("settings.debug.row.gpu")}</span>
       </div>
-      <button class="settings-info-value" onclick={() => copyValue(gpuLabel())}
-        >{gpuLabel()}</button
-      >
+      {@render debugValue("gpu", gpuLabel())}
     </div>
     <div class="settings-row">
       <div class="settings-label-text">
         <span class="settings-label">{t("settings.debug.row.ffmpeg")}</span>
       </div>
-      <button
-        class="settings-info-value"
-        onclick={() => copyValue(ffmpegLabel())}>{ffmpegLabel()}</button
-      >
+      {@render debugValue("ffmpeg", ffmpegLabel())}
     </div>
     <div class="settings-row">
       <div class="settings-label-col">
@@ -357,23 +372,16 @@
               >{t("settings.debug.row.webview2")}</span
             >
           </div>
-          <button
-            class="settings-info-value"
-            onclick={() =>
-              copyValue(
-                info?.webview2Version ?? t("settings.debug.status.dash"),
-              )}
-            >{info?.webview2Version ?? t("settings.debug.status.dash")}</button
-          >
+          {@render debugValue(
+            "webview",
+            info?.webview2Version ?? t("settings.debug.status.dash"),
+          )}
         </div>
         <div class="settings-row settings-subrow">
           <div class="settings-label-text">
             <span class="settings-label">{t("settings.debug.row.system")}</span>
           </div>
-          <button
-            class="settings-info-value"
-            onclick={() => copyValue(platformLabel())}>{platformLabel()}</button
-          >
+          {@render debugValue("platform", platformLabel())}
         </div>
         <div class="settings-row settings-subrow">
           <div class="settings-label-text">
@@ -381,11 +389,7 @@
               >{t("settings.debug.row.acceleration")}</span
             >
           </div>
-          <button
-            class="settings-info-value"
-            onclick={() => copyValue(accelerationLabel())}
-            >{accelerationLabel()}</button
-          >
+          {@render debugValue("acceleration", accelerationLabel())}
         </div>
         <div class="settings-row settings-subrow">
           <div class="settings-label-text">
@@ -393,11 +397,11 @@
               >{t("settings.debug.row.ffmpegPath")}</span
             >
           </div>
-          <button
-            class="settings-info-value"
-            onclick={() => copyValue(info?.ffmpeg.ffmpegPath ?? "")}
-            >{shortPath(info?.ffmpeg.ffmpegPath ?? "")}</button
-          >
+          {@render debugValue(
+            "path",
+            info?.ffmpeg.ffmpegPath ?? "",
+            shortPath(info?.ffmpeg.ffmpegPath ?? ""),
+          )}
         </div>
         <div class="settings-row settings-subrow">
           <div class="settings-label-text">
@@ -405,10 +409,7 @@
               >{t("settings.debug.row.safeMode")}</span
             >
           </div>
-          <button
-            class="settings-info-value"
-            onclick={() => copyValue(safeModeLabel())}>{safeModeLabel()}</button
-          >
+          {@render debugValue("safeMode", safeModeLabel())}
         </div>
         <div class="settings-row settings-subrow">
           <div class="settings-label-col">
@@ -416,7 +417,7 @@
               <span class="settings-label"
                 >{t("settings.debug.row.database")}</span
               >
-              <span class="settings-hint">{databaseLabel()}</span>
+              {@render debugValue("database", databaseLabel())}
             </div>
           </div>
           <div class="settings-control">
@@ -564,10 +565,13 @@
           <span class="settings-label"
             >{t("settings.debug.row.fileMetadata")}</span
           >
-          <span class="settings-hint"
-            >{fileInfo?.fileName ||
-              t("settings.debug.row.fileMetadata.hint")}</span
-          >
+          {#if fileInfo?.fileName}
+            {@render debugValue("file", fileInfo.fileName)}
+          {:else}
+            <span class="settings-hint"
+              >{t("settings.debug.row.fileMetadata.hint")}</span
+            >
+          {/if}
         </div>
       </div>
       <div class="settings-control">
@@ -596,3 +600,12 @@
     </div>
   </div>
 </div>
+
+<style>
+  .masked {
+    display: inline-block;
+    margin-right: 8px;
+    filter: blur(3px);
+    user-select: none;
+  }
+</style>

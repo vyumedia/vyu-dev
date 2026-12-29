@@ -194,8 +194,8 @@
 
   --settings-card-divider: rgba(255, 255, 255, 0.08);
 
-  /* Flat design tokens. Surfaces separate by fill, containers by one hairline,
-     and only floating surfaces cast a shadow. */
+  /* Depth tokens. Every raised surface is lit from above: a bright top edge,
+     a shaded base and a layered shadow that grows with elevation. */
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;
@@ -213,24 +213,50 @@
     transparent
   );
 
-  /* Hover feedback for filled buttons, tinted by the button's own color. */
-  --hover-glow: 0 2px 10px color-mix(in srgb, currentColor 16%, transparent);
-  --slider-ring: 0 0 0 4px
-    color-mix(in srgb, var(--text-primary) 12%, transparent);
+  --lit-edge: inset 0 1px 0 rgb(255 255 255 / 7%);
+  --card-shadow:
+    var(--lit-edge), 0 1px 2px rgb(0 0 0 / 30%), 0 6px 18px rgb(0 0 0 / 26%);
+  --well-shadow: inset 0 1px 3px rgb(0 0 0 / 45%);
 
-  /* Only floating surfaces cast shadows; cards and controls stay flat. */
-  --panel-shadow: 0 4px 16px rgb(0 0 0 / 32%), 0 1px 3px rgb(0 0 0 / 24%);
-  --dialog-shadow: 0 12px 32px rgb(0 0 0 / 44%), 0 2px 6px rgb(0 0 0 / 28%);
-  --float-shadow: 0 3px 10px rgb(0 0 0 / 26%);
+  /* Buttons: a small raised key at rest, a brighter one on hover. Both list the
+     same layers in the same order (ring, top light, drop, glow), so a hover is
+     one smooth change instead of several shadows crossing over. */
+  --button-depth:
+    inset 0 0 0 1px transparent, inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 1px 2px rgb(0 0 0 / 34%), 0 0 0 transparent;
+  --hover-glow:
+    inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 12%), 0 3px 7px rgb(0 0 0 / 32%),
+    0 0 12px color-mix(in srgb, currentColor 16%, transparent);
+  --selected-frame: inset 0 0 0 1px
+    color-mix(in srgb, currentColor 32%, transparent);
+  --icon-glow: drop-shadow(
+    0 0 5px color-mix(in srgb, currentColor 60%, transparent)
+  );
+  --handle-glow:
+    0 0 0 1px color-mix(in srgb, var(--text-primary) 14%, transparent),
+    0 0 9px color-mix(in srgb, var(--text-primary) 36%, transparent);
+  --slider-ring:
+    0 0 0 4px color-mix(in srgb, var(--text-primary) 13%, transparent),
+    0 0 16px color-mix(in srgb, var(--text-primary) 45%, transparent);
+
+  --panel-shadow:
+    var(--lit-edge), 0 2px 6px rgb(0 0 0 / 34%), 0 14px 36px rgb(0 0 0 / 54%);
+  --dialog-shadow:
+    var(--lit-edge), 0 4px 12px rgb(0 0 0 / 38%), 0 26px 70px rgb(0 0 0 / 68%);
+  --float-shadow:
+    var(--lit-edge), 0 2px 4px rgb(0 0 0 / 30%), 0 8px 22px rgb(0 0 0 / 38%);
 
   /* Unified motion curve and micro-interaction scale */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
-  --dur-fast: 120ms;
-  --dur-base: 170ms;
-  --dur-smooth: 220ms;
+  /* Controls answer in --dur-in and settle back in --dur-base. */
+  --dur-in: 90ms;
+  --dur-fast: 110ms;
+  --dur-base: 150ms;
+  --dur-smooth: 200ms;
   --lift-y: -1px;
-  --press-scale: 0.97;
+  --press-scale: 0.96;
 
   --dialog-dim: rgba(0, 0, 0, 0.6);
 
@@ -406,59 +432,59 @@
 }
 
 [data-theme="light"] {
-  --bg-base: #eeeef1;
-  --bg-primary: #f6f6f8;
-  --bg-secondary: #ffffff;
-  --bg-elevated: #ebebef;
-  --bg-border: #d9d9e0;
+  --bg-base: #c9cbd3;
+  --bg-primary: #d9dbe1;
+  --bg-secondary: #e8e9ed;
+  --bg-elevated: #d0d2da;
+  --bg-border: #b4b7c2;
 
-  --text-primary: #18181b;
-  --text-secondary: #303036;
-  --text-mid: #46464e;
-  --text-muted: #5b5b65;
-  --text-dim: #6c6c77;
+  --text-primary: #141519;
+  --text-secondary: #25262d;
+  --text-mid: #343640;
+  --text-muted: #444651;
+  --text-dim: #4f515e;
 
-  --text-hint: #666671;
+  --text-hint: #4b4d59;
 
-  --bg-shimmer: #e6e6eb;
-  --border-subtle: #cfcfd8;
+  --bg-shimmer: #cdcfd7;
+  --border-subtle: #b0b3be;
 
-  --settings-card-divider: rgba(0, 0, 0, 0.07);
+  --settings-card-divider: rgba(20, 20, 40, 0.13);
 
-  --yellow: #936000;
-  --yellow-soft: #855500;
+  --yellow: #6b4500;
+  --yellow-soft: #5f3d00;
 
-  --blue: #2563eb;
-  --blue-light: #1d4ed8;
-  --blue-lighter: #1e40af;
+  --blue: #1c4fc9;
+  --blue-light: #173ea8;
+  --blue-lighter: #1a3a94;
 
-  --green: #15713a;
-  --green-soft: #14632f;
+  --green: #0c5a2b;
+  --green-soft: #0b5026;
 
-  --red: #c42323;
-  --red-soft: #a51d1d;
+  --red: #951616;
+  --red-soft: #821313;
 
   /* Green rgba tiers (light theme) */
-  --green-bg-subtle: rgba(22, 163, 74, 0.07);
-  --green-bg-faint: rgba(22, 163, 74, 0.1);
-  --green-bg: rgba(22, 163, 74, 0.12);
-  --green-bg-default: rgba(22, 163, 74, 0.15);
-  --green-bg-hover: rgba(22, 163, 74, 0.19);
-  --green-bg-active: rgba(22, 163, 74, 0.24);
-  --green-bg-strong: rgba(22, 163, 74, 0.32);
+  --green-bg-subtle: rgba(22, 163, 74, 0.09);
+  --green-bg-faint: rgba(22, 163, 74, 0.13);
+  --green-bg: rgba(22, 163, 74, 0.16);
+  --green-bg-default: rgba(22, 163, 74, 0.2);
+  --green-bg-hover: rgba(22, 163, 74, 0.25);
+  --green-bg-active: rgba(22, 163, 74, 0.31);
+  --green-bg-strong: rgba(22, 163, 74, 0.42);
   --green-border-subtle: rgba(22, 163, 74, 0.2);
   --green-border: rgba(22, 163, 74, 0.36);
   --green-border-strong: rgba(22, 163, 74, 0.6);
   --green-border-solid: rgba(22, 163, 74, 0.95);
 
   /* Blue rgba tiers (light theme) */
-  --blue-bg-subtle: rgba(37, 99, 235, 0.07);
-  --blue-bg-faint: rgba(37, 99, 235, 0.1);
-  --blue-bg: rgba(37, 99, 235, 0.12);
-  --blue-bg-default: rgba(37, 99, 235, 0.15);
-  --blue-bg-hover: rgba(37, 99, 235, 0.19);
-  --blue-bg-active: rgba(37, 99, 235, 0.24);
-  --blue-bg-strong: rgba(37, 99, 235, 0.32);
+  --blue-bg-subtle: rgba(37, 99, 235, 0.09);
+  --blue-bg-faint: rgba(37, 99, 235, 0.13);
+  --blue-bg: rgba(37, 99, 235, 0.16);
+  --blue-bg-default: rgba(37, 99, 235, 0.2);
+  --blue-bg-hover: rgba(37, 99, 235, 0.25);
+  --blue-bg-active: rgba(37, 99, 235, 0.31);
+  --blue-bg-strong: rgba(37, 99, 235, 0.42);
   --blue-border-subtle: rgba(37, 99, 235, 0.2);
   --blue-border: rgba(37, 99, 235, 0.36);
   --blue-border-strong: rgba(37, 99, 235, 0.6);
@@ -471,26 +497,26 @@
   --blue-light-border-solid: rgba(37, 99, 235, 0.9);
 
   /* Yellow rgba tiers (light theme) */
-  --yellow-bg-subtle: rgba(234, 170, 8, 0.11);
-  --yellow-bg-faint: rgba(234, 170, 8, 0.15);
-  --yellow-bg: rgba(234, 170, 8, 0.18);
-  --yellow-bg-default: rgba(234, 170, 8, 0.22);
-  --yellow-bg-hover: rgba(234, 170, 8, 0.29);
-  --yellow-bg-active: rgba(234, 170, 8, 0.36);
-  --yellow-bg-strong: rgba(234, 170, 8, 0.48);
+  --yellow-bg-subtle: rgba(234, 170, 8, 0.14);
+  --yellow-bg-faint: rgba(234, 170, 8, 0.2);
+  --yellow-bg: rgba(234, 170, 8, 0.23);
+  --yellow-bg-default: rgba(234, 170, 8, 0.29);
+  --yellow-bg-hover: rgba(234, 170, 8, 0.38);
+  --yellow-bg-active: rgba(234, 170, 8, 0.47);
+  --yellow-bg-strong: rgba(234, 170, 8, 0.62);
   --yellow-border-subtle: rgba(180, 115, 0, 0.2);
   --yellow-border: rgba(180, 115, 0, 0.36);
   --yellow-border-strong: rgba(180, 115, 0, 0.6);
   --yellow-border-solid: rgba(180, 115, 0, 0.95);
 
   /* Red rgba tiers (light theme) */
-  --red-bg-subtle: rgba(220, 38, 38, 0.07);
-  --red-bg-faint: rgba(220, 38, 38, 0.1);
-  --red-bg: rgba(220, 38, 38, 0.12);
-  --red-bg-default: rgba(220, 38, 38, 0.15);
-  --red-bg-hover: rgba(220, 38, 38, 0.19);
-  --red-bg-active: rgba(220, 38, 38, 0.24);
-  --red-bg-strong: rgba(220, 38, 38, 0.32);
+  --red-bg-subtle: rgba(220, 38, 38, 0.09);
+  --red-bg-faint: rgba(220, 38, 38, 0.13);
+  --red-bg: rgba(220, 38, 38, 0.16);
+  --red-bg-default: rgba(220, 38, 38, 0.2);
+  --red-bg-hover: rgba(220, 38, 38, 0.25);
+  --red-bg-active: rgba(220, 38, 38, 0.31);
+  --red-bg-strong: rgba(220, 38, 38, 0.42);
   --red-border-subtle: rgba(220, 38, 38, 0.2);
   --red-border: rgba(220, 38, 38, 0.36);
   --red-border-strong: rgba(220, 38, 38, 0.6);
@@ -510,52 +536,52 @@
   --pink: #ec4899;
 
   /* Orange rgba tiers (light theme) */
-  --orange-bg-subtle: rgba(234, 88, 12, 0.07);
-  --orange-bg-faint: rgba(234, 88, 12, 0.1);
-  --orange-bg: rgba(234, 88, 12, 0.12);
-  --orange-bg-default: rgba(234, 88, 12, 0.15);
-  --orange-bg-hover: rgba(234, 88, 12, 0.19);
-  --orange-bg-active: rgba(234, 88, 12, 0.24);
-  --orange-bg-strong: rgba(234, 88, 12, 0.32);
+  --orange-bg-subtle: rgba(234, 88, 12, 0.09);
+  --orange-bg-faint: rgba(234, 88, 12, 0.13);
+  --orange-bg: rgba(234, 88, 12, 0.16);
+  --orange-bg-default: rgba(234, 88, 12, 0.2);
+  --orange-bg-hover: rgba(234, 88, 12, 0.25);
+  --orange-bg-active: rgba(234, 88, 12, 0.31);
+  --orange-bg-strong: rgba(234, 88, 12, 0.42);
   --orange-border-subtle: rgba(234, 88, 12, 0.2);
   --orange-border: rgba(234, 88, 12, 0.36);
   --orange-border-strong: rgba(234, 88, 12, 0.6);
   --orange-border-solid: rgba(234, 88, 12, 0.95);
 
   /* Cyan rgba tiers (light theme) */
-  --cyan-bg-subtle: rgba(8, 145, 178, 0.07);
-  --cyan-bg-faint: rgba(8, 145, 178, 0.1);
-  --cyan-bg: rgba(8, 145, 178, 0.12);
-  --cyan-bg-default: rgba(8, 145, 178, 0.15);
-  --cyan-bg-hover: rgba(8, 145, 178, 0.19);
-  --cyan-bg-active: rgba(8, 145, 178, 0.24);
-  --cyan-bg-strong: rgba(8, 145, 178, 0.32);
+  --cyan-bg-subtle: rgba(8, 145, 178, 0.09);
+  --cyan-bg-faint: rgba(8, 145, 178, 0.13);
+  --cyan-bg: rgba(8, 145, 178, 0.16);
+  --cyan-bg-default: rgba(8, 145, 178, 0.2);
+  --cyan-bg-hover: rgba(8, 145, 178, 0.25);
+  --cyan-bg-active: rgba(8, 145, 178, 0.31);
+  --cyan-bg-strong: rgba(8, 145, 178, 0.42);
   --cyan-border-subtle: rgba(8, 145, 178, 0.2);
   --cyan-border: rgba(8, 145, 178, 0.36);
   --cyan-border-strong: rgba(8, 145, 178, 0.6);
   --cyan-border-solid: rgba(8, 145, 178, 0.95);
 
   /* Purple rgba tiers (light theme) */
-  --purple-bg-subtle: rgba(147, 51, 234, 0.07);
-  --purple-bg-faint: rgba(147, 51, 234, 0.1);
-  --purple-bg: rgba(147, 51, 234, 0.12);
-  --purple-bg-default: rgba(147, 51, 234, 0.15);
-  --purple-bg-hover: rgba(147, 51, 234, 0.19);
-  --purple-bg-active: rgba(147, 51, 234, 0.24);
-  --purple-bg-strong: rgba(147, 51, 234, 0.32);
+  --purple-bg-subtle: rgba(147, 51, 234, 0.09);
+  --purple-bg-faint: rgba(147, 51, 234, 0.13);
+  --purple-bg: rgba(147, 51, 234, 0.16);
+  --purple-bg-default: rgba(147, 51, 234, 0.2);
+  --purple-bg-hover: rgba(147, 51, 234, 0.25);
+  --purple-bg-active: rgba(147, 51, 234, 0.31);
+  --purple-bg-strong: rgba(147, 51, 234, 0.42);
   --purple-border-subtle: rgba(147, 51, 234, 0.2);
   --purple-border: rgba(147, 51, 234, 0.36);
   --purple-border-strong: rgba(147, 51, 234, 0.6);
   --purple-border-solid: rgba(147, 51, 234, 0.95);
 
   /* Pink rgba tiers (light theme) */
-  --pink-bg-subtle: rgba(219, 39, 119, 0.07);
-  --pink-bg-faint: rgba(219, 39, 119, 0.1);
-  --pink-bg: rgba(219, 39, 119, 0.12);
-  --pink-bg-default: rgba(219, 39, 119, 0.15);
-  --pink-bg-hover: rgba(219, 39, 119, 0.19);
-  --pink-bg-active: rgba(219, 39, 119, 0.24);
-  --pink-bg-strong: rgba(219, 39, 119, 0.32);
+  --pink-bg-subtle: rgba(219, 39, 119, 0.09);
+  --pink-bg-faint: rgba(219, 39, 119, 0.13);
+  --pink-bg: rgba(219, 39, 119, 0.16);
+  --pink-bg-default: rgba(219, 39, 119, 0.2);
+  --pink-bg-hover: rgba(219, 39, 119, 0.25);
+  --pink-bg-active: rgba(219, 39, 119, 0.31);
+  --pink-bg-strong: rgba(219, 39, 119, 0.42);
   --pink-border-subtle: rgba(219, 39, 119, 0.2);
   --pink-border: rgba(219, 39, 119, 0.36);
   --pink-border-strong: rgba(219, 39, 119, 0.6);
@@ -568,30 +594,57 @@
   --vinyl-center-hole: #111111;
 
   --menu-opacity: 95%;
-  --dialog-dim: rgba(28, 28, 42, 0.32);
+  --dialog-dim: rgba(24, 24, 38, 0.46);
 
   --hover-fill: color-mix(in srgb, var(--text-primary) 5%, transparent);
   --hover-fill-strong: color-mix(in srgb, var(--text-primary) 9%, transparent);
   --active-fill: color-mix(in srgb, var(--text-primary) 11%, transparent);
-  --hover-glow: 0 2px 8px color-mix(in srgb, currentColor 14%, transparent);
+  --surface-border: color-mix(in srgb, var(--text-primary) 17%, transparent);
+  --surface-border-hover: color-mix(
+    in srgb,
+    var(--text-primary) 28%,
+    transparent
+  );
+  --lit-edge: inset 0 1px 0 rgb(255 255 255 / 65%);
+  --card-shadow:
+    var(--lit-edge), 0 1px 2px rgb(20 20 40 / 8%), 0 6px 16px rgb(20 20 40 / 7%);
+  --well-shadow: inset 0 1px 3px rgb(20 20 40 / 20%);
+  --button-depth:
+    inset 0 0 0 1px rgb(20 20 40 / 15%), inset 0 1px 0 rgb(255 255 255 / 50%),
+    0 1px 2px rgb(20 20 40 / 16%), 0 0 0 transparent;
+  --hover-glow:
+    inset 0 0 0 1px color-mix(in srgb, currentColor 38%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 50%), 0 3px 7px rgb(20 20 40 / 15%),
+    0 0 10px color-mix(in srgb, currentColor 10%, transparent);
+  --icon-glow: drop-shadow(
+    0 0 3px color-mix(in srgb, currentColor 32%, transparent)
+  );
 
-  --panel-shadow: 0 4px 16px rgb(20 20 35 / 10%), 0 1px 2px rgb(20 20 35 / 6%);
+  --panel-shadow:
+    var(--lit-edge), 0 2px 5px rgb(20 20 40 / 10%),
+    0 12px 32px rgb(20 20 40 / 18%);
   --dialog-shadow:
-    0 12px 32px rgb(20 20 35 / 14%), 0 2px 6px rgb(20 20 35 / 8%);
-  --float-shadow: 0 2px 10px rgb(20 20 35 / 9%);
+    var(--lit-edge), 0 4px 10px rgb(20 20 40 / 10%),
+    0 24px 60px rgb(20 20 40 / 28%);
+  --float-shadow:
+    var(--lit-edge), 0 1px 3px rgb(20 20 40 / 10%),
+    0 6px 18px rgb(20 20 40 / 14%);
 
   color-scheme: light;
 }
 
-/* OLED dark variant — pure black surfaces */
-[data-theme="dark"][data-dark-variant="oled"] {
+/* OLED — pure black surfaces, shared by Dark and Nebula */
+[data-theme="dark"]:is([data-dark-variant="oled"], [data-nebula-oled]) {
   --bg-base: #000000;
   --bg-primary: #000000;
   --bg-secondary: #050505;
-  --bg-elevated: #0a0a0a;
-  --bg-border: #1c1c1c;
   --bg-shimmer: #151515;
   --border-subtle: #242424;
+
+  &:not([data-high-contrast="true"]) {
+    --bg-elevated: #0a0a0a;
+    --bg-border: #1c1c1c;
+  }
 }
 
 /* Transparency checkerboard */

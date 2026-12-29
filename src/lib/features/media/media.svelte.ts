@@ -99,11 +99,15 @@ interface PrefetchEntry {
   /** Versioned display URL, shared with the decoded-image preload. */
   src?: string;
   at?: number;
+  /** Whether image pixels have been preloaded for this entry. */
+  pixelsPreloaded?: boolean;
   meta?: {
     timestamps: VideoMarker[];
     clipBoundaries: ClipBoundary[];
     cutMarkers: CutMarkers;
     chapters: MediaChapter[];
+    /** Chapters were already probed, even if the list is empty. */
+    chaptersLoaded: boolean;
     resumePoint: number | null;
   };
 }
@@ -315,17 +319,46 @@ export function createMedia(
     preloadFlushTimer = undefined;
     if (pendingPixelPreloads.length === 0) return;
     const queued = pendingPixelPreloads.splice(0);
-    for (const entry of queued) preloadImage(entry.path, entry.src);
+    for (const item of queued) {
+      preloadImage(item.path, item.src);
+      const cached = prefetchCache.get(item.path);
+      if (cached && cached.src === item.src) cached.pixelsPreloaded = true;
+    }
+  }
+
+  function requestPixelPreload(path: string, entry: PrefetchEntry) {
+    if (!entry.src) return;
+    // Re-request once the decoded copy was evicted, expired, or cleared.
+    if (entry.pixelsPreloaded && getPreloadedUrl(path) === entry.src) return;
+    if (
+      pathIsVideo(path) ||
+      pathIsAudio(path) ||
+      pathIsPdf(path) ||
+      pathIsComic(path)
+    )
+      return;
+    queuePixelPreload(path, entry.src);
   }
 
   function prefetchFile(path: string, preloadPixels = true): Promise<void> {
-    if (prefetchCache.has(path)) return Promise.resolve();
+    const cached = prefetchCache.get(path);
+    if (cached) {
+      if (preloadPixels) requestPixelPreload(path, cached);
+      return Promise.resolve();
+    }
     // Disc titles can trigger an FFmpeg preparation; only load them on demand.
     if (isDiscPath(path)) return Promise.resolve();
     // Rapid navigation can request the same neighbour twice; join the
     // in-flight prefetch instead of repeating DB, ffprobe and stat work.
     const existing = prefetchInflight.get(path);
-    if (existing) return existing;
+    if (existing) {
+      if (!preloadPixels) return existing;
+      // Upgrade an in-flight metadata-only prefetch to load pixels once it lands.
+      return existing.then(() => {
+        const entry = prefetchCache.get(path);
+        if (entry) requestPixelPreload(path, entry);
+      });
+    }
     const task = prefetchFileData(path, preloadPixels).finally(() => {
       prefetchInflight.delete(path);
     });
@@ -376,6 +409,7 @@ export function createMedia(
           clipBoundaries,
           cutMarkers: parseCutMarkers(metaResult.cut_data),
           chapters,
+          chaptersLoaded: true,
           resumePoint,
         };
       } else if (pathIsVideo(path) || pathIsAudio(path)) {
@@ -386,6 +420,7 @@ export function createMedia(
           clipBoundaries: lsReadClipBoundaries(path),
           cutMarkers: { start: null, end: null },
           chapters: chaptersResult ?? [],
+          chaptersLoaded: true,
           resumePoint: lsLoadResumePoint(path),
         };
       }
@@ -399,16 +434,7 @@ export function createMedia(
       // Fetch and decode image pixels now so the next navigation can paint
       // from the decoded-image cache instead of hitting disk. Only immediate
       // neighbours are worth the memory; ±2 is metadata-only.
-      if (
-        preloadPixels &&
-        entry.src &&
-        !pathIsVideo(path) &&
-        !pathIsAudio(path) &&
-        !pathIsPdf(path) &&
-        !pathIsComic(path)
-      ) {
-        queuePixelPreload(path, entry.src);
-      }
+      if (preloadPixels) requestPixelPreload(path, entry);
 
       // Pre-warm stat cache — displayFile checks this before IPC
       if (!statCache.has(path)) {
@@ -521,8 +547,7 @@ export function createMedia(
       void invokeRemoveThumbnail(path)
         .catch(() => {})
         .finally(() => {
-          requestThumbnail(path, 120);
-          requestThumbnail(path, library.thumbnailSize);
+          requestThumbnail(path);
         });
       library.triggerRescan();
       const queuedIdx = pendingPixelPreloads.findIndex((p) => p.path === path);
@@ -574,7 +599,7 @@ export function createMedia(
     const needsChapters =
       (isVideo || isAudio) &&
       !isDisc &&
-      (!cached?.meta || refresh || (cached.meta.chapters?.length ?? 0) === 0);
+      (!cached?.meta || refresh || !cached.meta.chaptersLoaded);
 
     if (cached?.meta && !refresh) {
       timestamps = cached.meta.timestamps;
@@ -845,6 +870,7 @@ export function createMedia(
     sortMode: "name" | "date-modified" | "size" | "type" = "name",
     sortDesc = false,
     refresh = false,
+    onMediaReady?: () => void,
   ): Promise<void> {
     clearLoadingTimers();
     finishLoadingCalled = false;
@@ -852,9 +878,11 @@ export function createMedia(
     if (isDiscPath(path)) {
       const loaded = await displayFile(path, set, refresh);
       if (loaded) setFileList([path], 0);
+      onMediaReady?.();
       return;
     }
     const loaded = await displayFile(path, set, refresh);
+    onMediaReady?.();
     if (!loaded) return;
     library.addRecent(path);
     try {

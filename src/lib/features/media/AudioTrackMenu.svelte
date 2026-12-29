@@ -63,7 +63,7 @@
       TS_DROP_ANIM_DELAYS_MS[
         Math.min(index, TS_DROP_ANIM_DELAYS_MS.length - 1)
       ];
-    return `animation: tsDropItemPopIn 200ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards; animation-delay: ${delay}ms`;
+    return `animation: tsDropItemPopIn 150ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards; animation-delay: ${delay}ms`;
   }
 
   let outputPanelOpen = $state(false);

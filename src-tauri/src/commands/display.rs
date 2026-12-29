@@ -875,38 +875,22 @@ pub async fn extract_cover_art(
 pub async fn save_cover_art(path: String, output_path: String) -> Result<(), String> {
     crate::util::ensure_safe_ffmpeg_output(Path::new(&output_path))?;
     tauri::async_runtime::spawn_blocking(move || {
-        let output = ffmpeg_command()
-            .args([
-                "-y",
-                "-hide_banner",
-                "-loglevel",
-                "error",
-                "-i",
-                &path,
-                "-an",
-                "-map",
-                "0:v:0",
-                "-frames:v",
-                "1",
-                "-c:v",
-                "png",
-                &output_path,
-            ])
-            .output()
-            .map_err(|e| format!("Could not run FFmpeg: {e}"))?;
-
-        if !output.status.success() {
-            let _ = fs::remove_file(&output_path);
-            return Err("NO_COVER".into());
-        }
-
-        match fs::metadata(&output_path) {
-            Ok(metadata) if metadata.len() > 0 => Ok(()),
-            _ => {
-                let _ = fs::remove_file(&output_path);
+        // Staged, so a file without a cover never costs the user the picture
+        // they chose to replace.
+        crate::util::write_staged(Path::new(&output_path), |temp| {
+            let output = ffmpeg_command()
+                .args(["-y", "-hide_banner", "-loglevel", "error", "-i", &path])
+                .args(["-an", "-map", "0:v:0", "-frames:v", "1", "-c:v", "png"])
+                .arg(temp)
+                .output()
+                .map_err(|e| format!("Could not run FFmpeg: {e}"))?;
+            let written = fs::metadata(temp).is_ok_and(|meta| meta.len() > 0);
+            if output.status.success() && written {
+                Ok(())
+            } else {
                 Err("NO_COVER".into())
             }
-        }
+        })
     })
     .await
     .map_err(|e| format!("Thread join error: {e}"))?

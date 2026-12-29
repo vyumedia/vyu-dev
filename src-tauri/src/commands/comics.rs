@@ -1004,15 +1004,65 @@ pub async fn ocr_image(path: String) -> Result<ComicOcrPage, String> {
         .map_err(|e| format!("Thread join error: {e}"))?
 }
 
-/// First page decoded for the shared thumbnail pipeline.
-pub(crate) fn comic_first_page_image(path: &str) -> Result<image::DynamicImage, String> {
+/// Extract raw bytes of the first naturally ordered page for the thumbnail
+/// pipeline. For CBZ (ZIP) archives this opens the archive once and picks the
+/// minimum page without sorting all entries, so WIC can decode and downscale
+/// directly from bytes without constructing a full-resolution `DynamicImage`.
+pub(crate) fn comic_first_page_bytes(path: &str) -> Result<Vec<u8>, String> {
+    let ext = Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+        .unwrap_or_default();
+
+    if ext == "cbz" {
+        let file = File::open(path).map_err(|e| format!("Failed to open CBZ: {e}"))?;
+        let mut archive =
+            zip::ZipArchive::new(file).map_err(|e| format!("Failed to read CBZ: {e}"))?;
+        let mut best: Option<(usize, String)> = None;
+        let limit = archive.len().min(MAX_COMIC_ENTRIES);
+        for index in 0..limit {
+            let Ok(entry) = archive.by_index_raw(index) else {
+                continue;
+            };
+            if entry.is_dir() || entry.size() > MAX_PAGE_BYTES {
+                continue;
+            }
+            let Ok(name) = entry.name() else {
+                continue;
+            };
+            if !is_page_name(&name) {
+                continue;
+            }
+            let replace = match &best {
+                None => true,
+                Some((_, best_name)) => natural_cmp(&name, best_name) == Ordering::Less,
+            };
+            if replace {
+                best = Some((index, name.to_string()));
+            }
+        }
+        let (idx, _) = best.ok_or("Comic archive has no readable pages")?;
+        let entry = archive
+            .by_index(idx)
+            .map_err(|e| format!("Failed to read CBZ page: {e}"))?;
+        let mut bytes = Vec::with_capacity((entry.size() as usize).min(4 * 1024 * 1024));
+        entry
+            .take(MAX_PAGE_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|e| format!("Failed to extract CBZ page: {e}"))?;
+        if bytes.len() as u64 > MAX_PAGE_BYTES {
+            return Err("Comic page exceeds safe size limit".into());
+        }
+        return Ok(bytes);
+    }
+
     let (kind, entries) = page_entries(path)?;
     let entry = entries
         .first()
         .ok_or("Comic archive has no readable pages")?
         .clone();
-    let bytes = read_entry_bytes(path, kind, &entry)?;
-    decode_page(&bytes)
+    read_entry_bytes(path, kind, &entry)
 }
 
 #[cfg(test)]

@@ -478,8 +478,8 @@
     gap: 3px;
     padding: 4px 5px;
     overflow: visible;
-    border-top: 0.5px solid var(--bg-elevated);
-    border-radius: 0 0 12px 12px;
+    border-top: 1px solid var(--surface-border);
+    border-radius: 0 0 var(--panel-radius) var(--panel-radius);
     background: var(--bg-primary);
   }
 
@@ -494,9 +494,9 @@
     min-height: 27px;
     padding: 3px 2px;
     overflow: visible;
-    border: 0.5px solid transparent;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
     color: var(--text-muted);
     font-family: var(--font-family);
     line-height: 1;

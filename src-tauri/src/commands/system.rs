@@ -134,8 +134,8 @@ pub fn recover_pip_window(window: tauri::WebviewWindow) -> bool {
 
 /// Puts the startup window on screen once the frontend has painted.
 #[tauri::command]
-pub fn reveal_window(window: tauri::WebviewWindow, reduced_motion: bool) {
-    crate::state::window::reveal(&window, reduced_motion);
+pub async fn reveal_window(window: tauri::WebviewWindow, reduced_motion: bool) {
+    crate::state::window::reveal(&window, reduced_motion).await;
 }
 
 #[tauri::command]
@@ -675,12 +675,78 @@ fn open_settings_uri(uri: &str) -> Result<(), String> {
 pub fn open_default_apps_settings() -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
+        // NSIS registers Vyu per user. Portable/dev copies have no app page.
+        if read_reg_string(r"Software\RegisteredApplications", "Vyu").is_some()
+            && open_settings_uri("ms-settings:defaultapps?registeredAppUser=Vyu").is_ok()
+        {
+            return Ok(());
+        }
         open_settings_uri("ms-settings:defaultapps")
     }
     #[cfg(not(target_os = "windows"))]
     {
         Err("Default app settings are only supported on Windows.".into())
     }
+}
+
+#[derive(Serialize)]
+pub struct DefaultAppGroup {
+    name: String,
+    extensions: Vec<String>,
+    assigned: Vec<String>,
+}
+
+#[cfg(target_os = "windows")]
+fn is_vyu_default(extension: &str, class: &str) -> bool {
+    use windows::core::{HSTRING, PWSTR};
+    use windows::Win32::UI::Shell::{AssocQueryStringW, ASSOCF_NOTRUNCATE, ASSOCSTR_PROGID};
+
+    let ext = HSTRING::from(format!(".{extension}"));
+    let mut buffer = [0u16; 512];
+    let mut len = buffer.len() as u32;
+    let status = unsafe {
+        AssocQueryStringW(
+            ASSOCF_NOTRUNCATE,
+            ASSOCSTR_PROGID,
+            &ext,
+            None,
+            Some(PWSTR(buffer.as_mut_ptr())),
+            &mut len,
+        )
+    };
+    if status.0 != 0 || len < 2 || len as usize > buffer.len() {
+        return false;
+    }
+    let id = String::from_utf16_lossy(&buffer[..len as usize - 1]);
+    id.eq_ignore_ascii_case(class) || id.eq_ignore_ascii_case(r"Applications\vyu.exe")
+}
+
+#[tauri::command]
+pub async fn default_app_status() -> Result<Vec<DefaultAppGroup>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        tauri::async_runtime::spawn_blocking(|| {
+            // Tauri can omit bundle associations from the runtime config.
+            let config: serde_json::Value =
+                serde_json::from_str(include_str!("../../tauri.conf.json")).map_err(|e| e.to_string())?;
+            let groups: Vec<tauri::utils::config::FileAssociation> =
+                serde_json::from_value(config["bundle"]["fileAssociations"].clone())
+                    .map_err(|e| e.to_string())?;
+            Ok(groups.into_iter().map(|group| {
+                let name = group.name.unwrap_or_default();
+                let extensions: Vec<_> = group.ext.into_iter().map(|ext| ext.0).collect();
+                let assigned = extensions.iter()
+                    .filter(|ext| is_vyu_default(ext, &name))
+                    .cloned()
+                    .collect();
+                DefaultAppGroup { name, extensions, assigned }
+            }).collect())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "windows"))]
+    Err("Default app settings are only supported on Windows.".into())
 }
 
 fn delete_ffmpeg_binaries(dir: &Path) -> Result<u64, String> {

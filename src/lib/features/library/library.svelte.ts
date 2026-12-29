@@ -62,8 +62,6 @@ import {
   savePrivacyHideMetadata,
   loadPrivacyRevealHover,
   savePrivacyRevealHover,
-  loadLibraryThumbnailSize,
-  saveLibraryThumbnailSize,
   loadAllResumePoints,
 } from "$lib/services/storage";
 import { loadResumePositions } from "$lib/services/database";
@@ -105,7 +103,6 @@ import type {
 } from "$lib/shared/types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const THUMBNAIL_SIZES: readonly number[] = [128, 384, 512];
 const RECENT_RETENTION_DAYS: readonly number[] = [0, 7, 30, 90];
 const INVALID_COLLECTION_NAME_CHARS = /[<>:"\/\\|?*\u0000-\u001f\u007f-\u009f]/;
 const RESERVED_COLLECTION_DEVICE_NAME =
@@ -240,7 +237,7 @@ function createLibrary() {
   }
 
   // Stat cache for sort by size/date-modified
-  let stats = $state<Record<string, BatchStatItem>>({});
+  let stats = $state.raw<Record<string, BatchStatItem>>({});
   let statsLoading = $state(false);
 
   // Dividers / Names toggle
@@ -257,9 +254,10 @@ function createLibrary() {
   let privacyRevealTimer: ReturnType<typeof setTimeout> | null = null;
 
   let fileFilters = $state<LibraryFileFilters>(loadLibraryFileFilters());
-  let thumbnailSize = $state(loadLibraryThumbnailSize());
 
-  let resumePoints = $state<Record<string, number>>(loadAllResumePoints());
+  let resumePoints = $state<Record<string, number>>({});
+  let resumeLoaded = false;
+  let resumeFallback: Record<string, number> | null = null;
   let resumeRequestId = 0;
 
   let selectedPaths = $state<Record<string, boolean>>({});
@@ -345,10 +343,10 @@ function createLibrary() {
 
   function requestThumbnail(path: string, priority: ThumbPriority = "high") {
     return untrack(() => {
-      const cached = getCachedThumbnail(path, thumbnailSize);
+      const cached = getCachedThumbnail(path);
       if (cached) return cached;
       if (thumbnailsPaused()) return "";
-      return requestThumbnailFromCache(path, thumbnailSize, priority);
+      return requestThumbnailFromCache(path, undefined, priority);
     });
   }
 
@@ -358,20 +356,20 @@ function createLibrary() {
   ) {
     untrack(() => {
       if (thumbnailsPaused() || paths.length === 0) return;
-      requestThumbnailsFromCache(paths, thumbnailSize, priority);
+      requestThumbnailsFromCache(paths, undefined, priority);
     });
   }
 
   function thumbnailUrl(path: string) {
-    return getCachedThumbnail(path, thumbnailSize) ?? "";
+    return getCachedThumbnail(path) ?? "";
   }
 
   function isThumbnailFailed(path: string) {
-    return isThumbnailFailedThumbnail(path, thumbnailSize);
+    return isThumbnailFailedThumbnail(path);
   }
 
   function isThumbnailLocked(path: string) {
-    return isThumbnailLockedThumbnail(path, thumbnailSize);
+    return isThumbnailLockedThumbnail(path);
   }
 
   async function loadResumeMarkers() {
@@ -382,11 +380,16 @@ function createLibrary() {
     }
     if (requestId !== resumeRequestId) return;
     resumePoints = points;
+    resumeLoaded = true;
+    resumeFallback = null;
   }
 
   function resumePosition(path: string): number | null {
     if (playbackPrefs.resumeMode === "off") return null;
-    const point = resumePoints[path];
+    const points = resumeLoaded
+      ? resumePoints
+      : (resumeFallback ??= loadAllResumePoints());
+    const point = points[path];
     if (point === undefined || point < playbackPrefs.resumeThreshold)
       return null;
     return point;
@@ -589,14 +592,6 @@ function createLibrary() {
     fileFilters = next;
     saveLibraryFileFilters(next);
     clearSelection();
-  }
-
-  function setThumbnailSize(size: number) {
-    if (!THUMBNAIL_SIZES.includes(size) || size === thumbnailSize) {
-      return;
-    }
-    thumbnailSize = size;
-    saveLibraryThumbnailSize(size);
   }
 
   function setDensity(v: number) {
@@ -1110,10 +1105,6 @@ function createLibrary() {
       return fileFilters;
     },
     setFileKindVisible,
-    get thumbnailSize() {
-      return thumbnailSize;
-    },
-    setThumbnailSize,
     get showCollectionCovers() {
       return true;
     },

@@ -67,8 +67,8 @@ pub const BROWSER_UNSUPPORTED_VIDEO_EXTS_RUST: &[&str] = &[
     "rmvb", "asf", "divx",
 ];
 
-pub const THUMB_SHORT_SIDE: u32 = 120;
-pub const THUMB_JPEG_QUALITY: u8 = 78;
+pub const THUMB_SHORT_SIDE: u32 = 384;
+pub const THUMB_JPEG_QUALITY: u8 = 80;
 
 pub const WINDOW_STATE_FILE: &str = "window-state.json";
 

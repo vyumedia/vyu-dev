@@ -30,7 +30,6 @@
     videoInnerStyle,
     videoControlsStyle,
     panCursor,
-    isGifVideo,
     hoverZone = $bindable("none"),
     tsEditMenuVisible,
     timelineProps,
@@ -55,7 +54,6 @@
     videoInnerStyle: string;
     videoControlsStyle: string;
     panCursor: string;
-    isGifVideo: boolean;
     hoverZone: string;
     tsEditMenuVisible: boolean;
     timelineProps: Record<string, unknown>;
@@ -148,7 +146,6 @@
   <div
     class="video-controls"
     style={videoControlsStyle}
-    class:gif-only={isGifVideo}
     class:editor-open={tsEditMenuVisible}
   >
     <Controls fullscreen={false} {timelineProps} {playbackProps} />

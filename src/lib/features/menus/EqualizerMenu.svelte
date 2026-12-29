@@ -63,32 +63,6 @@
     "var(--pink)",
   ] as const;
 
-  const BAND_BG = [
-    "var(--red-bg-default)",
-    "var(--red-bg-default)",
-    "var(--orange-bg-default)",
-    "var(--yellow-bg-default)",
-    "var(--green-bg-default)",
-    "var(--cyan-bg-default)",
-    "var(--blue-bg-default)",
-    "var(--purple-bg-default)",
-    "var(--pink-bg-default)",
-    "var(--pink-bg-default)",
-  ] as const;
-
-  const BAND_BORDER = [
-    "var(--red-border)",
-    "var(--red-border)",
-    "var(--orange-border)",
-    "var(--yellow-border)",
-    "var(--green-border)",
-    "var(--cyan-border)",
-    "var(--blue-light-border)",
-    "var(--purple-border)",
-    "var(--pink-border)",
-    "var(--pink-border)",
-  ] as const;
-
   const audioPresets: Record<string, number[]> = {
     Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     "Bass Boost": [8, 6, 5, 3, 1, 0, 0, -1, -1, 0],
@@ -137,6 +111,21 @@
   }
 
   const TRACK_HEIGHT = 100;
+  // Distance from the top of a band to its track (label plus gap), so the curve
+  // passes through the middle of every knob.
+  const TRACK_TOP = 15;
+
+  // Presets and reset glide into place; dragging stays immediate.
+  let gliding = $state(false);
+  let glideTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function glide() {
+    gliding = true;
+    clearTimeout(glideTimer);
+    glideTimer = setTimeout(() => (gliding = false), 260);
+  }
+
+  $effect(() => () => clearTimeout(glideTimer));
 
   function knobY(val: number): number {
     const ratio = (val + 12) / 24;
@@ -146,15 +135,18 @@
   function applyPreset(name: string) {
     const values = presets[name];
     if (values) {
+      glide();
       eqStore.applyPreset(name, values);
     }
   }
 
   function resetAll() {
+    glide();
     eqStore.resetAll();
   }
 
   function handleBandInput(index: number, e: Event) {
+    gliding = false;
     const target = e.target as HTMLInputElement;
     eqStore.setBand(index, Number(target.value));
   }
@@ -164,7 +156,7 @@
     const startX = 19;
     const points: [number, number][] = eqStore.bands.map((val, i) => [
       startX + i * gap,
-      knobY(val) + 12,
+      knobY(val) + TRACK_TOP,
     ]);
     if (points.length < 2) return "";
     let d = `M ${points[0][0]},${points[0][1]}`;
@@ -183,10 +175,10 @@
     const startX = 19;
     const points: [number, number][] = eqStore.bands.map((val, i) => [
       startX + i * gap,
-      knobY(val) + 12,
+      knobY(val) + TRACK_TOP,
     ]);
     if (points.length < 2) return "";
-    let d = `M ${points[0][0]},${TRACK_HEIGHT / 2 + 12}`;
+    let d = `M ${points[0][0]},${TRACK_HEIGHT / 2 + TRACK_TOP}`;
     d += ` L ${points[0][0]},${points[0][1]}`;
     for (let i = 1; i < points.length; i++) {
       const prev = points[i - 1];
@@ -195,7 +187,7 @@
       const cpx2 = prev[0] + (curr[0] - prev[0]) * 0.5;
       d += ` C ${cpx1},${prev[1]} ${cpx2},${curr[1]} ${curr[0]},${curr[1]}`;
     }
-    d += ` L ${points[points.length - 1][0]},${TRACK_HEIGHT / 2 + 12}`;
+    d += ` L ${points[points.length - 1][0]},${TRACK_HEIGHT / 2 + TRACK_TOP}`;
     d += " Z";
     return d;
   });
@@ -405,19 +397,24 @@
         </div>
 
         <div class="eq-bands-card">
-          <div class="eq-bands-area">
+          <div
+            class="eq-bands-area"
+            class:gliding
+            class:bypassed={eqStore.bypass}
+          >
             <svg
               class="eq-curve"
-              viewBox="0 0 {38 * 9 + 38} {TRACK_HEIGHT + 24}"
+              viewBox="0 0 {38 * 9 + 38} {TRACK_HEIGHT + 2 * TRACK_TOP}"
               preserveAspectRatio="none"
             >
               <defs>
                 <linearGradient
                   id="eqCurveGrad"
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="0%"
+                  gradientUnits="userSpaceOnUse"
+                  x1="0"
+                  y1="0"
+                  x2={38 * 10}
+                  y2="0"
                 >
                   <stop
                     offset="0%"
@@ -446,9 +443,14 @@
                   />
                 </linearGradient>
               </defs>
-              <path d={curveFillPath} fill="url(#eqCurveGrad)" opacity="0.12" />
               <path
-                d={curvePath()}
+                style:d={`path("${curveFillPath}")`}
+                fill="url(#eqCurveGrad)"
+                opacity="0.16"
+              />
+              <path
+                class="eq-curve-line"
+                style:d={`path("${curvePath()}")`}
                 fill="none"
                 stroke="url(#eqCurveGrad)"
                 stroke-width="2"
@@ -460,8 +462,10 @@
             {#each BANDS as freq, i}
               {@const val = eqStore.bands[i]}
               {@const pct = ((val + 12) / 24) * 100}
-              <div class="eq-band">
-                <span class="eq-db-label">{formatDb(val)}</span>
+              <div class="eq-band" style:--band={BAND_COLORS[i]}>
+                <span class="eq-db-label" class:boosted={val !== 0}
+                  >{formatDb(val)}</span
+                >
                 <div class="eq-slider-track" style="height: {TRACK_HEIGHT}px;">
                   <div class="eq-slider-center"></div>
                   <div
@@ -474,8 +478,6 @@
                     style:height={val >= 0
                       ? `${TRACK_HEIGHT / 2 - knobY(val)}px`
                       : `${knobY(val) - TRACK_HEIGHT / 2}px`}
-                    style:background={BAND_COLORS[i]}
-                    style:opacity="0.35"
                   ></div>
                   <input
                     type="range"
@@ -488,13 +490,7 @@
                     onchange={() => eqStore.saveForFile()}
                     style:accent-color={BAND_COLORS[i]}
                   />
-                  <div
-                    class="eq-knob"
-                    style:top="{knobY(val)}px"
-                    style:background={BAND_COLORS[i]}
-                    style:border-color={BAND_BORDER[i]}
-                    style:box-shadow="0 0 8px {BAND_BG[i]}"
-                  ></div>
+                  <div class="eq-knob" style:top="{knobY(val)}px"></div>
                 </div>
                 <span class="eq-freq-label">{formatFreq(freq)}</span>
               </div>

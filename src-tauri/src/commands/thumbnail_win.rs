@@ -11,24 +11,32 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
-use windows::core::{Interface, HSTRING};
+use windows::core::{Interface, HSTRING, PCWSTR};
 use windows::Win32::Foundation::SIZE;
-use windows::Win32::Graphics::Gdi::{
-    CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO,
-    BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, HBITMAP,
-};
+use windows::Win32::Graphics::Gdi::{DeleteObject, GetObjectW, BITMAP, HBITMAP, HPALETTE};
 use windows::Win32::Graphics::Imaging::{
-    CLSID_WICImagingFactory, GUID_WICPixelFormat24bppRGB, GUID_WICPixelFormat32bppPBGRA,
-    IWICBitmapFrameDecode, IWICBitmapSource, IWICImagingFactory, WICBitmapDitherTypeNone,
-    WICBitmapInterpolationModeFant, WICBitmapPaletteTypeCustom, WICDecodeMetadataCacheOnDemand,
+    CLSID_WICImagingFactory, GUID_ContainerFormatJpeg, GUID_WICPixelFormat24bppBGR,
+    GUID_WICPixelFormat24bppRGB, GUID_WICPixelFormat32bppBGR, GUID_WICPixelFormat32bppPBGRA,
+    GUID_WICPixelFormat8bppGray, GUID_WICPixelFormatBlackWhite, IWICBitmapFrameDecode,
+    IWICBitmapSource, IWICImagingFactory, WICBitmapDitherTypeNone, WICBitmapEncoderNoCache,
+    WICBitmapIgnoreAlpha, WICBitmapInterpolationModeFant, WICBitmapInterpolationModeLinear,
+    WICBitmapPaletteTypeCustom, WICBitmapTransformFlipHorizontal, WICBitmapTransformFlipVertical,
+    WICBitmapTransformOptions, WICBitmapTransformRotate180, WICBitmapTransformRotate270,
+    WICBitmapTransformRotate90, WICDecodeMetadataCacheOnDemand,
+};
+use windows::Win32::System::Com::StructuredStorage::{
+    CreateStreamOnHGlobal, GetHGlobalFromStream, IPropertyBag2, PropVariantClear, PROPBAG2,
+    PROPVARIANT,
 };
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER,
-    COINIT_APARTMENTTHREADED,
+    COINIT_APARTMENTTHREADED, STATFLAG_NONAME, STATSTG,
 };
+use windows::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
 use windows::Win32::System::Threading::{
     GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
 };
+use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Shell::{
     IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF, SIIGBF_BIGGERSIZEOK,
     SIIGBF_INCACHEONLY, SIIGBF_THUMBNAILONLY,
@@ -102,13 +110,24 @@ fn with_wic_factory<T>(f: impl FnOnce(&IWICImagingFactory) -> Result<T, String>)
 }
 
 /// Compute target `(nw, nh)` scaling so the short side is `short_side`
-/// (matching Vyu's existing image thumbnail framing), never upscaling.
+/// (matching Vyu's existing image thumbnail framing), NEVER upscaling beyond
+/// original dimensions and capping extreme panoramas/strips at `2 * short_side`
+/// on the long side so pathological aspect ratios cannot allocate gigabytes.
 #[inline]
 pub fn compute_short_side_dims(w: u32, h: u32, short_side: u32) -> (u32, u32) {
     if w == 0 || h == 0 {
         return (1, 1);
     }
-    if w <= short_side && h <= short_side {
+    if short_side == u32::MAX {
+        return (w, h);
+    }
+    let max_long = short_side.saturating_mul(2).max(short_side);
+    // Never upscale either axis. If the short side is already <= target, only
+    // shrink if the long side exceeds the panorama cap.
+    if w <= short_side || h <= short_side {
+        if w > max_long || h > max_long {
+            return compute_fit_dims(w, h, max_long);
+        }
         return (w, h);
     }
     let (nw, nh) = if w > h {
@@ -124,6 +143,9 @@ pub fn compute_short_side_dims(w: u32, h: u32, short_side: u32) -> (u32, u32) {
     } else {
         (short_side, short_side)
     };
+    if nw > max_long || nh > max_long {
+        return compute_fit_dims(w, h, max_long);
+    }
     (nw.max(1), nh.max(1))
 }
 
@@ -147,12 +169,142 @@ fn compute_fit_dims(w: u32, h: u32, max_dim: u32) -> (u32, u32) {
 }
 
 fn encode_rgb24_jpeg(rgb: &[u8], width: u32, height: u32, quality: u8) -> Result<Vec<u8>, String> {
+    // Prefer Windows WIC's SIMD JPEG encoder directly over the RGB24 buffer
+    // (speeds up WebP, AVIF, and cover-art paths); fall back to pure-Rust
+    // JpegEncoder if WIC is unavailable.
+    if let Ok(stride) = width.checked_mul(3).ok_or(()) {
+        if let Ok(bytes) = with_wic_factory(|factory| unsafe {
+            let bmp = factory
+                .CreateBitmapFromMemory(width, height, &GUID_WICPixelFormat24bppRGB, stride, rgb)
+                .map_err(|e| format!("WIC CreateBitmapFromMemory: {e}"))?;
+            let src: IWICBitmapSource = bmp.cast().map_err(|e| format!("WIC cast bmp: {e}"))?;
+            wic_encode_source_to_jpeg(factory, &src, quality)
+        }) {
+            return Ok(bytes);
+        }
+    }
     let mut out = Vec::with_capacity(((width * height) as usize / 6).max(4096));
     let mut encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, quality);
     encoder
         .encode(rgb, width, height, image::ExtendedColorType::Rgb8)
         .map_err(|e| format!("JPEG encode error: {e}"))?;
     Ok(out)
+}
+
+/// Encode any `IWICBitmapSource` directly to JPEG bytes using Windows WIC's
+/// SIMD JPEG encoder (`GUID_ContainerFormatJpeg`) into an in-memory `IStream`.
+/// Eliminates intermediate BGRA/RGB pixel copies and pure-Rust JPEG encoding.
+unsafe fn wic_encode_source_to_jpeg(
+    factory: &IWICImagingFactory,
+    source: &IWICBitmapSource,
+    quality: u8,
+) -> Result<Vec<u8>, String> {
+    let mem_stream = CreateStreamOnHGlobal(Default::default(), true)
+        .map_err(|e| format!("CreateStreamOnHGlobal: {e}"))?;
+    let encoder = factory
+        .CreateEncoder(&GUID_ContainerFormatJpeg, std::ptr::null())
+        .map_err(|e| format!("WIC CreateEncoder(JPEG): {e}"))?;
+    encoder
+        .Initialize(&mem_stream, WICBitmapEncoderNoCache)
+        .map_err(|e| format!("WIC Encoder Initialize: {e}"))?;
+
+    let mut frame_encode = None;
+    let mut props: Option<IPropertyBag2> = None;
+    encoder
+        .CreateNewFrame(&mut frame_encode, &mut props)
+        .map_err(|e| format!("WIC CreateNewFrame: {e}"))?;
+    let frame_encode = frame_encode.ok_or_else(|| "WIC CreateNewFrame returned None".to_string())?;
+
+    if let Some(ref bag) = props {
+        let name = HSTRING::from("ImageQuality");
+        let prop = PROPBAG2 {
+            pstrName: windows::core::PWSTR(name.as_ptr() as *mut u16),
+            ..Default::default()
+        };
+        let q = (quality.clamp(1, 100) as f32) / 100.0;
+        let val = VARIANT::from(q);
+        let _ = bag.Write(1, &prop, &val);
+    }
+
+    frame_encode
+        .Initialize(props.as_ref())
+        .map_err(|e| format!("WIC FrameEncode Initialize: {e}"))?;
+    frame_encode
+        .WriteSource(source, std::ptr::null())
+        .map_err(|e| format!("WIC WriteSource: {e}"))?;
+    frame_encode
+        .Commit()
+        .map_err(|e| format!("WIC FrameEncode Commit: {e}"))?;
+    encoder
+        .Commit()
+        .map_err(|e| format!("WIC Encoder Commit: {e}"))?;
+
+    let hglobal = GetHGlobalFromStream(&mem_stream)
+        .map_err(|e| format!("GetHGlobalFromStream: {e}"))?;
+    // The memory block can be larger than the JPEG, and its tail holds whatever
+    // was in memory before, so only the stream's own length is copied.
+    let mut stat = STATSTG::default();
+    mem_stream
+        .Stat(&mut stat, STATFLAG_NONAME)
+        .map_err(|e| format!("IStream Stat: {e}"))?;
+    let size = (stat.cbSize as usize).min(GlobalSize(hglobal));
+    if size == 0 {
+        return Err("WIC JPEG encoder produced empty output".into());
+    }
+    let ptr = GlobalLock(hglobal);
+    if ptr.is_null() {
+        return Err("GlobalLock failed".into());
+    }
+    let bytes = std::slice::from_raw_parts(ptr as *const u8, size).to_vec();
+    let _ = GlobalUnlock(hglobal);
+    Ok(bytes)
+}
+
+/// Read EXIF orientation tag (1..=8) from a WIC frame's metadata reader.
+unsafe fn read_wic_exif_orientation(frame: &IWICBitmapFrameDecode) -> u16 {
+    let Ok(reader) = frame.GetMetadataQueryReader() else {
+        return 1;
+    };
+    for query in [
+        windows::core::w!("/app1/ifd/{ushort=274}"),
+        windows::core::w!("/ifd/{ushort=274}"),
+        windows::core::w!("System.Photo.Orientation"),
+    ] {
+        let mut prop = PROPVARIANT::default();
+        if reader
+            .GetMetadataByName(PCWSTR(query.as_ptr()), &mut prop)
+            .is_ok()
+        {
+            let val = u16::try_from(&prop)
+                .ok()
+                .or_else(|| u32::try_from(&prop).ok().map(|v| v as u16));
+            let _ = PropVariantClear(&mut prop);
+            if let Some(v) = val {
+                if (1..=8).contains(&v) {
+                    return v;
+                }
+            }
+        }
+    }
+    1
+}
+
+#[inline]
+fn exif_orientation_to_wic_transform(orientation: u16) -> Option<WICBitmapTransformOptions> {
+    match orientation {
+        2 => Some(WICBitmapTransformFlipHorizontal),
+        3 => Some(WICBitmapTransformRotate180),
+        4 => Some(WICBitmapTransformFlipVertical),
+        5 => Some(WICBitmapTransformOptions(
+            WICBitmapTransformRotate90.0 | WICBitmapTransformFlipHorizontal.0,
+        )),
+        6 => Some(WICBitmapTransformRotate90),
+        7 => Some(WICBitmapTransformOptions(
+            WICBitmapTransformRotate270.0 | WICBitmapTransformFlipHorizontal.0,
+        )),
+        8 => Some(WICBitmapTransformRotate270),
+        _ => None,
+    }
 }
 
 fn wic_frame_to_jpeg(
@@ -172,55 +324,91 @@ fn wic_frame_to_jpeg(
         }
 
         let (nw, nh) = compute_short_side_dims(w, h, short_side);
-        let source: IWICBitmapSource = if nw < w || nh < h {
-            let scaler = factory
-                .CreateBitmapScaler()
-                .map_err(|e| format!("WIC CreateBitmapScaler: {e}"))?;
-            scaler
-                .Initialize(frame, nw, nh, WICBitmapInterpolationModeFant)
-                .map_err(|e| format!("WIC Scaler Initialize: {e}"))?;
-            scaler.cast().map_err(|e| format!("WIC cast scaler: {e}"))?
+
+        // Fast path for huge camera photos: if the image carries an embedded
+        // preview thumbnail whose dimensions are ALREADY >= target `(nw, nh)`,
+        // downscale that instead of decoding 24–48 MP. Never accept undersized
+        // previews so visual crispness is preserved.
+        let base_source: IWICBitmapSource = if short_side != u32::MAX && w.min(h) > short_side * 2 {
+            if let Ok(thumb) = frame.GetThumbnail() {
+                let mut tw = 0u32;
+                let mut th = 0u32;
+                if thumb.GetSize(&mut tw, &mut th).is_ok()
+                    && tw >= nw
+                    && th >= nh
+                    && (tw < w || th < h)
+                {
+                    thumb
+                } else {
+                    frame.cast().map_err(|e| format!("WIC cast frame: {e}"))?
+                }
+            } else {
+                frame.cast().map_err(|e| format!("WIC cast frame: {e}"))?
+            }
         } else {
             frame.cast().map_err(|e| format!("WIC cast frame: {e}"))?
         };
 
-        // Check if source format might carry alpha. Converting to 32bppPBGRA
-        // automatically premultiplies alpha onto black (0, 0, 0) in SIMD!
+        let mut bw = w;
+        let mut bh = h;
+        let _ = base_source.GetSize(&mut bw, &mut bh);
+
+        let scaled: IWICBitmapSource = if nw < bw || nh < bh {
+            let scaler = factory
+                .CreateBitmapScaler()
+                .map_err(|e| format!("WIC CreateBitmapScaler: {e}"))?;
+            // Use Fant when shrinking moderately, Linear when shrinking steeply
+            // or for thumbnails where WIC's JPEG DCT pre-scale already averages.
+            let mode = if bw / nw.max(1) >= 4 && bh / nh.max(1) >= 4 {
+                WICBitmapInterpolationModeLinear
+            } else {
+                WICBitmapInterpolationModeFant
+            };
+            scaler
+                .Initialize(&base_source, nw, nh, mode)
+                .map_err(|e| format!("WIC Scaler Initialize: {e}"))?;
+            scaler.cast().map_err(|e| format!("WIC cast scaler: {e}"))?
+        } else {
+            base_source
+        };
+
+        // Apply EXIF orientation on the already-downscaled thumbnail (nearly free).
+        let oriented: IWICBitmapSource =
+            if let Some(transform) = exif_orientation_to_wic_transform(read_wic_exif_orientation(frame))
+            {
+                if let Ok(rotator) = factory.CreateBitmapFlipRotator() {
+                    if rotator.Initialize(&scaled, transform).is_ok() {
+                        rotator.cast().unwrap_or(scaled)
+                    } else {
+                        scaled
+                    }
+                } else {
+                    scaled
+                }
+            } else {
+                scaled
+            };
+
         let pixel_format = frame
             .GetPixelFormat()
             .unwrap_or(GUID_WICPixelFormat32bppPBGRA);
-        let is_opaque_rgb = pixel_format == GUID_WICPixelFormat24bppRGB;
+        let is_opaque = pixel_format == GUID_WICPixelFormat24bppBGR
+            || pixel_format == GUID_WICPixelFormat24bppRGB
+            || pixel_format == GUID_WICPixelFormat32bppBGR
+            || pixel_format == GUID_WICPixelFormat8bppGray
+            || pixel_format == GUID_WICPixelFormatBlackWhite;
 
-        let converter = factory
-            .CreateFormatConverter()
-            .map_err(|e| format!("WIC CreateFormatConverter: {e}"))?;
-
-        if is_opaque_rgb {
-            converter
-                .Initialize(
-                    &source,
-                    &GUID_WICPixelFormat24bppRGB,
-                    WICBitmapDitherTypeNone,
-                    None,
-                    0.0,
-                    WICBitmapPaletteTypeCustom,
-                )
-                .map_err(|e| format!("WIC FormatConverter(RGB24): {e}"))?;
-            let stride = nw
-                .checked_mul(3)
-                .ok_or_else(|| "Stride overflow".to_string())?;
-            let buf_len = (stride as usize)
-                .checked_mul(nh as usize)
-                .ok_or_else(|| "Buffer size overflow".to_string())?;
-            let mut rgb = vec![0u8; buf_len];
-            converter
-                .CopyPixels(std::ptr::null(), stride, &mut rgb)
-                .map_err(|e| format!("WIC CopyPixels(RGB24): {e}"))?;
-            encode_rgb24_jpeg(&rgb, nw, nh, quality)
+        let ready_source: IWICBitmapSource = if is_opaque {
+            oriented
         } else {
-            converter
+            // Premultiply alpha onto black (0, 0, 0) in SIMD, then drop alpha
+            // to 24bppBGR so the WIC JPEG encoder encodes the flattened RGB.
+            let premul = factory
+                .CreateFormatConverter()
+                .map_err(|e| format!("WIC CreateFormatConverter(PBGRA): {e}"))?;
+            premul
                 .Initialize(
-                    &source,
+                    &oriented,
                     &GUID_WICPixelFormat32bppPBGRA,
                     WICBitmapDitherTypeNone,
                     None,
@@ -228,27 +416,26 @@ fn wic_frame_to_jpeg(
                     WICBitmapPaletteTypeCustom,
                 )
                 .map_err(|e| format!("WIC FormatConverter(PBGRA): {e}"))?;
-            let stride = nw
-                .checked_mul(4)
-                .ok_or_else(|| "Stride overflow".to_string())?;
-            let buf_len = (stride as usize)
-                .checked_mul(nh as usize)
-                .ok_or_else(|| "Buffer size overflow".to_string())?;
-            let mut bgra = vec![0u8; buf_len];
-            converter
-                .CopyPixels(std::ptr::null(), stride, &mut bgra)
-                .map_err(|e| format!("WIC CopyPixels(PBGRA): {e}"))?;
+            let premul_src: IWICBitmapSource = premul
+                .cast()
+                .map_err(|e| format!("WIC cast premul: {e}"))?;
+            let to_bgr = factory
+                .CreateFormatConverter()
+                .map_err(|e| format!("WIC CreateFormatConverter(BGR24): {e}"))?;
+            to_bgr
+                .Initialize(
+                    &premul_src,
+                    &GUID_WICPixelFormat24bppBGR,
+                    WICBitmapDitherTypeNone,
+                    None,
+                    0.0,
+                    WICBitmapPaletteTypeCustom,
+                )
+                .map_err(|e| format!("WIC FormatConverter(BGR24): {e}"))?;
+            to_bgr.cast().map_err(|e| format!("WIC cast bgr: {e}"))?
+        };
 
-            // Convert premultiplied BGRA -> RGB (alpha is already flattened over black).
-            let pixel_count = (nw as usize) * (nh as usize);
-            let mut rgb = Vec::with_capacity(pixel_count * 3);
-            for px in bgra.chunks_exact(4) {
-                rgb.push(px[2]);
-                rgb.push(px[1]);
-                rgb.push(px[0]);
-            }
-            encode_rgb24_jpeg(&rgb, nw, nh, quality)
-        }
+        wic_encode_source_to_jpeg(factory, &ready_source, quality)
     }
 }
 
@@ -305,9 +492,8 @@ pub fn decode_bytes_wic_to_jpeg(bytes: &[u8], short_side: u32) -> Result<Vec<u8>
     })
 }
 
-/// Convert a Windows `HBITMAP` into an encoded JPEG, downscaling with fast
-/// box/area averaging if the returned bitmap is significantly larger than
-/// `max_dim`. Always frees `hbitmap` before returning.
+/// Convert a Windows `HBITMAP` into an encoded JPEG via WIC SIMD scaling and
+/// WIC JPEG encoding. Always frees `hbitmap` before returning.
 fn hbitmap_to_jpeg(
     hbitmap: HBITMAP,
     max_dim: u32,
@@ -340,100 +526,25 @@ fn hbitmap_to_jpeg(
             return Err("Shell thumbnail smaller than requested minimum".into());
         }
 
-        let mut bmi = BITMAPINFO {
-            bmiHeader: BITMAPINFOHEADER {
-                biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: w as i32,
-                biHeight: -(h as i32), // top-down DIB
-                biPlanes: 1,
-                biBitCount: 32,
-                biCompression: BI_RGB.0,
-                ..Default::default()
-            },
-            ..Default::default()
-        };
-
-        let dc = CreateCompatibleDC(None);
-        if dc.is_invalid() {
-            return Err("CreateCompatibleDC failed".into());
-        }
-        struct DcGuard(windows::Win32::Graphics::Gdi::HDC);
-        impl Drop for DcGuard {
-            fn drop(&mut self) {
-                unsafe {
-                    let _ = DeleteDC(self.0);
-                }
-            }
-        }
-        let _dc_guard = DcGuard(dc);
-
-        let mut bgra = vec![0u8; (w as usize) * (h as usize) * 4];
-        let lines = GetDIBits(
-            dc,
-            hbitmap,
-            0,
-            h,
-            Some(bgra.as_mut_ptr() as *mut std::ffi::c_void),
-            &mut bmi,
-            DIB_RGB_COLORS,
-        );
-        if lines == 0 {
-            return Err("GetDIBits failed".into());
-        }
-
         let (tw, th) = compute_fit_dims(w, h, max_dim);
-        if tw == w && th == h {
-            let mut rgb = Vec::with_capacity((w as usize) * (h as usize) * 3);
-            for px in bgra.chunks_exact(4) {
-                rgb.push(px[2]);
-                rgb.push(px[1]);
-                rgb.push(px[0]);
-            }
-            encode_rgb24_jpeg(&rgb, w, h, quality)
-        } else {
-            // Fast area-averaging box downscale directly from BGRA -> RGB.
-            let rgb = downscale_bgra_to_rgb(&bgra, w, h, tw, th);
-            encode_rgb24_jpeg(&rgb, tw, th, quality)
-        }
+        with_wic_factory(|factory| {
+            let bmp = factory
+                .CreateBitmapFromHBITMAP(hbitmap, HPALETTE::default(), WICBitmapIgnoreAlpha)
+                .map_err(|e| format!("WIC CreateBitmapFromHBITMAP: {e}"))?;
+            let source: IWICBitmapSource = if tw < w || th < h {
+                let scaler = factory
+                    .CreateBitmapScaler()
+                    .map_err(|e| format!("WIC CreateBitmapScaler(HBITMAP): {e}"))?;
+                scaler
+                    .Initialize(&bmp, tw, th, WICBitmapInterpolationModeFant)
+                    .map_err(|e| format!("WIC Scaler(HBITMAP): {e}"))?;
+                scaler.cast().map_err(|e| format!("WIC cast scaler: {e}"))?
+            } else {
+                bmp.cast().map_err(|e| format!("WIC cast bmp: {e}"))?
+            };
+            wic_encode_source_to_jpeg(factory, &source, quality)
+        })
     }
-}
-
-/// Fast box/area downscale from 32-bit BGRA to 24-bit RGB.
-fn downscale_bgra_to_rgb(src: &[u8], sw: u32, sh: u32, dw: u32, dh: u32) -> Vec<u8> {
-    let mut dst = vec![0u8; (dw as usize) * (dh as usize) * 3];
-    let sw_u = sw as usize;
-    let sh_u = sh as usize;
-    let dw_u = dw as usize;
-    let dh_u = dh as usize;
-
-    for dy in 0..dh_u {
-        let y0 = (dy * sh_u) / dh_u;
-        let y1 = (((dy + 1) * sh_u) / dh_u).max(y0 + 1).min(sh_u);
-        for dx in 0..dw_u {
-            let x0 = (dx * sw_u) / dw_u;
-            let x1 = (((dx + 1) * sw_u) / dw_u).max(x0 + 1).min(sw_u);
-            let mut r = 0u32;
-            let mut g = 0u32;
-            let mut b = 0u32;
-            let mut count = 0u32;
-            for sy in y0..y1 {
-                let row = sy * sw_u;
-                for sx in x0..x1 {
-                    let idx = (row + sx) * 4;
-                    b += src[idx] as u32;
-                    g += src[idx + 1] as u32;
-                    r += src[idx + 2] as u32;
-                    count += 1;
-                }
-            }
-            let out_idx = (dy * dw_u + dx) * 3;
-            let half = count / 2;
-            dst[out_idx] = ((r + half) / count) as u8;
-            dst[out_idx + 1] = ((g + half) / count) as u8;
-            dst[out_idx + 2] = ((b + half) / count) as u8;
-        }
-    }
-    dst
 }
 
 /// Fast single-pass integer box/area downscale + alpha-over-black flattening
@@ -886,45 +997,73 @@ fn find_mp4_covr_atom(file: &mut File, start: u64, end: u64, depth: u8) -> Optio
 
 // ── Fast pure-Rust embedded JPEG preview scanner for camera RAW files ──
 
-/// Scan the first 2 MB of a camera RAW file (CR2, NEF, ARW, DNG, ORF, RW2, etc.)
+/// Scan the beginning of a camera RAW file (CR2, NEF, ARW, DNG, ORF, RW2, etc.)
 /// for an embedded JPEG preview (`FF D8 FF` ... `FF D9`) without spawning
-/// `ffprobe` + `ffmpeg`. Returns the largest valid JPEG segment found (>= 8 KB).
+/// `ffprobe` + `ffmpeg`. Reads 256 KB first and only expands to 2 MB if no
+/// usable preview is found early, avoiding 2 MB reads on every RAW file.
 pub fn extract_raw_embedded_jpeg_fast(path: &Path) -> Option<Vec<u8>> {
-    const SCAN_LIMIT: usize = 2 * 1024 * 1024;
+    const INITIAL_SCAN: usize = 256 * 1024;
+    const MAX_SCAN: usize = 2 * 1024 * 1024;
     const MIN_PREVIEW_LEN: usize = 8 * 1024;
 
     let mut file = File::open(path).ok()?;
-    let mut buf = vec![0u8; SCAN_LIMIT];
+    let mut buf = vec![0u8; INITIAL_SCAN];
     let n = file.read(&mut buf).ok()?;
-    let data = &buf[..n];
+    buf.truncate(n);
 
-    let mut best: Option<&[u8]> = None;
-    let mut i = 12usize; // skip TIFF/RAW container header
-    while i + 4 < data.len() {
-        if data[i] == 0xFF && data[i + 1] == 0xD8 && data[i + 2] == 0xFF {
-            // Find matching EOI (FF D9)
-            let mut j = i + 3;
-            while j + 1 < data.len() {
-                if data[j] == 0xFF && data[j + 1] == 0xD9 {
-                    let slice = &data[i..=j + 1];
-                    if slice.len() >= MIN_PREVIEW_LEN
-                        && best.map_or(true, |b| slice.len() > b.len())
-                    {
-                        best = Some(slice);
+    let find_best = |data: &[u8]| -> Option<(usize, usize)> {
+        let mut best: Option<(usize, usize)> = None;
+        let mut i = 12usize;
+        while i + 4 < data.len() {
+            let Some(rel) = data[i..data.len() - 3].iter().position(|&b| b == 0xFF) else {
+                break;
+            };
+            i += rel;
+            if data[i + 1] == 0xD8 && data[i + 2] == 0xFF {
+                let mut j = i + 3;
+                let mut found_eoi = false;
+                while j + 1 < data.len() {
+                    let Some(eoi_rel) = data[j..data.len() - 1].iter().position(|&b| b == 0xFF)
+                    else {
+                        break;
+                    };
+                    j += eoi_rel;
+                    if data[j + 1] == 0xD9 {
+                        let end = j + 2;
+                        let len = end - i;
+                        if len >= MIN_PREVIEW_LEN
+                            && best.map_or(true, |(bs, be)| len > (be - bs))
+                        {
+                            best = Some((i, end));
+                        }
+                        i = end;
+                        found_eoi = true;
+                        break;
                     }
-                    i = j + 2;
+                    j += 1;
+                }
+                if !found_eoi {
                     break;
                 }
-                j += 1;
+            } else {
+                i += 1;
             }
-            if j + 1 >= data.len() {
-                break;
-            }
-        } else {
-            i += 1;
         }
+        best
+    };
+
+    if let Some((start, end)) = find_best(&buf) {
+        return Some(buf[start..end].to_vec());
     }
-    best.map(|s| s.to_vec())
+    if buf.len() < INITIAL_SCAN {
+        return None;
+    }
+
+    let prev_len = buf.len();
+    buf.resize(MAX_SCAN, 0);
+    let extra = file.read(&mut buf[prev_len..]).ok()?;
+    buf.truncate(prev_len + extra);
+    find_best(&buf).map(|(start, end)| buf[start..end].to_vec())
 }
 
 /// Detect and crop ugly transparent or uniform solid-color top/bottom letterbox
@@ -1031,10 +1170,81 @@ pub fn trim_cover_letterbox_bars(img: &image::DynamicImage) -> image::DynamicIma
     img.clone()
 }
 
-/// Decode raw cover-art bytes, trim ugly transparent/letterbox bars, flatten
-/// alpha over black, and encode as a crisp JPEG (bounded to `max_short_side`).
+/// Decode in-memory image bytes via WIC at a bounded intermediate size into
+/// RGBA8 so cover-art bar detection never allocates full-resolution buffers.
+fn decode_bytes_wic_to_rgba(bytes: &[u8], max_side: u32) -> Result<image::DynamicImage, String> {
+    if bytes.is_empty() {
+        return Err("Empty image buffer".into());
+    }
+    with_wic_factory(|factory| unsafe {
+        let stream = factory
+            .CreateStream()
+            .map_err(|e| format!("WIC CreateStream: {e}"))?;
+        stream
+            .InitializeFromMemory(bytes)
+            .map_err(|e| format!("WIC InitializeFromMemory: {e}"))?;
+        let decoder = factory
+            .CreateDecoderFromStream(&stream, std::ptr::null(), WICDecodeMetadataCacheOnDemand)
+            .map_err(|e| format!("WIC CreateDecoderFromStream: {e}"))?;
+        let frame = decoder
+            .GetFrame(0)
+            .map_err(|e| format!("WIC GetFrame(0): {e}"))?;
+        let mut w = 0u32;
+        let mut h = 0u32;
+        frame
+            .GetSize(&mut w, &mut h)
+            .map_err(|e| format!("WIC GetSize: {e}"))?;
+        if w == 0 || h == 0 || w > IMAGE_MAX_DIMENSION || h > IMAGE_MAX_DIMENSION {
+            return Err("Cover art dimensions out of safe bounds".into());
+        }
+        let (nw, nh) = compute_short_side_dims(w, h, max_side);
+        let source: IWICBitmapSource = if nw < w || nh < h {
+            let scaler = factory
+                .CreateBitmapScaler()
+                .map_err(|e| format!("WIC CreateBitmapScaler: {e}"))?;
+            scaler
+                .Initialize(&frame, nw, nh, WICBitmapInterpolationModeFant)
+                .map_err(|e| format!("WIC Scaler: {e}"))?;
+            scaler.cast().map_err(|e| format!("WIC cast scaler: {e}"))?
+        } else {
+            frame.cast().map_err(|e| format!("WIC cast frame: {e}"))?
+        };
+        let converter = factory
+            .CreateFormatConverter()
+            .map_err(|e| format!("WIC CreateFormatConverter: {e}"))?;
+        converter
+            .Initialize(
+                &source,
+                &windows::Win32::Graphics::Imaging::GUID_WICPixelFormat32bppRGBA,
+                WICBitmapDitherTypeNone,
+                None,
+                0.0,
+                WICBitmapPaletteTypeCustom,
+            )
+            .map_err(|e| format!("WIC FormatConverter(RGBA): {e}"))?;
+        let stride = nw
+            .checked_mul(4)
+            .ok_or_else(|| "Stride overflow".to_string())?;
+        let len = (stride as usize)
+            .checked_mul(nh as usize)
+            .ok_or_else(|| "Buffer overflow".to_string())?;
+        let mut rgba = vec![0u8; len];
+        converter
+            .CopyPixels(std::ptr::null(), stride, &mut rgba)
+            .map_err(|e| format!("WIC CopyPixels(RGBA): {e}"))?;
+        image::RgbaImage::from_raw(nw, nh, rgba)
+            .map(image::DynamicImage::ImageRgba8)
+            .ok_or_else(|| "Invalid RGBA buffer".into())
+    })
+}
+
+/// Decode raw cover-art bytes at bounded size via WIC, trim ugly
+/// transparent/letterbox bars, flatten alpha over black, and encode as a crisp
+/// JPEG (bounded to `max_short_side`).
 pub fn clean_cover_art_bytes_to_jpeg(bytes: &[u8], max_short_side: u32) -> Result<Vec<u8>, String> {
-    let decoded = crate::util::decode_image_bytes(bytes)?;
+    let probe_size = max_short_side.max(512).min(768);
+    let decoded = decode_bytes_wic_to_rgba(bytes, probe_size)
+        .or_else(|_| crate::util::decode_image_bytes(bytes))?;
     let trimmed = trim_cover_letterbox_bars(&decoded);
     encode_dynamic_image_fast_jpeg(&trimmed, max_short_side)
 }

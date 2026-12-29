@@ -26,6 +26,8 @@
     type FeedbackSection,
   } from "$lib/features/menus/menuVisibility.svelte";
   import HelpDialog from "$lib/features/dialogs/HelpDialog.svelte";
+  import { saveLastDialogSection } from "$lib/services/storage";
+  import GuideHost from "$lib/features/guides/GuideHost.svelte";
   import AboutDialog from "$lib/features/dialogs/AboutDialog.svelte";
   import FeedbackDialog from "$lib/features/dialogs/FeedbackDialog.svelte";
   import ShortcutCheatSheet from "$lib/features/keybinds/ShortcutCheatSheet.svelte";
@@ -60,6 +62,7 @@
     fileSrc,
     filePath,
     subtitleBurnPath = "",
+    playbackVolume = 1,
     isRemote,
     fileList,
     currentIndex,
@@ -290,6 +293,7 @@
     fileSrc: string;
     filePath: string;
     subtitleBurnPath?: string;
+    playbackVolume?: number;
     fileList: string[];
     currentIndex: number;
     isVideo: boolean;
@@ -1085,6 +1089,8 @@
     {fileName}
     {filePath}
     {subtitleBurnPath}
+    {playbackSpeed}
+    {playbackVolume}
     {fileExt}
     {fileDimensions}
     {fileSize}
@@ -1310,3 +1316,27 @@
     {onEditorDeleteSegment}
   />
 </main>
+<GuideHost
+  context={viewerStateIsFullscreen || isLoadingFile
+    ? null
+    : editMenuVisible || markupMenuVisible
+      ? "editor"
+      : libraryOpen
+        ? "library"
+        : !filePath
+          ? null
+          : isAudio
+            ? "audio"
+            : isVideo
+              ? "video"
+              : isPdf
+                ? "pdf"
+                : isComic
+                  ? "comic"
+                  : "image"}
+  idle={!filePath && !isLoadingFile && !viewerStateIsFullscreen}
+  openChangelog={() => {
+    saveLastDialogSection("help", "changelog");
+    openHelp();
+  }}
+/>

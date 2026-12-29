@@ -4,15 +4,16 @@ use std::path::{Path, PathBuf};
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 use std::process::Command;
 
-use crate::commands::raw_image::{decode_raw_to_jpeg, is_raw_path, RawTempJpeg};
+use crate::commands::clipboard::decode_any_image;
+use crate::commands::raw_image::{is_raw_path, RawTempJpeg};
 use crate::constants::{
     AUDIO_EXTS_RUST, BROWSER_UNSUPPORTED_IMAGE_EXTS_RUST, BROWSER_UNSUPPORTED_VIDEO_EXTS_RUST,
     DOCUMENT_EXTS_RUST, IMAGE_EXTS_RUST, VIDEO_EXTS_RUST,
 };
 use crate::util::{
-    decode_image_bytes, ensure_safe_ffmpeg_output, ffmpeg_binary_path, ffmpeg_command, ffmpeg_version,
+    ensure_safe_ffmpeg_output, ffmpeg_binary_path, ffmpeg_command, ffmpeg_version,
     ffprobe_binary_path, ffprobe_command, ffprobe_version, hardware_h264_encoders, hash_path_xxh3,
-    linear_light_filter, open_image_auto, resolve_hardware_h264_encoder, resolve_output_path, unique_path,
+    linear_light_filter, resolve_hardware_h264_encoder, resolve_output_path, unique_path,
     write_staged,
 };
 
@@ -208,6 +209,52 @@ fn subtitle_filter(path: &Path) -> String {
     format!("subtitles='{escaped}'")
 }
 
+/// Playback speed and volume baked into an export. The default changes nothing.
+#[derive(Clone, Copy)]
+struct PlaybackAdjust {
+    speed: f64,
+    volume: f64,
+}
+
+impl PlaybackAdjust {
+    fn new(speed: Option<f64>, volume: Option<f64>) -> Self {
+        let clean = |value: Option<f64>, min: f64, max: f64| {
+            value.filter(|v| v.is_finite()).unwrap_or(1.0).clamp(min, max)
+        };
+        Self {
+            speed: clean(speed, 0.1, 10.0),
+            volume: clean(volume, 0.0, 10.0),
+        }
+    }
+
+    fn changes_speed(&self) -> bool {
+        (self.speed - 1.0).abs() > 0.001
+    }
+
+    fn video_filter(&self) -> Option<String> {
+        self.changes_speed()
+            .then(|| format!("setpts=PTS/{:.4}", self.speed))
+    }
+
+    fn audio_filter(&self) -> Option<String> {
+        let mut filters = Vec::new();
+        if self.changes_speed() {
+            // One atempo step only stays clean between 0.5x and 2x.
+            let mut rest = self.speed;
+            while !(0.5..=2.0).contains(&rest) {
+                let step = if rest > 2.0 { 2.0 } else { 0.5 };
+                filters.push(format!("atempo={step:.4}"));
+                rest /= step;
+            }
+            filters.push(format!("atempo={rest:.4}"));
+        }
+        if (self.volume - 1.0).abs() > 0.001 {
+            filters.push(format!("volume={:.4}", self.volume));
+        }
+        (!filters.is_empty()).then(|| filters.join(","))
+    }
+}
+
 fn append_scrub_metadata_args(args: &mut Vec<String>) {
     // Drop global, per-stream, and chapter metadata, and stop the muxer from
     // re-adding encoder/version tags for private sharing.
@@ -237,6 +284,7 @@ fn build_convert_args(
     scrub_metadata: bool,
     encoder: &str,
     subtitle_path: Option<&Path>,
+    playback: PlaybackAdjust,
 ) -> Vec<String> {
     let mut args: Vec<String> = vec![
         "-y".into(),
@@ -246,11 +294,27 @@ fn build_convert_args(
     ];
     if ext == "gif" {
         // Limit decoding so palettegen does not buffer frames past the GIF cap.
-        args.extend(["-t".into(), "30".into()]);
+        args.extend(["-t".into(), (30.0 * playback.speed).to_string()]);
     }
     args.extend(["-i".into(), input.to_string_lossy().to_string()]);
     let bitrate = format!("{audio_bitrate}k");
     let (_, crf) = preset_values(preset);
+    let mut video_filters: Vec<String> = Vec::new();
+
+    if let Some(subtitle) = subtitle_path {
+        if matches!(ext, "mp4" | "mkv" | "webm") {
+            // Before the speed change, so cues keep matching the source time.
+            video_filters.push(subtitle_filter(subtitle));
+        }
+    }
+    if ext != "gif" {
+        if let Some(filter) = linear_light_filter(&input.to_string_lossy()) {
+            video_filters.push(filter.into());
+        }
+    }
+    if !AUDIO_EXTS_RUST.contains(&ext) {
+        video_filters.extend(playback.video_filter());
+    }
 
     match ext {
         "mp4" => {
@@ -286,12 +350,10 @@ fn build_convert_args(
         }
         "gif" => {
             // GIF exports are capped at 30 seconds, 15 FPS, and 720p (no upscaling).
-            args.extend([
-                "-vf".into(),
+            video_filters.push(
                 "fps=15,scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:flags=lanczos,split[s0][s1];[s0]palettegen=max_colors=128[p];[s1][p]paletteuse=dither=bayer".into(),
-                "-loop".into(),
-                "0".into(),
-            ]);
+            );
+            args.extend(["-loop".into(), "0".into()]);
         }
         "png" => {
             args.extend(["-c:v".into(), "png".into()]);
@@ -344,16 +406,17 @@ fn build_convert_args(
         _ => {}
     }
 
-    if let Some(subtitle) = subtitle_path {
-        if matches!(ext, "mp4" | "mkv" | "webm") {
-            args.extend(["-vf".into(), subtitle_filter(subtitle)]);
+    if !video_filters.is_empty() {
+        args.extend(["-vf".into(), video_filters.join(",")]);
+    }
+    if ext != "gif" {
+        if let Some(filter) = playback.audio_filter() {
+            args.extend(["-af".into(), filter]);
         }
     }
-
-    if ext != "gif" {
-        if let Some(filter) = linear_light_filter(&input.to_string_lossy()) {
-            args.extend(["-vf".into(), filter.into()]);
-        }
+    if playback.changes_speed() {
+        // Embedded subtitles keep the source timing and would drift.
+        args.push("-sn".into());
     }
 
     if scrub_metadata {
@@ -363,7 +426,8 @@ fn build_convert_args(
             "-map_metadata".into(),
             "0".into(),
             "-map_chapters".into(),
-            "0".into(),
+            // Chapter times would no longer match.
+            if playback.changes_speed() { "-1" } else { "0" }.into(),
         ]);
     }
 
@@ -385,7 +449,10 @@ pub async fn convert_media(
     gpu_encoding: bool,
     hardware_encoder: Option<String>,
     subtitle_path: Option<String>,
+    playback_speed: Option<f64>,
+    playback_volume: Option<f64>,
 ) -> Result<String, String> {
+    let playback = PlaybackAdjust::new(playback_speed, playback_volume);
     tauri::async_runtime::spawn_blocking(move || {
         let input = PathBuf::from(&path);
         if !input.exists() {
@@ -438,8 +505,7 @@ pub async fn convert_media(
 
         // PSD encoding: FFmpeg has no PSD encoder, so write it directly using the image crate.
         if ext == "psd" {
-            let img =
-                open_image_auto(&input).map_err(|e| format!("Failed to decode image: {e}"))?;
+            let img = decode_any_image(&input.to_string_lossy())?;
             let rgb = img.to_rgb8();
             write_staged(&output_path, |temp| {
                 write_psd_flat(temp, rgb.width(), rgb.height(), &rgb)
@@ -464,6 +530,7 @@ pub async fn convert_media(
                 scrub_metadata,
                 encoder,
                 subtitle.as_deref(),
+                playback,
             );
             let output = ffmpeg_command()
                 .args(&args)
@@ -496,6 +563,8 @@ pub async fn convert_audio_to_waveform_video(
     cover_art_mode: String,
     preset: String,
     scrub_metadata: bool,
+    playback_speed: Option<f64>,
+    playback_volume: Option<f64>,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         convert_audio_to_waveform_video_sync(
@@ -508,6 +577,7 @@ pub async fn convert_audio_to_waveform_video(
             cover_art_mode,
             preset,
             scrub_metadata,
+            PlaybackAdjust::new(playback_speed, playback_volume),
         )
     })
     .await
@@ -524,6 +594,7 @@ fn convert_audio_to_waveform_video_sync(
     cover_art_mode: String,
     preset: String,
     scrub_metadata: bool,
+    playback: PlaybackAdjust,
 ) -> Result<String, String> {
     use std::io::BufRead;
     use tauri::Emitter;
@@ -637,7 +708,8 @@ fn convert_audio_to_waveform_video_sync(
                 None
             }
         })
-        .unwrap_or(0.0);
+        .unwrap_or(0.0)
+        / playback.speed;
 
     // Step 3: Create video from image + audio with progress
     write_staged(&output_path, |staged| {
@@ -678,6 +750,9 @@ fn convert_audio_to_waveform_video_sync(
             "+faststart".into(),
             "-shortest".into(),
         ];
+        if let Some(filter) = playback.audio_filter() {
+            args.extend(["-af".into(), filter]);
+        }
         if scrub_metadata {
             append_scrub_metadata_args(&mut args);
         }
@@ -765,11 +840,7 @@ pub async fn convert_image_to_pdf(
         }
         ensure_safe_ffmpeg_output(&output_path)?;
 
-        let img = if is_raw_path(&input) {
-            decode_image_bytes(&decode_raw_to_jpeg(&input)?)?
-        } else {
-            open_image_auto(&input).map_err(|e| format!("Failed to open image: {e}"))?
-        };
+        let img = decode_any_image(&path)?;
         let rgb = img.to_rgb8();
         let (w, h) = rgb.dimensions();
 
@@ -1081,7 +1152,7 @@ pub async fn open_in_browser(path: String) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{browser_open_allowed, build_convert_args, subtitle_filter};
+    use super::{browser_open_allowed, build_convert_args, subtitle_filter, PlaybackAdjust};
     use std::path::Path;
 
     #[test]
@@ -1131,6 +1202,7 @@ mod tests {
             false,
             "libx264",
             None,
+            PlaybackAdjust::new(None, None),
         );
         let joined = args.join(" ");
         assert!(joined.contains("-t 30"));
@@ -1152,6 +1224,7 @@ mod tests {
             false,
             "libx264",
             Some(subtitle),
+            PlaybackAdjust::new(None, None),
         );
         let joined = video.join(" ");
         assert!(joined.contains("-vf"));
@@ -1167,8 +1240,55 @@ mod tests {
             false,
             "libx264",
             Some(subtitle),
+            PlaybackAdjust::new(None, None),
         );
         assert!(!audio.join(" ").contains("subtitles="));
+    }
+
+    fn args_at(input: &str, ext: &str, speed: f64, volume: f64) -> String {
+        build_convert_args(
+            Path::new(input),
+            Path::new("output"),
+            ext,
+            "Balanced",
+            192,
+            true,
+            false,
+            "libx264",
+            None,
+            PlaybackAdjust::new(Some(speed), Some(volume)),
+        )
+        .join(" ")
+    }
+
+    #[test]
+    fn playback_adjust_changes_speed_and_volume() {
+        let video = args_at("input.mp4", "mp4", 2.0, 0.5);
+        assert!(video.contains("-vf setpts=PTS/2.0000"));
+        assert!(video.contains("-af atempo=2.0000,volume=0.5000"));
+        assert!(video.contains("-sn"));
+        assert!(video.contains("-map_chapters -1"));
+
+        let audio = args_at("input.mp3", "mp3", 0.25, 1.0);
+        assert!(!audio.contains("setpts"));
+        assert!(audio.contains("-af atempo=0.5000,atempo=0.5000"));
+
+        let gif = args_at("input.gif", "gif", 2.0, 0.5);
+        assert!(gif.contains("-t 60"));
+        assert!(gif.contains("-vf setpts=PTS/2.0000,fps=15"));
+        assert!(!gif.contains("-af"));
+    }
+
+    #[test]
+    fn playback_adjust_defaults_change_nothing() {
+        let args = args_at("input.mp4", "mp4", 1.0, 1.0);
+        assert!(!args.contains("-vf"));
+        assert!(!args.contains("-af"));
+        assert!(!args.contains("-sn"));
+        assert!(args.contains("-map_chapters 0"));
+
+        let bad = PlaybackAdjust::new(Some(f64::NAN), Some(-1.0));
+        assert_eq!((bad.speed, bad.volume), (1.0, 0.0));
     }
 
     #[test]
@@ -1183,6 +1303,7 @@ mod tests {
             true,
             "libx264",
             None,
+            PlaybackAdjust::new(None, None),
         );
         let joined = args.join(" ");
         assert!(joined.contains("-map_metadata -1"));

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { gifPlayer } from "$lib/features/media/gifPlayer.svelte";
   import { fly } from "svelte/transition";
   import { tick } from "svelte";
   import Marquee from "$lib/components/Marquee.svelte";
@@ -45,7 +46,6 @@
     navigate: (delta: number) => void;
     isVideo: boolean;
     videoEl: HTMLVideoElement | null;
-    isGifVideo: boolean;
     timelineProps: Record<string, unknown>;
     playbackProps: Record<string, unknown>;
     toggleFullscreen: () => void;
@@ -92,7 +92,6 @@
     navigate,
     isVideo,
     videoEl,
-    isGifVideo,
     timelineProps,
     playbackProps,
     toggleFullscreen,
@@ -531,8 +530,16 @@
         </button>
       </div>
       {#if isVideo && videoEl}
-        <div class="fs-controls" class:gif-only={isGifVideo}>
+        <div class="fs-controls">
           <Controls fullscreen={true} {timelineProps} {playbackProps} />
+        </div>
+      {:else if gifPlayer.active}
+        <div class="fs-controls">
+          <Controls
+            fullscreen={true}
+            timelineProps={gifPlayer.timelineProps(timelineProps)}
+            playbackProps={gifPlayer.playbackProps(playbackProps)}
+          />
         </div>
       {:else}
         <div class="fs-controls image-only">

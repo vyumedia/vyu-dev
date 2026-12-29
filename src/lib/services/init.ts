@@ -1,9 +1,11 @@
 import { appearance } from "$lib/features/theme/appearance.svelte";
+import { guides } from "$lib/features/guides/guides.svelte";
 import { onMount, tick } from "svelte";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { exists, stat } from "@tauri-apps/plugin-fs";
+import { openUrl as openExternalUrl } from "@tauri-apps/plugin-opener";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { powerStatus } from "$lib/features/system/powerStatus.svelte";
 import { systemPrefs } from "$lib/features/system/systemPrefs.svelte";
@@ -59,7 +61,11 @@ export interface InitState {
     initSliderMode: (v: boolean, s: boolean) => void;
     setPlaybackSpeed: (v: number) => void;
   };
-  loadFile: (path: string) => Promise<void>;
+  loadFile: (
+    path: string,
+    refresh?: boolean,
+    opts?: { preservePlayback?: boolean; onMediaReady?: () => void },
+  ) => Promise<void>;
   openUrl: (url: string) => Promise<boolean>;
   setDragDropActive: (active: boolean) => void;
   openLibrary: () => void;
@@ -110,7 +116,6 @@ export function setupInit(s: InitState) {
       s.speedSliderMode.get(),
     );
     s.clips.loadPrefs();
-    s.allowStoredRoots();
     powerStatus.start();
     void trayPrefs.load();
     // A webview reload during PiP leaves the window at mini geometry; restore
@@ -120,15 +125,32 @@ export function setupInit(s: InitState) {
     });
     systemPrefs.setAlwaysOnTop(systemPrefs.alwaysOnTop);
 
+    let storedRootsRequested = false;
+    const ensureStoredRoots = () => {
+      if (storedRootsRequested) return;
+      storedRootsRequested = true;
+      s.allowStoredRoots();
+    };
+
+    let resolveRevealReady!: () => void;
+    const revealReady = new Promise<void>((resolve) => {
+      resolveRevealReady = resolve;
+    });
+
     const initialView = (async () => {
       try {
         const { invoke } = await import("@tauri-apps/api/core");
         const initial = await invoke<string | null>("get_initial_file");
         if (initial) {
-          await s.loadFile(initial);
+          if (guides.active === "setup") resolveRevealReady();
+          await guides.waitForSetup();
+          await s.loadFile(initial, false, {
+            onMediaReady: resolveRevealReady,
+          });
           return;
         }
         if (systemPrefs.startupView === "library") {
+          ensureStoredRoots();
           s.openLibrary();
           return;
         }
@@ -136,16 +158,22 @@ export function setupInit(s: InitState) {
           const last = systemPrefs.lastFile;
           await allowMediaPathSafe(last);
           if (await exists(last)) {
-            await s.loadFile(last);
+            await s.loadFile(last, false, {
+              onMediaReady: resolveRevealReady,
+            });
           } else {
             systemPrefs.clearLastFile();
           }
         }
       } catch (e) {
         console.error("Failed to load initial file:", e);
+      } finally {
+        resolveRevealReady();
       }
     })();
-    void revealWindow(initialView);
+    void revealWindow(
+      Promise.all([locale.ready, revealReady]).then(() => {}),
+    ).finally(ensureStoredRoots);
 
     // A failed SQLite open only degrades history and saved settings, so keep
     // the app usable and offer a bounded retry instead of blocking startup.
@@ -204,10 +232,30 @@ export function setupInit(s: InitState) {
       void invokeCheckForUpdates()
         .then((result) => {
           if (result.status === "update") {
+            const url = result.releaseUrl;
             showToast({
               message: updateStatusMessage(result),
               color: "grey",
               duration: 7000,
+              actions: url
+                ? [
+                    {
+                      label: locale.t("settings.system.cache.open"),
+                      variant: "accent",
+                      onClick: () => {
+                        void openExternalUrl(url).catch((error) =>
+                          showToast({
+                            message: locale.t(
+                              "settings.system.toast.releaseFailed",
+                              { error: String(error) },
+                            ),
+                            color: "red",
+                          }),
+                        );
+                      },
+                    },
+                  ]
+                : [],
             });
           }
         })
@@ -302,8 +350,10 @@ export function setupInit(s: InitState) {
       });
 
     let unlistenOpenFile: () => void = () => {};
-    listen<string>("system:open-file", (event) => {
-      void s.loadFile(event.payload);
+    listen<string>("system:open-file", async (event) => {
+      // The startup file may still be waiting on setup; the newer one wins.
+      await initialView;
+      if (!disposed) void s.loadFile(event.payload);
     })
       .then(async (fn) => {
         if (disposed) {

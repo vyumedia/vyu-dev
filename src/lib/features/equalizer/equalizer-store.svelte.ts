@@ -41,12 +41,12 @@ function createEqualizerStore(): EqualizerStore {
     if (!filePath) return;
     const gen = ++loadGen;
     currentFilePath = filePath;
-    const settings =
-      (await dbLoadEqSettings(filePath).catch(() => null)) ??
-      loadEqSettings(filePath);
+    const dbSettings = await dbLoadEqSettings(filePath).catch(() => null);
     // A newer file started loading while this read was in flight. Do not apply
     // or persist this file's settings under the new current path.
     if (gen !== loadGen) return;
+    const legacySettings = dbSettings ? null : loadEqSettings(filePath);
+    const settings = dbSettings ?? legacySettings;
     if (settings) {
       bands = [...settings.bands];
       bypass = settings.bypass;
@@ -55,8 +55,11 @@ function createEqualizerStore(): EqualizerStore {
       eqEngine.applyValues(settings.bands);
       eqEngine.setOutputGain(settings.outputGain);
       eqEngine.setBypass(settings.bypass);
+      if (legacySettings) {
+        dbSaveEqSettings(filePath, legacySettings).catch(() => {});
+      }
     } else {
-      resetAll();
+      applyDefaultState();
     }
   }
 
@@ -112,12 +115,16 @@ function createEqualizerStore(): EqualizerStore {
     eqEngine.setOutputGain(val);
   }
 
-  function resetAll() {
+  function applyDefaultState() {
     bands = [...BAND_FREQUENCIES].map(() => 0);
     bypass = true;
     outputGain = 0;
     activePreset = "Flat";
     eqEngine.reset();
+  }
+
+  function resetAll() {
+    applyDefaultState();
     saveForFile();
   }
 

@@ -7,11 +7,13 @@
   } from "$lib/shared/constants";
   import { getFileExt } from "$lib/services/files";
   import {
+    CANONICAL_THUMB_SIZE,
+    clearViewportThumbnails,
     getCached,
     isGenerating,
     isThumbnailFailed,
     isThumbnailLocked,
-    requestThumbnails,
+    setViewportThumbnails,
     thumbnailResets,
   } from "$lib/services/thumbnailCache.svelte";
   import { library } from "$lib/features/library/library.svelte";
@@ -42,8 +44,8 @@
   const ITEM_W = 70;
   const ITEM_GAP = 6;
   const ITEM_STEP = ITEM_W + ITEM_GAP;
-  const OVERSCAN = 6;
-  const THUMB_SIZE = 120;
+  const OVERSCAN = 4;
+  const THUMB_SIZE = CANONICAL_THUMB_SIZE;
   const VIDEO_EXTS_SET = new Set(VIDEO_EXTS);
   const AUDIO_EXTS_SET = new Set(AUDIO_EXTS);
   const DOC_COMIC_EXTS_SET = new Set([...DOCUMENT_EXTS, ...COMIC_EXTS]);
@@ -114,13 +116,21 @@
   // Load the rendered strip items immediately as the bar opens so thumbnails
   // are already painted as the slide-in transition finishes.
   $effect(() => {
-    if (!visible) return;
+    if (!visible) {
+      clearViewportThumbnails("thumbnail-bar");
+      return;
+    }
     void thumbnailResets();
-    requestThumbnails(
+    setViewportThumbnails(
+      "thumbnail-bar",
       visibleItems.map((item) => item.path),
+      [],
       THUMB_SIZE,
-      "high",
     );
+  });
+
+  $effect(() => () => {
+    clearViewportThumbnails("thumbnail-bar");
   });
 
   // Fall back when the open transition never reports (mount already open).

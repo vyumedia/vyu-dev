@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { gifPlayer } from "$lib/features/media/gifPlayer.svelte";
   import { fade, fly } from "svelte/transition";
   import { KEYBIND_ACTIONS } from "$lib/features/keybinds/keybindDefinitions";
   import { keybindStore } from "$lib/features/keybinds/keybindStore.svelte";
@@ -67,7 +68,8 @@
     KEYBIND_ACTIONS.flatMap((action) => {
       if (action.context === "system" || !actions[action.id]) return [];
       const meta = ACTION_META[action.id];
-      if (!meta || !actionApplies(meta, fileKind)) return [];
+      const gifPlayback = action.id === "play-pause" && gifPlayer.active;
+      if (!meta || (!gifPlayback && !actionApplies(meta, fileKind))) return [];
       const binding = keybindStore.label(action.id);
       return [
         {

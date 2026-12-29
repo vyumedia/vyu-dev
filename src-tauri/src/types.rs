@@ -1,6 +1,8 @@
-use std::collections::{HashMap, HashSet};
+use std::cmp::Ordering as CmpOrdering;
+use std::collections::{BinaryHeap, HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
-use std::sync::{mpsc, Arc, Mutex as StdMutex, RwLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Condvar, Mutex as StdMutex, RwLock};
 use tokio::sync::{oneshot, Mutex, Semaphore};
 
 use crate::constants::{
@@ -196,18 +198,70 @@ pub struct BatchStatItem {
     pub birthtime_ms: f64,
 }
 
-/// Bounded, below-normal-priority thread pool whose workers initialize COM STA
-/// and WIC once at startup so thumbnail jobs never stall the UI or throttle the PC.
+struct PriorityJob {
+    /// Lower numeric value = higher priority (0 = visible, 1 = lookahead/background).
+    priority: u8,
+    /// Monotonic sequence number. High-priority jobs are popped LIFO (newest
+    /// viewport first); low-priority jobs are popped FIFO.
+    seq: u64,
+    cancel: Arc<AtomicBool>,
+    task: Box<dyn FnOnce() + Send + 'static>,
+}
+
+impl PartialEq for PriorityJob {
+    fn eq(&self, other: &Self) -> bool {
+        self.priority == other.priority && self.seq == other.seq
+    }
+}
+impl Eq for PriorityJob {}
+
+impl PartialOrd for PriorityJob {
+    fn partial_cmp(&self, other: &Self) -> Option<CmpOrdering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for PriorityJob {
+    fn cmp(&self, other: &Self) -> CmpOrdering {
+        // Reverse priority so 0 (high) > 1 (low) in Rust's max-heap.
+        other
+            .priority
+            .cmp(&self.priority)
+            .then_with(|| {
+                if self.priority == 0 {
+                    // Newer high-priority viewport requests jump ahead of older ones.
+                    self.seq.cmp(&other.seq)
+                } else {
+                    other.seq.cmp(&self.seq)
+                }
+            })
+    }
+}
+
+struct PoolQueue {
+    heap: BinaryHeap<PriorityJob>,
+    closed: bool,
+}
+
+/// Bounded, below-normal-priority, cancellation-aware priority thread pool whose
+/// workers initialize COM STA and WIC once at startup so thumbnail jobs never
+/// stall the UI or throttle the PC.
 pub struct ThumbWorkerPool {
-    sender: mpsc::Sender<Box<dyn FnOnce() + Send + 'static>>,
+    queue: Arc<(StdMutex<PoolQueue>, Condvar)>,
+    next_seq: AtomicU64,
 }
 
 impl ThumbWorkerPool {
     pub fn new(name_prefix: &'static str, threads: usize) -> Self {
-        let (tx, rx) = mpsc::channel::<Box<dyn FnOnce() + Send + 'static>>();
-        let rx = Arc::new(StdMutex::new(rx));
+        let queue = Arc::new((
+            StdMutex::new(PoolQueue {
+                heap: BinaryHeap::new(),
+                closed: false,
+            }),
+            Condvar::new(),
+        ));
         for i in 0..threads.max(1) {
-            let rx_c = Arc::clone(&rx);
+            let queue_c = Arc::clone(&queue);
             let _ = std::thread::Builder::new()
                 .name(format!("{name_prefix}-{i}"))
                 .spawn(move || {
@@ -215,35 +269,382 @@ impl ThumbWorkerPool {
                     crate::commands::thumbnail_win::ensure_thread_com();
                     loop {
                         let job = {
-                            let guard = match rx_c.lock() {
+                            let (lock, cvar) = &*queue_c;
+                            let mut guard = match lock.lock() {
                                 Ok(g) => g,
                                 Err(_) => break,
                             };
-                            guard.recv()
+                            loop {
+                                if let Some(item) = guard.heap.pop() {
+                                    if item.cancel.load(Ordering::Relaxed) {
+                                        // Drop cancelled task immediately without waking CPU.
+                                        continue;
+                                    }
+                                    break Some(item);
+                                }
+                                if guard.closed {
+                                    break None;
+                                }
+                                guard = match cvar.wait(guard) {
+                                    Ok(g) => g,
+                                    Err(_) => return,
+                                };
+                            }
                         };
                         match job {
-                            Ok(task) => task(),
-                            Err(_) => break,
+                            Some(item) => {
+                                if !item.cancel.load(Ordering::Relaxed) {
+                                    (item.task)();
+                                }
+                            }
+                            None => break,
                         }
                     }
                 });
         }
-        Self { sender: tx }
+        Self {
+            queue,
+            next_seq: AtomicU64::new(1),
+        }
     }
 
-    pub async fn run<F, R>(&self, f: F) -> Result<R, String>
+    pub async fn run_with_priority<F, R>(
+        &self,
+        priority: u8,
+        cancel: Arc<AtomicBool>,
+        f: F,
+    ) -> Result<R, String>
     where
         F: FnOnce() -> R + Send + 'static,
         R: Send + 'static,
     {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("cancelled".to_string());
+        }
         let (tx, rx) = oneshot::channel();
-        self.sender
-            .send(Box::new(move || {
-                let _ = tx.send(f());
-            }))
-            .map_err(|_| "Thumbnail worker pool closed".to_string())?;
+        let seq = self.next_seq.fetch_add(1, Ordering::Relaxed);
+        {
+            let (lock, cvar) = &*self.queue;
+            let mut guard = lock
+                .lock()
+                .map_err(|_| "Thumbnail worker pool poisoned".to_string())?;
+            if guard.closed {
+                return Err("Thumbnail worker pool closed".to_string());
+            }
+            guard.heap.push(PriorityJob {
+                priority,
+                seq,
+                cancel,
+                task: Box::new(move || {
+                    let _ = tx.send(f());
+                }),
+            });
+            cvar.notify_one();
+        }
         rx.await
-            .map_err(|_| "Thumbnail worker dropped before completing".to_string())
+            .map_err(|_| "cancelled".to_string())
+    }
+}
+
+/// Bounded in-memory cache of compressed JPEG thumbnails keyed by flat `.vyt`
+/// filename. Eliminates the disk read + AES-GCM decrypt round trip when
+/// WebView2 fetches a freshly generated or recently viewed thumbnail via
+/// `vyuthumb://`.
+pub struct ThumbMemCache {
+    max_bytes: usize,
+    inner: StdMutex<ThumbMemCacheInner>,
+}
+
+struct ThumbMemCacheInner {
+    map: HashMap<String, Arc<Vec<u8>>>,
+    order: VecDeque<String>,
+    total_bytes: usize,
+}
+
+impl ThumbMemCache {
+    pub fn new(max_bytes: usize) -> Self {
+        Self {
+            max_bytes,
+            inner: StdMutex::new(ThumbMemCacheInner {
+                map: HashMap::new(),
+                order: VecDeque::new(),
+                total_bytes: 0,
+            }),
+        }
+    }
+
+    pub fn get(&self, name: &str) -> Option<Arc<Vec<u8>>> {
+        let guard = self.inner.lock().ok()?;
+        guard.map.get(name).cloned()
+    }
+
+    pub fn insert(&self, name: String, bytes: Arc<Vec<u8>>) {
+        let len = bytes.len();
+        if len == 0 || len > self.max_bytes / 4 {
+            return;
+        }
+        let Ok(mut guard) = self.inner.lock() else {
+            return;
+        };
+        if let Some(prev) = guard.map.insert(name.clone(), bytes) {
+            guard.total_bytes = guard.total_bytes.saturating_sub(prev.len());
+        } else {
+            guard.order.push_back(name);
+        }
+        guard.total_bytes = guard.total_bytes.saturating_add(len);
+        while guard.total_bytes > self.max_bytes {
+            let Some(oldest) = guard.order.pop_front() else {
+                break;
+            };
+            if let Some(removed) = guard.map.remove(&oldest) {
+                guard.total_bytes = guard.total_bytes.saturating_sub(removed.len());
+            }
+        }
+    }
+
+    pub fn remove_by_hash_prefix(&self, hash: &str) {
+        let prefix = format!("{hash}_");
+        let Ok(mut guard) = self.inner.lock() else {
+            return;
+        };
+        let keys: Vec<String> = guard
+            .map
+            .keys()
+            .filter(|k| k.starts_with(&prefix))
+            .cloned()
+            .collect();
+        for key in keys {
+            if let Some(removed) = guard.map.remove(&key) {
+                guard.total_bytes = guard.total_bytes.saturating_sub(removed.len());
+            }
+        }
+        guard.order.retain(|k| !k.starts_with(&prefix));
+    }
+
+    pub fn clear(&self) {
+        if let Ok(mut guard) = self.inner.lock() {
+            guard.map.clear();
+            guard.order.clear();
+            guard.total_bytes = 0;
+        }
+    }
+}
+
+struct PendingDiskWrite {
+    file_name: String,
+    thumb_path: PathBuf,
+    orig_path: PathBuf,
+    hash: String,
+    jpeg_bytes: Arc<Vec<u8>>,
+    epoch: u64,
+    on_written: Box<dyn FnOnce(u64) + Send + 'static>,
+}
+
+struct DiskWriterQueue {
+    items: VecDeque<PendingDiskWrite>,
+    queued_bytes: usize,
+    active: bool,
+}
+
+/// Single below-normal-priority background writer for encrypted `.src` + `.vyt`
+/// persistence. Keeps pending JPEGs accessible in RAM via `pending` until
+/// committed to disk, and synchronizes commits against `clear`/`remove` via
+/// `commit_lock` + `epoch` so stale writes can never reappear after a clear.
+pub struct ThumbDiskWriter {
+    queue: Arc<(StdMutex<DiskWriterQueue>, Condvar)>,
+    pending: Arc<RwLock<HashMap<String, Arc<Vec<u8>>>>>,
+    commit_lock: Arc<StdMutex<()>>,
+    epoch: Arc<AtomicU64>,
+    known_sources: Arc<RwLock<HashSet<String>>>,
+}
+
+const MAX_PENDING_WRITE_JOBS: usize = 96;
+const MAX_PENDING_WRITE_BYTES: usize = 6 * 1024 * 1024;
+
+impl ThumbDiskWriter {
+    pub fn new(known_sources: Arc<RwLock<HashSet<String>>>) -> Self {
+        let queue = Arc::new((
+            StdMutex::new(DiskWriterQueue {
+                items: VecDeque::new(),
+                queued_bytes: 0,
+                active: false,
+            }),
+            Condvar::new(),
+        ));
+        let pending: Arc<RwLock<HashMap<String, Arc<Vec<u8>>>>> =
+            Arc::new(RwLock::new(HashMap::new()));
+        let commit_lock = Arc::new(StdMutex::new(()));
+        let epoch = Arc::new(AtomicU64::new(1));
+
+        let q_c = Arc::clone(&queue);
+        let p_c = Arc::clone(&pending);
+        let c_c = Arc::clone(&commit_lock);
+        let e_c = Arc::clone(&epoch);
+        let ks_c = Arc::clone(&known_sources);
+
+        let _ = std::thread::Builder::new()
+            .name("vyu-thumb-writer".into())
+            .spawn(move || {
+                crate::commands::thumbnail_win::set_below_normal_thread_priority();
+                loop {
+                    let job = {
+                        let (lock, cvar) = &*q_c;
+                        let mut guard = match lock.lock() {
+                            Ok(g) => g,
+                            Err(_) => break,
+                        };
+                        while guard.items.is_empty() {
+                            guard.active = false;
+                            cvar.notify_all();
+                            guard = match cvar.wait(guard) {
+                                Ok(g) => g,
+                                Err(_) => return,
+                            };
+                        }
+                        let item = guard.items.pop_front().unwrap();
+                        guard.queued_bytes = guard.queued_bytes.saturating_sub(item.jpeg_bytes.len());
+                        guard.active = true;
+                        item
+                    };
+
+                    // Serialize commit against clear/remove invalidation barriers.
+                    let _commit_guard = c_c.lock();
+                    if job.epoch == e_c.load(Ordering::Acquire) {
+                        let still_pending = p_c
+                            .read()
+                            .ok()
+                            .is_some_and(|m| m.contains_key(&job.file_name));
+                        if still_pending {
+                            if crate::commands::thumbnail::persist_thumb_blocking(
+                                &job.thumb_path,
+                                &job.jpeg_bytes,
+                                &job.orig_path,
+                                &job.hash,
+                                &ks_c,
+                            )
+                            .is_ok()
+                            {
+                                (job.on_written)(job.jpeg_bytes.len() as u64);
+                            }
+                            if let Ok(mut map) = p_c.write() {
+                                map.remove(&job.file_name);
+                            }
+                        }
+                    } else if let Ok(mut map) = p_c.write() {
+                        map.remove(&job.file_name);
+                    }
+                }
+            });
+
+        Self {
+            queue,
+            pending,
+            commit_lock,
+            epoch,
+            known_sources,
+        }
+    }
+
+    pub fn get_pending(&self, file_name: &str) -> Option<Arc<Vec<u8>>> {
+        self.pending.read().ok()?.get(file_name).cloned()
+    }
+
+    pub fn has_pending(&self, file_name: &str) -> bool {
+        self.pending
+            .read()
+            .ok()
+            .is_some_and(|m| m.contains_key(file_name))
+    }
+
+    /// Queue an encrypted disk write. Falls back to synchronous commit if the
+    /// bounded queue is saturated so memory stays strictly capped.
+    pub fn enqueue(
+        &self,
+        file_name: String,
+        thumb_path: PathBuf,
+        orig_path: PathBuf,
+        hash: String,
+        jpeg_bytes: Arc<Vec<u8>>,
+        on_written: impl FnOnce(u64) + Send + 'static,
+    ) {
+        let len = jpeg_bytes.len();
+        let current_epoch = self.epoch.load(Ordering::Acquire);
+        {
+            let (lock, cvar) = &*self.queue;
+            if let Ok(mut guard) = lock.lock() {
+                if guard.items.len() < MAX_PENDING_WRITE_JOBS
+                    && guard.queued_bytes.saturating_add(len) <= MAX_PENDING_WRITE_BYTES
+                {
+                    if let Ok(mut map) = self.pending.write() {
+                        map.insert(file_name.clone(), Arc::clone(&jpeg_bytes));
+                    }
+                    guard.queued_bytes = guard.queued_bytes.saturating_add(len);
+                    guard.items.push_back(PendingDiskWrite {
+                        file_name,
+                        thumb_path,
+                        orig_path,
+                        hash,
+                        jpeg_bytes,
+                        epoch: current_epoch,
+                        on_written: Box::new(on_written),
+                    });
+                    // `drain` waits on the same condvar, so waking one could miss the writer.
+                    cvar.notify_all();
+                    return;
+                }
+            }
+        }
+
+        let _commit_guard = self.commit_lock.lock();
+        if current_epoch == self.epoch.load(Ordering::Acquire)
+            && crate::commands::thumbnail::persist_thumb_blocking(
+                &thumb_path,
+                &jpeg_bytes,
+                &orig_path,
+                &hash,
+                &self.known_sources,
+            )
+            .is_ok()
+        {
+            on_written(len as u64);
+        }
+    }
+
+    /// Invalidate any pending writes for a source hash before removing disk files.
+    pub fn invalidate_hash_prefix(&self, hash: &str) {
+        let _commit_guard = self.commit_lock.lock();
+        let prefix = format!("{hash}_");
+        if let Ok(mut map) = self.pending.write() {
+            map.retain(|k, _| !k.starts_with(&prefix));
+        }
+    }
+
+    /// Discard all pending writes and synchronize against any in-progress commit.
+    pub fn clear_all(&self) {
+        let _commit_guard = self.commit_lock.lock();
+        self.epoch.fetch_add(1, Ordering::AcqRel);
+        if let Ok(mut map) = self.pending.write() {
+            map.clear();
+        }
+        let (lock, _) = &*self.queue;
+        if let Ok(mut guard) = lock.lock() {
+            guard.items.clear();
+            guard.queued_bytes = 0;
+        }
+    }
+
+    /// Wait until all currently queued disk writes have committed.
+    pub fn drain(&self) {
+        let (lock, cvar) = &*self.queue;
+        let Ok(mut guard) = lock.lock() else {
+            return;
+        };
+        while !guard.items.is_empty() || guard.active {
+            guard = match cvar.wait(guard) {
+                Ok(g) => g,
+                Err(_) => return,
+            };
+        }
     }
 }
 
@@ -257,27 +658,40 @@ pub struct ThumbState {
     pub preview_sem: Semaphore,
     pub inflight: InFlightRegistry,
     pub preview_inflight: PreviewInFlightRegistry,
-    pub dir_canon_cache: RwLock<HashMap<PathBuf, PathBuf>>,
     pub negative_cache: RwLock<HashSet<String>>,
+    pub known_sources: Arc<RwLock<HashSet<String>>>,
+    pub mem_cache: ThumbMemCache,
+    pub disk_writer: ThumbDiskWriter,
+    pub batch_cancels: StdMutex<HashMap<u64, Arc<AtomicBool>>>,
 }
 
 impl ThumbState {
     pub fn new() -> Self {
-        // Keep background thumbnail generation quiet and non-throttling:
-        // 2 fast below-normal threads (images/audio/RAW) + 1 slow below-normal
-        // thread (videos/comics/FFmpeg) keeps CPU under ~20% while streaming
-        // 120-200 thumbnails/s.
+        // Hardware-adaptive, below-normal-priority worker pools:
+        // stays quiet and cool on 2-4 thread laptops (2 fast / 1 slow) while
+        // scaling cleanly up to 4 fast / 2 slow on multi-core desktops.
+        let cores = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(4);
+        let fast_threads = (cores / 2).clamp(2, 4);
+        let slow_threads = (cores / 4).clamp(1, 2);
+        let known_sources = Arc::new(RwLock::new(HashSet::new()));
+        let disk_writer = ThumbDiskWriter::new(Arc::clone(&known_sources));
         Self {
             image_sem: Semaphore::new(4),
             video_sem: Semaphore::new(2),
             audio_sem: Semaphore::new(2),
-            fast_pool: ThumbWorkerPool::new("vyu-thumb-fast", 2),
-            slow_pool: ThumbWorkerPool::new("vyu-thumb-slow", 1),
+            fast_pool: ThumbWorkerPool::new("vyu-thumb-fast", fast_threads),
+            slow_pool: ThumbWorkerPool::new("vyu-thumb-slow", slow_threads),
             preview_sem: Semaphore::new(1),
             inflight: InFlightRegistry::new(),
             preview_inflight: PreviewInFlightRegistry::new(),
-            dir_canon_cache: RwLock::new(HashMap::new()),
             negative_cache: RwLock::new(HashSet::new()),
+            known_sources,
+            // 12 MiB compressed JPEG cache holds ~400-800 thumbnails in RAM.
+            mem_cache: ThumbMemCache::new(12 * 1024 * 1024),
+            disk_writer,
+            batch_cancels: StdMutex::new(HashMap::new()),
         }
     }
 
@@ -286,6 +700,30 @@ impl ThumbState {
             &self.slow_pool
         } else {
             &self.fast_pool
+        }
+    }
+
+    pub fn register_batch(&self, batch_id: u64) -> Arc<AtomicBool> {
+        let token = Arc::new(AtomicBool::new(false));
+        if let Ok(mut map) = self.batch_cancels.lock() {
+            map.insert(batch_id, Arc::clone(&token));
+        }
+        token
+    }
+
+    pub fn finish_batch(&self, batch_id: u64) {
+        if let Ok(mut map) = self.batch_cancels.lock() {
+            map.remove(&batch_id);
+        }
+    }
+
+    pub fn cancel_batches(&self, batch_ids: &[u64]) {
+        if let Ok(mut map) = self.batch_cancels.lock() {
+            for id in batch_ids {
+                if let Some(token) = map.remove(id) {
+                    token.store(true, Ordering::Relaxed);
+                }
+            }
         }
     }
 }

@@ -308,15 +308,6 @@ const SETTINGS_SEARCH_ALIASES: Record<string, string[]> = {
   ],
   ffmpeg: ["ffmpeg", "binary", "tool", "encoder", "toolchain"],
 
-  previewquality: [
-    "thumbnail",
-    "thumbnails",
-    "preview",
-    "quality",
-    "resolution",
-    "sharp",
-    "fast",
-  ],
   "visible file types": [
     "file",
     "types",

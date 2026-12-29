@@ -79,9 +79,9 @@
     gap: 8px;
     max-width: 260px;
     padding: 6px 8px;
-    border-radius: 10px;
+    border-radius: var(--panel-radius);
     background: var(--bg-secondary);
-    border: 0.5px solid var(--bg-border);
+    border: 1px solid var(--bg-border);
     box-shadow: var(--float-shadow);
     font-family: var(--font-family);
   }
@@ -93,19 +93,25 @@
     width: 26px;
     height: 26px;
     border: none;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     background: var(--green-bg-default);
     color: var(--green);
     cursor: pointer;
     flex-shrink: 0;
     padding: 0;
     transition:
-      background 0.15s,
-      color 0.15s;
+      background-color var(--dur-base) var(--ease-out),
+      color var(--dur-base) var(--ease-out),
+      transform var(--dur-base) var(--ease-out);
   }
 
   .now-playing-btn:hover {
     background: var(--green-bg-active);
+    transform: translateY(var(--lift-y));
+  }
+
+  .now-playing-btn:active {
+    transform: translateY(0) scale(var(--press-scale));
   }
 
   .now-playing-close {

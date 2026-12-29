@@ -74,6 +74,9 @@ fn fade_alpha(opening: bool, progress: f64) -> u8 {
 // Tao registers CS_OWNDC, which rules out WS_EX_LAYERED. Fade a live DWM
 // copy on a temporary, non-activating surface with no opaque backing bitmap.
 // The source stays cloaked until the handoff. Never change WebView2 styles.
+// The surface is created and destroyed within this call, so every Win32 call
+// for it runs on the calling thread. `reveal` calls this on a blocking worker
+// thread so the sleep loop never stalls the UI thread.
 fn fade(window: &tauri::WebviewWindow, opening: bool) {
     use windows::Win32::Foundation::RECT;
     use windows::Win32::Graphics::Dwm::*;
@@ -244,7 +247,18 @@ pub fn show_at_startup(window: &tauri::WebviewWindow, skip: &Arc<AtomicBool>, mi
     });
 }
 
-pub fn reveal(window: &tauri::WebviewWindow, reduced_motion: bool) {
+pub async fn reveal(window: &tauri::WebviewWindow, reduced_motion: bool) {
+    let window = window.clone();
+    if let Err(e) = tauri::async_runtime::spawn_blocking(move || {
+        reveal_blocking(&window, reduced_motion);
+    })
+    .await
+    {
+        eprintln!("Window reveal failed: {e}");
+    }
+}
+
+fn reveal_blocking(window: &tauri::WebviewWindow, reduced_motion: bool) {
     let state = window.state::<Visibility>();
     if state.ready.swap(true, Ordering::AcqRel) {
         return;

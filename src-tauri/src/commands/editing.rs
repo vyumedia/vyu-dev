@@ -637,6 +637,9 @@ pub async fn clear_backups(
         if !dir.exists() {
             return Ok(0);
         }
+        // Another app's file in a custom folder could have the same kind of name,
+        // so those go to the recycle bin, where they can be recovered.
+        let is_custom = backup_root(&app).map_or(true, |root| root != dir);
 
         let entries =
             std::fs::read_dir(&dir).map_err(|e| format!("Failed to read backups: {e}"))?;
@@ -657,10 +660,15 @@ pub async fn clear_backups(
             if !is_backup {
                 continue;
             }
-            if let Ok(meta) = entry.metadata() {
-                freed = freed.saturating_add(meta.len());
+            let size = entry.metadata().map_or(0, |meta| meta.len());
+            let removed = if is_custom {
+                crate::commands::file_ops::trash_file_inner(&path).is_ok()
+            } else {
+                std::fs::remove_file(&path).is_ok()
+            };
+            if removed {
+                freed = freed.saturating_add(size);
             }
-            let _ = std::fs::remove_file(&path);
         }
         Ok(freed)
     })

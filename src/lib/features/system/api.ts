@@ -183,6 +183,16 @@ export function invokeOpenDefaultAppsSettings(): Promise<void> {
   return invoke("open_default_apps_settings");
 }
 
+export interface DefaultAppGroup {
+  name: string;
+  extensions: string[];
+  assigned: string[];
+}
+
+export function invokeDefaultAppStatus(): Promise<DefaultAppGroup[]> {
+  return invoke("default_app_status");
+}
+
 export function invokeRestartApp(): Promise<void> {
   return invoke("restart_app");
 }

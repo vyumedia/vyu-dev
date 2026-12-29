@@ -11,14 +11,12 @@
   import { copyTextToClipboard } from "$lib/services/clipboard";
   import type { FeedbackSection } from "$lib/features/menus/menuVisibility.svelte";
   import {
-    FeedbackNotConfiguredError,
     ISSUE_URL,
     SECURITY_URL,
     submitFeedback,
     type FeedbackPayload,
   } from "./feedback";
 
-  const MAX_CHARS = 200;
   const FIELD_MAX = 500;
   const LONG_MAX = 1200;
 
@@ -150,17 +148,12 @@
     useful: "green",
   };
 
-  const frequencyKeys: Record<Exclude<Frequency, "">, string> = {
-    low: "dialogs.feedback.frequency.low",
-    medium: "dialogs.feedback.frequency.medium",
-    high: "dialogs.feedback.frequency.high",
-  };
-
-  const retentionKeys: Record<Exclude<Retention, "">, string> = {
-    no: "dialogs.feedback.retention.no",
-    maybe: "dialogs.feedback.retention.maybe",
-    yes: "dialogs.feedback.retention.yes",
-  };
+  const topics = [
+    { id: "performance", labelKey: "dialogs.feedback.experience.performance" },
+    { id: "reliability", labelKey: "dialogs.feedback.experience.reliability" },
+    { id: "uiClarity", labelKey: "dialogs.feedback.experience.uiClarity" },
+    ...features,
+  ];
 
   const severityKeys: Record<Exclude<Severity, "">, string> = {
     low: "dialogs.feedback.security.low",
@@ -199,7 +192,6 @@
   let securityDescription = $state("");
   let securitySteps = $state("");
   let securityImpact = $state("");
-  let securityContact = $state("");
 
   const hasBugInput = $derived(
     bugSummary.trim() !== "" && bugWhat.trim() !== "" && bugSteps.trim() !== "",
@@ -217,8 +209,8 @@
       reliability > 0 ||
       uiClarity > 0 ||
       features.some((f) => featureRatings[f.id] !== "") ||
-      painPoint.trim() !== "" ||
-      improvement.trim() !== "" ||
+      painPoint !== "" ||
+      improvement !== "" ||
       frequency !== "" ||
       retention !== "",
   );
@@ -243,128 +235,62 @@
     hoveredStar = 0;
   }
 
-  function ratingLine(label: string, value: number): string {
-    const score = value > 0 ? `${value}/5 · ${t(starLabels[value - 1])}` : "—";
-    return `- **${label}:** ${score}`;
-  }
-
-  function buildFeedbackReport(): string {
-    return [
-      `### ${t("dialogs.feedback.experience.title")}`,
-      "",
-      ratingLine(t("dialogs.feedback.experience.performance"), performance),
-      ratingLine(t("dialogs.feedback.experience.reliability"), reliability),
-      ratingLine(t("dialogs.feedback.experience.uiClarity"), uiClarity),
-      ratingLine(t("dialogs.feedback.experience.overall"), overall),
-      "",
-      `### ${t("dialogs.feedback.features.title")}`,
-      "",
-      ...features.map((f) => {
-        const rating = featureRatings[f.id];
-        return `- **${t(f.labelKey)}:** ${rating ? t(usefulnessKeys[rating]) : "—"}`;
-      }),
-      "",
-      `### ${t("dialogs.feedback.pain.title")}`,
-      "",
-      painPoint.trim() || "—",
-      "",
-      `${t("dialogs.feedback.pain.frequency")}: ${frequency ? t(frequencyKeys[frequency]) : "—"}`,
-      "",
-      `### ${t("dialogs.feedback.future.title")}`,
-      "",
-      improvement.trim() || "—",
-      "",
-      `${t("dialogs.feedback.retention.label")} ${retention ? t(retentionKeys[retention]) : "—"}`,
-      "",
-      `— v${__APP_VERSION__} · ${locale.current}`,
-    ].join("\n");
-  }
-
   function feedbackPayload(): FeedbackPayload {
     return {
       schemaVersion: 1,
-      appVersion: __APP_VERSION__,
-      locale: locale.current,
       ratings: { performance, reliability, uiClarity, overall },
       features: { ...featureRatings },
-      painPoint: painPoint.trim(),
-      improvement: improvement.trim(),
+      painPoint,
+      improvement,
       frequency,
       retention,
     };
   }
 
-  function platformLabel(): string {
-    if (typeof navigator === "undefined") return "—";
-    const data = (
-      navigator as Navigator & { userAgentData?: { platform?: string } }
-    ).userAgentData;
-    return data?.platform || navigator.platform || "—";
-  }
-
-  function diagnosticsLines(): string[] {
+  function buildBugReport(): string {
     return [
-      `- **${t("dialogs.feedback.diagnostics.version")}:** v${__APP_VERSION__}`,
-      `- **${t("dialogs.feedback.diagnostics.platform")}:** ${platformLabel()}`,
-      `- **${t("dialogs.feedback.diagnostics.language")}:** ${locale.current}`,
-    ];
-  }
-
-  function githubIssueUrl(title: string, body: string, label: string): string {
-    return `${ISSUE_URL}?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}&labels=${encodeURIComponent(label)}`;
-  }
-
-  function buildBugUrl(): string {
-    return githubIssueUrl(
       bugSummary.trim(),
-      [
-        `### ${t("dialogs.feedback.bug.what")}`,
-        "",
-        bugWhat.trim() || "—",
-        "",
-        `### ${t("dialogs.feedback.bug.steps")}`,
-        "",
-        bugSteps.trim() || "—",
-        "",
-        `### ${t("dialogs.feedback.bug.expected")}`,
-        "",
-        bugExpected.trim() || "—",
-        "",
-        `### ${t("dialogs.feedback.bug.actual")}`,
-        "",
-        bugActual.trim() || "—",
-        "",
-        `### ${t("dialogs.feedback.diagnostics.title")}`,
-        "",
-        ...diagnosticsLines(),
-      ].join("\n"),
-      "bug",
-    );
+      "",
+      `### ${t("dialogs.feedback.bug.what")}`,
+      "",
+      bugWhat.trim() || "—",
+      "",
+      `### ${t("dialogs.feedback.bug.steps")}`,
+      "",
+      bugSteps.trim() || "—",
+      "",
+      `### ${t("dialogs.feedback.bug.expected")}`,
+      "",
+      bugExpected.trim() || "—",
+      "",
+      `### ${t("dialogs.feedback.bug.actual")}`,
+      "",
+      bugActual.trim() || "—",
+      "",
+      `### ${t("dialogs.feedback.diagnostics.title")}`,
+      "",
+      t("dialogs.feedback.diagnostics.version") + " v" + __APP_VERSION__,
+    ].join("\n");
   }
 
-  function buildFeatureUrl(): string {
-    const title = featureProblem.trim().replace(/\s+/g, " ").slice(0, 80);
-    return githubIssueUrl(
-      title,
-      [
-        `### ${t("dialogs.feedback.feature.problem")}`,
-        "",
-        featureProblem.trim() || "—",
-        "",
-        `### ${t("dialogs.feedback.feature.solution")}`,
-        "",
-        featureSolution.trim() || "—",
-        "",
-        `### ${t("dialogs.feedback.feature.alternatives")}`,
-        "",
-        featureAlternatives.trim() || "—",
-        "",
-        `### ${t("dialogs.feedback.feature.context")}`,
-        "",
-        featureContext.trim() || "—",
-      ].join("\n"),
-      "enhancement",
-    );
+  function buildFeatureReport(): string {
+    return [
+      `### ${t("dialogs.feedback.feature.problem")}`,
+      "",
+      featureProblem.trim() || "—",
+      "",
+      `### ${t("dialogs.feedback.feature.solution")}`,
+      "",
+      featureSolution.trim() || "—",
+      "",
+      `### ${t("dialogs.feedback.feature.alternatives")}`,
+      "",
+      featureAlternatives.trim() || "—",
+      "",
+      `### ${t("dialogs.feedback.feature.context")}`,
+      "",
+      featureContext.trim() || "—",
+    ].join("\n");
   }
 
   function buildSecurityReport(): string {
@@ -384,8 +310,6 @@
       `### ${t("dialogs.feedback.security.impact")}`,
       securityImpact.trim() || "—",
       "",
-      `### ${t("dialogs.feedback.security.contact")}`,
-      securityContact.trim() || "—",
     ].join("\n");
   }
 
@@ -410,7 +334,6 @@
     securityDescription = "";
     securitySteps = "";
     securityImpact = "";
-    securityContact = "";
   }
 
   async function submitFeedbackForm() {
@@ -418,42 +341,29 @@
     sending = true;
     try {
       await submitFeedback(feedbackPayload());
+      showToast({ message: t("dialogs.feedback.toast.sent"), color: "green" });
       reset();
       closeFeedback();
     } catch (e) {
-      if (e instanceof FeedbackNotConfiguredError) {
-        try {
-          await copyTextToClipboard(buildFeedbackReport());
-          showToast({
-            message: t("dialogs.feedback.toast.notConfigured"),
-            color: "grey",
-          });
-        } catch (copyError) {
-          showToast({
-            message: t("dialogs.feedback.toast.sendFailed", {
-              error: String(copyError),
-            }),
-            color: "red",
-          });
-        }
-      } else {
-        showToast({
-          message: t("dialogs.feedback.toast.sendFailed", {
-            error: String(e),
-          }),
-          color: "red",
-        });
-      }
+      showToast({
+        message: t("dialogs.feedback.toast.sendFailed", { error: String(e) }),
+        color: "red",
+      });
     } finally {
       sending = false;
     }
   }
 
-  async function openIssue(url: string, onOpened: () => void) {
+  async function openIssue(
+    report: string,
+    label: string,
+    onOpened: () => void,
+  ) {
     if (sending) return;
     sending = true;
     try {
-      await openUrl(url);
+      await copyTextToClipboard(report);
+      await openUrl(ISSUE_URL + "?labels=" + label);
       onOpened();
       closeFeedback();
     } catch (e) {
@@ -468,12 +378,12 @@
 
   function submitBug() {
     if (!hasBugInput) return;
-    void openIssue(buildBugUrl(), resetBug);
+    void openIssue(buildBugReport(), "bug", resetBug);
   }
 
   function submitFeature() {
     if (!hasFeatureInput) return;
-    void openIssue(buildFeatureUrl(), resetFeature);
+    void openIssue(buildFeatureReport(), "enhancement", resetFeature);
   }
 
   async function copySecurityReport() {
@@ -688,8 +598,10 @@
                   >
                   {t("dialogs.feedback.intro.feedback")}
                 </p>
-                <div class="feedback-section">
-                  <div class="feedback-section-header yellow">
+                <div class="feedback-section" data-feedback="experience">
+                  <div
+                    class="settings-section-header feedback-section-header yellow"
+                  >
                     <svg
                       width="14"
                       height="14"
@@ -808,8 +720,10 @@
                   </div>
                 </div>
 
-                <div class="feedback-section">
-                  <div class="feedback-section-header blue">
+                <div class="feedback-section" data-feedback="usefulness">
+                  <div
+                    class="settings-section-header feedback-section-header blue"
+                  >
                     <svg
                       width="14"
                       height="14"
@@ -895,8 +809,10 @@
                   </div>
                 </div>
 
-                <div class="feedback-section">
-                  <div class="feedback-section-header red">
+                <div class="feedback-section" data-feedback="pain">
+                  <div
+                    class="settings-section-header feedback-section-header red"
+                  >
                     <svg
                       width="14"
                       height="14"
@@ -917,52 +833,29 @@
                     >
                     {t("dialogs.feedback.pain.title")}
                   </div>
-                  <div
-                    class="feedback-field"
-                    class:at-limit={painPoint.length >= MAX_CHARS}
-                  >
-                    <div class="feedback-field-header">
-                      <label for="feedback-pain">
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          ><path
-                            d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
-                          /><line x1="12" y1="9" x2="12" y2="13" /><line
-                            x1="12"
-                            y1="17"
-                            x2="12.01"
-                            y2="17"
-                          /></svg
-                        >
-                        {t("dialogs.feedback.pain.mostLabel")}
-                      </label>
-                      <span class="feedback-field-status">
-                        {#if painPoint.length >= MAX_CHARS}
-                          <span class="feedback-limit-warning"
-                            >{t("dialogs.feedback.limitReached")}</span
+                  <div class="feedback-field">
+                    <div class="feedback-frequency">
+                      <span class="feedback-frequency-label"
+                        >{t("dialogs.feedback.pain.mostLabel")}</span
+                      >
+                      <div
+                        class="feedback-topics"
+                        role="group"
+                        aria-label={t("dialogs.feedback.pain.mostLabel")}
+                      >
+                        {#each topics as topic (topic.id)}
+                          <button
+                            class="feedback-freq-btn red"
+                            class:active={painPoint === topic.id}
+                            aria-pressed={painPoint === topic.id}
+                            onclick={() =>
+                              (painPoint =
+                                painPoint === topic.id ? "" : topic.id)}
+                            >{t(topic.labelKey)}</button
                           >
-                        {:else}
-                          <span class="feedback-char-count">
-                            {painPoint.length} / {MAX_CHARS}
-                          </span>
-                        {/if}
-                      </span>
+                        {/each}
+                      </div>
                     </div>
-                    <textarea
-                      id="feedback-pain"
-                      bind:value={painPoint}
-                      placeholder={t("dialogs.feedback.pain.placeholder")}
-                      rows="2"
-                      maxlength={MAX_CHARS}
-                      onwheel={(e) => e.stopPropagation()}
-                    ></textarea>
                     <div class="feedback-frequency">
                       <span class="feedback-frequency-label"
                         >{t("dialogs.feedback.pain.frequency")}</span
@@ -1034,8 +927,10 @@
                   </div>
                 </div>
 
-                <div class="feedback-section">
-                  <div class="feedback-section-header green">
+                <div class="feedback-section" data-feedback="future">
+                  <div
+                    class="settings-section-header feedback-section-header green"
+                  >
                     <svg
                       width="14"
                       height="14"
@@ -1051,49 +946,29 @@
                     >
                     {t("dialogs.feedback.future.title")}
                   </div>
-                  <div
-                    class="feedback-field"
-                    class:at-limit={improvement.length >= MAX_CHARS}
-                  >
-                    <div class="feedback-field-header">
-                      <label for="feedback-improve">
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          ><polygon
-                            points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"
-                          /></svg
-                        >
-                        {t("dialogs.feedback.future.label")}
-                      </label>
-                      <span class="feedback-field-status">
-                        {#if improvement.length >= MAX_CHARS}
-                          <span class="feedback-limit-warning"
-                            >{t("dialogs.feedback.limitReached")}</span
-                          >
-                        {:else}
-                          <span class="feedback-char-count">
-                            {improvement.length} / {MAX_CHARS}
-                          </span>
-                        {/if}
-                      </span>
-                    </div>
-                    <textarea
-                      id="feedback-improve"
-                      bind:value={improvement}
-                      placeholder={t("dialogs.feedback.future.placeholder")}
-                      rows="2"
-                      maxlength={MAX_CHARS}
-                      onwheel={(e) => e.stopPropagation()}
-                    ></textarea>
-                  </div>
                   <div class="feedback-field">
+                    <div class="feedback-frequency">
+                      <span class="feedback-frequency-label"
+                        >{t("dialogs.feedback.future.label")}</span
+                      >
+                      <div
+                        class="feedback-topics"
+                        role="group"
+                        aria-label={t("dialogs.feedback.future.label")}
+                      >
+                        {#each topics as topic (topic.id)}
+                          <button
+                            class="feedback-freq-btn green"
+                            class:active={improvement === topic.id}
+                            aria-pressed={improvement === topic.id}
+                            onclick={() =>
+                              (improvement =
+                                improvement === topic.id ? "" : topic.id)}
+                            >{t(topic.labelKey)}</button
+                          >
+                        {/each}
+                      </div>
+                    </div>
                     <div class="feedback-frequency">
                       <span class="feedback-frequency-label"
                         >{t("dialogs.feedback.retention.label")}</span
@@ -1207,8 +1082,10 @@
                   >
                   {t("dialogs.feedback.intro.bug")}
                 </p>
-                <div class="feedback-section">
-                  <div class="feedback-section-header red">
+                <div class="feedback-section" data-feedback="bug">
+                  <div
+                    class="settings-section-header feedback-section-header red"
+                  >
                     <svg
                       width="14"
                       height="14"
@@ -1335,8 +1212,10 @@
                   >
                   {t("dialogs.feedback.intro.feature")}
                 </p>
-                <div class="feedback-section">
-                  <div class="feedback-section-header yellow">
+                <div class="feedback-section" data-feedback="feature">
+                  <div
+                    class="settings-section-header feedback-section-header yellow"
+                  >
                     <svg
                       width="14"
                       height="14"
@@ -1439,8 +1318,10 @@
                   >
                   {t("dialogs.feedback.intro.security")}
                 </p>
-                <div class="feedback-section">
-                  <div class="feedback-section-header blue">
+                <div class="feedback-section" data-feedback="security">
+                  <div
+                    class="settings-section-header feedback-section-header blue"
+                  >
                     <svg
                       width="14"
                       height="14"
@@ -1549,18 +1430,6 @@
                       onwheel={(e) => e.stopPropagation()}
                     ></textarea>
                   </div>
-                  <div class="feedback-field">
-                    <div class="feedback-field-header">
-                      <label for="security-contact"
-                        >{t("dialogs.feedback.security.contact")}</label
-                      >
-                    </div>
-                    <input
-                      id="security-contact"
-                      bind:value={securityContact}
-                      maxlength={200}
-                    />
-                  </div>
                 </div>
               {/if}
             </div>
@@ -1570,7 +1439,7 @@
 
       <div class="delete-actions feedback-footer">
         {#if mode === "feedback"}
-          <span class="feedback-privacy">
+          <span class="feedback-privacy survey-privacy">
             <svg
               width="11"
               height="11"
@@ -1620,9 +1489,7 @@
                 d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"
               /></svg
             >
-            {mode === "bug"
-              ? t("dialogs.feedback.bug.footer")
-              : t("dialogs.feedback.githubNote")}
+            {t("dialogs.feedback.githubNote")}
           </span>
           <button
             class="settings-action-btn feedback-send-btn"
@@ -1703,7 +1570,7 @@
                 stroke-linejoin="round"
                 ><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg
               >
-              {t("dialogs.feedback.security.open")}
+              {t("dialogs.feedback.openIssue")}
             </button>
           </div>
         {/if}
@@ -1711,3 +1578,82 @@
     </div>
   </div>
 {/if}
+
+<style>
+  .feedback-field:has(.feedback-topics) {
+    padding: 12px 14px;
+    gap: 12px;
+  }
+
+  .feedback-frequency {
+    margin: 0;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .feedback-frequency-label {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .feedback-topics {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .feedback-frequency button {
+    min-height: 28px;
+    justify-content: center;
+    padding: 5px 6px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .feedback-topics button {
+    grid-column: span 3;
+    border: 1px solid var(--bg-shimmer);
+    border-radius: var(--radius-sm);
+  }
+
+  .feedback-topics button:nth-child(n + 5) {
+    grid-column: span 4;
+  }
+
+  .feedback-topics button.active {
+    border-color: currentColor;
+  }
+
+  .feedback-frequency + .feedback-frequency {
+    border-top: 1px solid var(--surface-border);
+    padding-top: 10px;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .feedback-frequency .feedback-frequency-toggle {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    min-width: 0;
+  }
+
+  .feedback-frequency-toggle button {
+    min-width: 0;
+    padding-inline: 9px;
+  }
+
+  .survey-privacy {
+    color: var(--text-muted);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .survey-privacy svg {
+    width: 14px;
+    height: 14px;
+    color: var(--green);
+  }
+</style>

@@ -196,7 +196,7 @@
     if (mode !== "duplicates" || duplicateGroups.length === 0) return;
     // Every copy in a group has the same content, so one thumbnail per group
     // is enough; the tiles all render that preview.
-    requestThumbnails(duplicateGroups.map(previewPath), 160);
+    requestThumbnails(duplicateGroups.map(previewPath));
   });
 
   function oldestKeeper(group: LibraryDuplicateGroup): string {
@@ -709,7 +709,7 @@
     collageOutput = "";
     clearCollagePreview();
     try {
-      const urls = await awaitThumbnails(files, 240, (done, total) => {
+      const urls = await awaitThumbnails(files, undefined, (done, total) => {
         collageDone = done;
         collageTotal = total;
       });
@@ -1042,7 +1042,7 @@
         <div class="library-tool-card library-dup-groups">
           <div class="library-tool-scroll library-dup-scroll">
             {#each duplicateGroups as group (group.hash)}
-              {@const thumb = getCached(previewPath(group), 160)}
+              {@const thumb = getCached(previewPath(group))}
               <div class="library-dup-group">
                 <div class="library-dup-thumbs library-tool-scroll">
                   {#each group.files as file (file.path)}
@@ -1056,7 +1056,10 @@
                       )}
                       title={library.displayPath(file.path)}
                     >
-                      <span class="library-dup-thumb">
+                      <span
+                        class="library-dup-thumb"
+                        class:privacy-blur={library.privacyMode}
+                      >
                         {#if thumb}
                           <img src={thumb} alt="" />
                         {:else}
@@ -1388,11 +1391,13 @@
               {t("dialogs.dialog.properties.collage.saved")}
             </p>
             {#if collagePreview}
-              <img
-                class="library-tool-preview"
-                src={collagePreview}
-                alt={t("dialogs.dialog.properties.collage.title")}
-              />
+              <div class:privacy-blur={library.privacyMode}>
+                <img
+                  class="library-tool-preview"
+                  src={collagePreview}
+                  alt={t("dialogs.dialog.properties.collage.title")}
+                />
+              </div>
             {/if}
           </div>
         {/if}

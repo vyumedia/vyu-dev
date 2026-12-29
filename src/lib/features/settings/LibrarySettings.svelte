@@ -103,38 +103,6 @@
 
   <SettingsGroup label={t("settings.library.group.display")} icon="layout">
     <SettingsRow
-      label={t("settings.library.previewQuality.label")}
-      demo="library.previewQuality"
-      hint={t("settings.library.previewQuality.hint")}
-    >
-      {#snippet control()}
-        <div
-          class="pill-group pill-group-3"
-          aria-label={t("settings.library.previewResolution.aria")}
-        >
-          <button
-            class="pill-btn"
-            class:active={library.thumbnailSize === 128}
-            onclick={() => library.setThumbnailSize(128)}
-            >{t("settings.library.preview.fast")}</button
-          >
-          <button
-            class="pill-btn"
-            class:active={library.thumbnailSize === 384}
-            onclick={() => library.setThumbnailSize(384)}
-            >{t("settings.library.preview.normal")}</button
-          >
-          <button
-            class="pill-btn"
-            class:active={library.thumbnailSize === 512}
-            onclick={() => library.setThumbnailSize(512)}
-            >{t("settings.library.preview.sharp")}</button
-          >
-        </div>
-      {/snippet}
-    </SettingsRow>
-
-    <SettingsRow
       label={t("settings.library.fileTypes.label")}
       demo="library.fileTypes"
       hint={t("settings.library.fileTypes.hint")}

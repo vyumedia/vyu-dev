@@ -6,8 +6,8 @@
   justify-content: center;
   line-height: 0;
   border-radius: 2px;
-  outline: 6px solid transparent;
-  transition: outline-color 0.5s;
+  outline: 3px solid transparent;
+  transition: outline-color var(--dur-smooth);
 }
 .video-wrapper:hover {
   outline-color: color-mix(in srgb, var(--text-primary) 28%, var(--bg-border));
@@ -43,14 +43,28 @@
   z-index: 4;
   box-sizing: border-box;
   padding: 4px 12px 10px;
-  background: linear-gradient(transparent 15%, rgba(0, 0, 0, 0.85));
   display: flex;
   flex-direction: column;
   gap: 6px;
   opacity: 0;
   transition: opacity 0.2s;
 }
-.video-wrapper:hover .video-controls {
+/* The vignette covers the frame out to its edges, plus 1px so rounding at
+   fractional sizes never leaves a bright line. The hover outline covers it. */
+.video-controls::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1px - var(--bleed-right, 0px))
+    calc(-1px - var(--bleed-bottom, 0px)) calc(-1px - var(--bleed-left, 0px));
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    transparent 15%,
+    rgba(0, 0, 0, 0.85) calc(100% - var(--bleed-bottom, 0px))
+  );
+}
+.video-wrapper:hover .video-controls,
+.media-container:hover .video-controls {
   opacity: 1;
 }
 body.loop-menu-open .video-controls,
@@ -76,44 +90,6 @@ main.subtitle-menu-open .fs-controls {
 .video-controls.editor-open .progress-playhead {
   opacity: 1;
 }
-.video-controls.gif-only {
-  top: 0;
-  bottom: auto;
-  padding: 0;
-  background: none;
-  gap: 0;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  transform-origin: top left;
-  pointer-events: none;
-}
-.video-controls.gif-only .hide-for-gif {
-  display: none;
-}
-.gif-center-btn {
-  width: 56px;
-  height: 56px;
-  border-radius: 999px;
-  color: var(--text-primary);
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid transparent;
-  pointer-events: auto;
-}
-.gif-center-btn:hover,
-.ctrl-btn.gif-center-btn:hover {
-  background: rgba(0, 0, 0, 0.62);
-  color: var(--text-primary);
-}
-.ctrl-btn.gif-center-btn {
-  width: 56px;
-  height: 56px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid transparent;
-  color: var(--text-primary);
-}
-
 .progress-bar {
   width: 100%;
   height: 6px;
@@ -155,12 +131,15 @@ body.marker-pulling .progress-bar {
   transition:
     opacity 0.2s,
     transform 0.15s ease;
+  box-shadow: var(--handle-glow);
 }
-.video-wrapper:hover .progress-playhead {
+.video-wrapper:hover .progress-playhead,
+.media-container:hover .progress-playhead {
   opacity: 1;
   transform: translate(-50%, -50%) rotate(45deg) scale(1);
 }
 .video-wrapper:hover .progress-playhead:hover,
+.media-container:hover .progress-playhead:hover,
 .progress-bar:active .progress-playhead {
   transform: translate(-50%, -50%) rotate(45deg) scale(1.22);
   box-shadow: var(--slider-ring);
@@ -716,40 +695,6 @@ body.marker-pulling .progress-bar {
   font-size: 18px;
   color: var(--text-primary);
 }
-.fs-controls.gif-only {
-  top: 0;
-  padding: 0;
-  background: none;
-  gap: 0;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.fs-controls.gif-only .hide-for-gif {
-  display: none;
-}
-.fs-gif-center-btn {
-  width: 66px;
-  height: 66px;
-  border-radius: 999px;
-  color: var(--text-primary);
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid transparent;
-  pointer-events: auto;
-}
-.fs-gif-center-btn:hover,
-.fs-ctrl-btn.fs-gif-center-btn:hover {
-  background: rgba(0, 0, 0, 0.68);
-}
-.fs-ctrl-btn.fs-gif-center-btn {
-  width: 66px;
-  height: 66px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.5);
-  border: 1px solid transparent;
-  color: var(--text-primary);
-}
 .fs-progress {
   width: 100%;
   height: 4px;
@@ -784,6 +729,7 @@ body.marker-pulling .fs-progress {
   pointer-events: auto;
   cursor: pointer;
   transition: transform 0.15s ease cubic-bezier(0.2, 0.9, 0.3, 1);
+  box-shadow: var(--handle-glow);
 }
 .fs-progress-playhead:hover,
 .fs-progress:active .fs-progress-playhead {
@@ -1601,6 +1547,7 @@ body.marker-pulling .fs-progress {
   height: 4px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg-border) 88%, transparent);
+  box-shadow: var(--well-shadow);
 }
 
 .playback-slider-fill {
@@ -1610,9 +1557,14 @@ body.marker-pulling .fs-progress {
   transform: translateY(-50%);
   height: 100%;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--text-primary) 75%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--text-primary) 42%, transparent),
+    var(--text-primary)
+  );
   pointer-events: none;
   z-index: 1;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--text-primary) 26%, transparent);
 }
 
 .playback-slider-scrubber {
@@ -1631,6 +1583,7 @@ body.marker-pulling .fs-progress {
     transform 160ms cubic-bezier(0.22, 0.9, 0.3, 1),
     box-shadow 160ms ease;
   touch-action: none;
+  box-shadow: var(--handle-glow);
 }
 
 .playback-slider-track:hover .playback-slider-scrubber {
@@ -1780,6 +1733,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   border-color: var(--text-primary);
   opacity: 1;
   transform: scale(1.03);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--text-primary) 26%, transparent);
 }
 
 .thumbnail-item:active {
@@ -1919,16 +1873,11 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   height: 24px;
   object-fit: contain;
   transform: translate(0px, 0px);
-  transition: transform 0.2s ease;
 }
 
 .app-dropdown-toggle:hover {
   background: var(--bg-elevated);
   color: var(--text-mid);
-}
-
-.app-dropdown-toggle:hover .app-icon {
-  transform: scale(1.05);
 }
 
 .app-dropdown-toggle.active {
@@ -1983,7 +1932,13 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
 
 .app-dropdown-separator {
   height: 1px;
-  background: var(--surface-border);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--bg-border) 16%,
+    var(--bg-border) 84%,
+    transparent
+  );
   margin: 2px 4px;
 }
 
@@ -2018,10 +1973,30 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   font-weight: 500;
 }
 
+.app-dropdown-item > svg {
+  color: var(--text-muted);
+}
+.app-dropdown-item:is(:hover, .active) > svg {
+  color: inherit;
+}
+
+/* Library is the main destination, so it is a raised key above a plain list. */
 .library-item {
   font-weight: 600;
   position: relative;
   overflow: hidden;
+  background: var(--hover-fill);
+  box-shadow: var(--button-depth);
+}
+.library-item > svg {
+  color: inherit;
+}
+.library-item:hover {
+  background: var(--hover-fill-strong);
+  box-shadow: var(--hover-glow);
+}
+.library-item + .app-dropdown-separator {
+  background: none;
 }
 
 @keyframes tsDropItemPopIn {
@@ -2057,13 +2032,13 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   z-index: 9999;
   box-shadow: var(--panel-shadow);
   /* `backwards` rather than `both` so Svelte outro transitions can run. */
-  animation: tsDropMenuPopIn 380ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
+  animation: tsDropMenuPopIn 200ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
 }
 .marker-menu {
   width: 178px;
   min-width: 0;
   transition:
-    opacity 0.3s ease,
+    opacity 0.16s ease,
     visibility 0s linear 0s;
 }
 .marker-menu.marker-pulling {
@@ -2088,6 +2063,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   padding: 0;
   border: 0;
   background: transparent;
+  box-shadow: none;
 }
 .marker-row {
   --marker-accent: var(--text-secondary);
@@ -2096,13 +2072,9 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   align-items: center;
   min-height: 28px;
   padding: 1px 4px;
-  border: 1px solid var(--bg-border);
+  border: 1px solid var(--surface-border);
   border-radius: var(--radius-md);
-  background: color-mix(
-    in srgb,
-    var(--bg-primary) var(--menu-opacity),
-    transparent
-  );
+  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
 }
 .marker-row.green {
   --marker-accent: var(--green);
@@ -2139,7 +2111,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   padding: 0;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
-  background: color-mix(in srgb, var(--marker-accent) 14%, transparent);
+  background: color-mix(in srgb, var(--marker-accent) 9%, transparent);
   color: var(--marker-text);
   cursor: pointer;
   transition:
@@ -2162,7 +2134,6 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   place-items: center;
   pointer-events: none;
   transform: scale(1.2);
-  transition: transform 0.16s cubic-bezier(0.22, 0.9, 0.3, 1);
 }
 .marker-preview > .clip-marker,
 .marker-preview > .cut-marker,
@@ -2182,8 +2153,12 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
 .marker-preview > .ts-marker {
   transform: rotate(45deg);
 }
-.marker-slot:hover .marker-preview {
-  transform: scale(1.35);
+/* The ticks that tell start from end are near white; darken them on light. */
+[data-theme="light"] .marker-preview > .start-marker::before,
+[data-theme="light"] .marker-preview > .start-marker::after,
+[data-theme="light"] .marker-preview > .end-marker::before,
+[data-theme="light"] .marker-preview > .end-marker::after {
+  background: var(--text-secondary);
 }
 .marker-slot:hover {
   background: color-mix(in srgb, var(--marker-accent) 24%, transparent);
@@ -2214,7 +2189,6 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   height: 15px;
   flex-shrink: 0;
   margin: 0 7px;
-  background: color-mix(in srgb, var(--marker-accent) 45%, transparent);
   order: 1;
 }
 .marker-row-label {
@@ -2224,7 +2198,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   align-items: center;
   justify-content: flex-start;
   gap: 5px;
-  color: var(--marker-text);
+  color: var(--text-secondary);
   font-family: var(--font-family);
   font-size: 11.5px;
   font-weight: 400;
@@ -2236,8 +2210,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   width: 12px;
   height: 12px;
   flex-shrink: 0;
-  color: var(--marker-accent);
-  opacity: 0.9;
+  color: var(--text-muted);
 }
 .ts-drop-menu.thin .marker-slot {
   width: 24px;
@@ -2380,9 +2353,9 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   box-sizing: border-box;
   border-bottom: 1px solid var(--surface-border);
 }
-.ts-drop-header svg {
-  color: var(--text-muted);
-  flex-shrink: 0;
+/* Menu titles stand alone; the button that opens the menu shows its icon. */
+:is(.ts-drop-header, .loop-drop-header, .track-menu-heading) > svg {
+  display: none;
 }
 .ts-drop-header span {
   margin: 0;
@@ -2431,7 +2404,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
 .ts-drop-arrow-icon .x-shape {
   transform-origin: center;
   transition:
-    transform 0.5s cubic-bezier(0.22, 0.9, 0.3, 1),
+    transform 0.22s cubic-bezier(0.22, 0.9, 0.3, 1),
     opacity 0.4s;
 }
 .ts-drop-arrow-icon .x-shape {
@@ -2468,7 +2441,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   min-width: 194px;
   z-index: 9999;
   box-shadow: var(--panel-shadow);
-  animation: tsDropMenuPopIn 380ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
+  animation: tsDropMenuPopIn 200ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
 }
 .loop-drop-header {
   display: flex;
@@ -2480,10 +2453,6 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   width: 100%;
   box-sizing: border-box;
   border-bottom: 1px solid var(--surface-border);
-}
-.loop-drop-header svg {
-  color: var(--text-muted);
-  flex-shrink: 0;
 }
 .loop-drop-header span {
   margin: 0;
@@ -2599,7 +2568,7 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   box-shadow: var(--panel-shadow);
   transform: translateX(-50%);
   transform-origin: bottom center;
-  animation: tsDropMenuPopIn 380ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
+  animation: tsDropMenuPopIn 200ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
 }
 .track-menu > * {
   flex: 0 0 auto;
@@ -2660,10 +2629,6 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   font-weight: 600;
   font-stretch: 115%;
   letter-spacing: 0.06em;
-}
-.track-menu-heading svg {
-  flex: 0 0 auto;
-  color: var(--text-muted);
 }
 .track-menu-options {
   display: flex;
@@ -3759,18 +3724,18 @@ main.fs-controls-hidden .thumbnail-bar.fullscreen {
   white-space: nowrap;
 }
 [data-theme="light"] .subtitle-select-trigger {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
   color: var(--text-secondary);
 }
 [data-theme="light"] .subtitle-select-trigger:hover {
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.13);
   color: var(--text-primary);
 }
 [data-theme="light"] .subtitle-select-menu {
   box-shadow: var(--panel-shadow);
 }
 [data-theme="light"] .subtitle-select-option.active {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.09);
 }
 .subtitle-block.draggable {
   pointer-events: auto;
@@ -3877,13 +3842,14 @@ main.subtitle-menu-open .subtitle-overlay {
 }
 .edit-menu-card {
   width: 100%;
-  border: 1px solid transparent;
+  border: 1px solid var(--surface-border);
   border-radius: var(--radius-md);
   padding: 6px;
-  background: transparent;
+  background: color-mix(in srgb, var(--bg-primary) 82%, transparent);
   display: flex;
   flex-direction: column;
   gap: 4px;
+  box-shadow: var(--card-shadow);
 }
 .edit-menu-btn {
   flex: 1;
@@ -3913,7 +3879,7 @@ main.subtitle-menu-open .subtitle-overlay {
   min-height: 30px;
 }
 .edit-menu-btn:hover:not(:disabled) {
-  opacity: 0.92;
+  opacity: 1;
 }
 .edit-menu-btn:active:not(:disabled) {
   transform: scale(0.97);
@@ -4353,7 +4319,13 @@ main.subtitle-menu-open .subtitle-overlay {
 .edit-menu-separator {
   width: 100%;
   height: 1px;
-  background: var(--surface-border);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--bg-border) 16%,
+    var(--bg-border) 84%,
+    transparent
+  );
   margin: 0;
   flex-shrink: 0;
 }
@@ -5380,9 +5352,14 @@ body.marker-pulling .audio-waveform-bar {
   transform: translateX(-50%);
   width: 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--text-primary) 75%, transparent);
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--text-primary) 42%, transparent),
+    var(--text-primary)
+  );
   pointer-events: none;
   z-index: 1;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--text-primary) 26%, transparent);
 }
 
 .retro-slider-scrubber-vertical {
@@ -5401,6 +5378,7 @@ body.marker-pulling .audio-waveform-bar {
     transform 160ms cubic-bezier(0.22, 0.9, 0.3, 1),
     box-shadow 160ms ease;
   touch-action: none;
+  box-shadow: var(--handle-glow);
 }
 
 .retro-slider-track-vertical:hover .retro-slider-scrubber-vertical {
@@ -5674,6 +5652,7 @@ body.marker-pulling .audio-waveform-bar {
 .eq-bypass-btn.active .eq-bypass-track {
   background: var(--green-bg-default);
   border-color: var(--green-border);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--green) 45%, transparent);
 }
 
 .eq-bypass-track {
@@ -5687,6 +5666,7 @@ body.marker-pulling .audio-waveform-bar {
     background-color var(--dur-base) var(--ease-out),
     border-color var(--dur-base) var(--ease-out),
     box-shadow var(--dur-base) var(--ease-out);
+  box-shadow: var(--well-shadow);
 }
 
 .eq-bypass-track::after {
@@ -5723,8 +5703,8 @@ body.marker-pulling .audio-waveform-bar {
   rotate: 45deg;
   transition:
     background 0.16s,
-    translate 0.38s cubic-bezier(0.34, 1.45, 0.64, 1),
-    rotate 0.46s cubic-bezier(0.3, 1.25, 0.5, 1),
+    translate 0.24s cubic-bezier(0.34, 1.45, 0.64, 1),
+    rotate 0.28s cubic-bezier(0.3, 1.25, 0.5, 1),
     box-shadow 0.16s;
 }
 
@@ -5873,6 +5853,7 @@ body.marker-pulling .audio-waveform-bar {
   border-radius: var(--radius-md);
   padding: 8px 6px 6px;
   background: var(--bg-primary);
+  box-shadow: var(--well-shadow);
 }
 
 .eq-bands-area {
@@ -5891,7 +5872,31 @@ body.marker-pulling .audio-waveform-bar {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 5;
+  z-index: 0;
+  overflow: visible;
+}
+
+/* The knobs pick up the glow of their own band; the curve ties them together. */
+.eq-curve .eq-curve-line {
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 22%));
+}
+
+.eq-bands-area.gliding :is(.eq-knob, .eq-slider-fill) {
+  transition:
+    top 220ms var(--ease-out),
+    height 220ms var(--ease-out);
+}
+.eq-bands-area.gliding .eq-curve path {
+  transition: d 220ms var(--ease-out);
+}
+
+/* Bypassed: the settings stay readable but the lights go out. */
+.eq-bands-area.bypassed {
+  opacity: 0.45;
+  filter: saturate(0.25);
+}
+.eq-bands-area.bypassed .eq-knob {
+  box-shadow: none;
 }
 
 .eq-band {
@@ -5903,6 +5908,10 @@ body.marker-pulling .audio-waveform-bar {
   min-width: 0;
   position: relative;
   z-index: 1;
+}
+
+.eq-db-label.boosted {
+  color: color-mix(in srgb, var(--band) 75%, var(--text-primary));
 }
 
 .eq-db-label {
@@ -5957,6 +5966,9 @@ body.marker-pulling .audio-waveform-bar {
   border-radius: 999px;
   pointer-events: none;
   z-index: 1;
+  background: var(--band);
+  opacity: 0.75;
+  box-shadow: 0 0 6px color-mix(in srgb, var(--band) 45%, transparent);
   transition:
     top 0.08s ease,
     height 0.08s ease;
@@ -5990,15 +6002,22 @@ body.marker-pulling .audio-waveform-bar {
   z-index: 4;
   transition:
     transform 160ms cubic-bezier(0.22, 0.9, 0.3, 1),
-    box-shadow 160ms ease,
-    filter 160ms ease;
-  border: 1px solid;
+    box-shadow 160ms ease;
+  border: 1px solid color-mix(in srgb, var(--band) 60%, white);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--band) 72%, white),
+    var(--band) 60%
+  );
+  box-shadow: 0 0 9px color-mix(in srgb, var(--band) 60%, transparent);
 }
 
 .eq-band:hover .eq-knob,
 .eq-slider-input:hover ~ .eq-knob {
   transform: translate(-50%, -50%) rotate(45deg) scale(1.14);
-  filter: brightness(1.12);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--band) 20%, transparent),
+    0 0 15px color-mix(in srgb, var(--band) 85%, transparent);
 }
 
 .eq-freq-label {
@@ -6087,38 +6106,38 @@ body.marker-pulling .audio-waveform-bar {
 /* ── Light theme fills ─────────────────────────────── */
 /* White-alpha fills disappear on light surfaces; use dark alpha instead. */
 [data-theme="light"] .app-dropdown-item:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.09);
 }
 
 [data-theme="light"] :where(.edit-menu-btn),
 [data-theme="light"] :where(.clip-toggle-btn),
 [data-theme="light"] :where(.edit-action-btn) {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 [data-theme="light"] .edit-menu-btn.grey {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.09);
 }
 
 [data-theme="light"] .edit-menu-btn.grey:hover {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.15);
 }
 
 [data-theme="light"] .edit-menu-btn.grey.active {
-  background: rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 [data-theme="light"] .edit-menu-btn.white {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.11);
   color: var(--text-primary);
 }
 
 [data-theme="light"] .edit-menu-btn.white:hover {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.15);
 }
 
 [data-theme="light"] .edit-menu-btn.white.inactive {
-  background: rgba(0, 0, 0, 0.03);
+  background: rgba(0, 0, 0, 0.06);
 }
 
 [data-theme="light"] .ts-drop-menu,
@@ -6138,13 +6157,13 @@ body.marker-pulling .audio-waveform-bar {
 [data-theme="light"] .track-menu-option,
 [data-theme="light"] .track-menu-icon-btn,
 [data-theme="light"] .track-menu-small-button {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 [data-theme="light"] .track-menu-option:hover:not(:disabled),
 [data-theme="light"] .track-menu-icon-btn:hover:not(:disabled),
 [data-theme="light"] .track-menu-small-button:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.07);
+  background: rgba(0, 0, 0, 0.12);
 }
 
 [data-theme="light"] .track-menu-option.selected,
@@ -6155,12 +6174,12 @@ body.marker-pulling .audio-waveform-bar {
 }
 
 [data-theme="light"] .track-menu-subpanel {
-  background: rgba(0, 0, 0, 0.03);
+  background: rgba(0, 0, 0, 0.06);
 }
 
 [data-theme="light"] .ts-drop-no-markers,
 [data-theme="light"] .loop-drop-btn {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 [data-theme="light"] .eq-preset-btn,
@@ -6168,7 +6187,7 @@ body.marker-pulling .audio-waveform-bar {
 [data-theme="light"] .sleep-preset-btn,
 [data-theme="light"] .sleep-timer-option,
 [data-theme="light"] .text-bg-color-btn {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 [data-theme="light"] .loop-drop-btn:hover,
@@ -6183,26 +6202,28 @@ body.marker-pulling .audio-waveform-bar {
 [data-theme="light"] .eq-bypass-btn:hover,
 [data-theme="light"] .eq-preset-btn:hover,
 [data-theme="light"] .eq-preset-item:hover {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.11);
 }
 
 [data-theme="light"] .audio-controls-card .time-display:hover,
 [data-theme="light"] .audio-modern-controls-card .ctrl-btn:hover {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.11);
 }
 
 [data-theme="light"] .loop-drop-btn.active {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.15);
 }
 
 /* ── Interaction system ───────────────────────────────
-   One flat state model for every control:
-   - rest      plain fill, no outline
-   - hover     stronger fill and a small lift; filled buttons add a soft glow
-   - press     settles back down
-   - selected  a tint, with no extra frame or glow
-   Rows, tabs and segments change fill only, so lists and tracks stay steady.
-   Lift and press are tokens that reduced motion sets to zero. */
+   One state model for every control:
+   - rest      a raised key, lit from above
+   - hover     one move: the surface lifts and brightens together
+   - press     pushes back into the surface
+   - selected  a tint plus one marker: a bar, a diamond or a frame
+   Hover is quick in and softer out. Icons never animate on their own.
+   Plain rows, tabs and segments only change color, so lists stay steady.
+   Lift and press are tokens that reduced motion sets to zero. Decoration
+   (diamonds, icon fills, banner light) lives in ornaments.css. */
 :where(button:not(:disabled)) {
   transition:
     background-color var(--dur-base) var(--ease-out),
@@ -6220,10 +6241,6 @@ body.marker-pulling .audio-waveform-bar {
 :where(button:not(:disabled):focus-visible) {
   outline: none;
   box-shadow: 0 0 0 1px var(--text-muted);
-}
-
-:where(button:not(:disabled) svg) {
-  transition: transform var(--dur-base) var(--ease-out);
 }
 
 /* Icon buttons on bars and panel headers. */
@@ -6347,6 +6364,7 @@ button:is(
       .converting
     )
   ) {
+  box-shadow: var(--button-depth);
   transition:
     background-color var(--dur-base) var(--ease-out),
     color var(--dur-base) var(--ease-out),
@@ -6362,7 +6380,7 @@ button:is(
 
   &:active {
     transform: translateY(0) scale(var(--press-scale));
-    box-shadow: none;
+    box-shadow: var(--well-shadow);
     transition-duration: var(--dur-fast);
   }
 }
@@ -6387,6 +6405,7 @@ button:is(
   transition:
     background-color var(--dur-base) var(--ease-out),
     color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
     opacity var(--dur-base) var(--ease-out),
     transform var(--dur-base) var(--ease-out);
 
@@ -6394,6 +6413,49 @@ button:is(
     transform: scale(0.985);
     transition-duration: var(--dur-fast);
   }
+}
+
+/* Tinted menu rows are keys, so they behave like filled buttons. */
+button.ctx-item:enabled:is(.green, .blue, .yellow, .red) {
+  box-shadow: var(--button-depth);
+
+  &:hover {
+    transform: translateY(var(--lift-y));
+    box-shadow: var(--hover-glow);
+  }
+
+  &:active {
+    transform: translateY(0) scale(0.985);
+    box-shadow: var(--well-shadow);
+  }
+}
+
+/* Selected controls. */
+button:is(
+    .pill-btn,
+    .sort-menu-item,
+    .eq-preset-item,
+    .pdf-panel-head-btn,
+    .track-menu-icon-btn
+  ):enabled.active,
+.library-segment button.active,
+button:is(
+    .clip-toggle-btn.is-on,
+    .cut-replace-btn.on,
+    .share-delete-toggle.is-on,
+    .subtitle-burn-btn.is-on,
+    .sleep-preset-btn.active,
+    .loop-drop-btn.active,
+    .edit-menu-btn.active,
+    .feedback-bucket.active,
+    .feedback-freq-btn.active
+  ):enabled:not(:hover) {
+  box-shadow: var(--selected-frame);
+}
+
+/* Quick in, softer out. Kept last so it covers every group above. */
+button:enabled:not(.range-slider-preset, :active):hover {
+  transition-duration: var(--dur-in);
 }
 
 /* ── Queue / playback ─────────────────────────────── */
@@ -7052,9 +7114,7 @@ button:is(
   border-radius: var(--radius-sm);
   background: var(--bg-border);
   position: relative;
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.22),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+  box-shadow: var(--well-shadow);
   transition:
     background 0.2s ease,
     box-shadow 0.2s ease;
@@ -7078,7 +7138,7 @@ button:is(
 
 .sleep-timer-option.on .sleep-timer-switch {
   background: var(--green-bg-active, rgba(74, 222, 128, 0.5));
-  box-shadow: none;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--green) 45%, transparent);
 }
 
 .sleep-timer-option.on .sleep-timer-switch::after {
@@ -7098,8 +7158,8 @@ button:is(
   translate: 0;
   rotate: 45deg;
   transition:
-    translate 0.38s cubic-bezier(0.34, 1.45, 0.64, 1),
-    rotate 0.46s cubic-bezier(0.3, 1.25, 0.5, 1),
+    translate 0.24s cubic-bezier(0.34, 1.45, 0.64, 1),
+    rotate 0.28s cubic-bezier(0.3, 1.25, 0.5, 1),
     background 0.18s ease,
     box-shadow 0.18s ease;
 }
@@ -7261,9 +7321,7 @@ main.fullscreen .sleep-timer-menu {
   height: var(--range-rail-height);
   border-radius: 999px;
   background: color-mix(in srgb, var(--bg-border) 82%, transparent);
-  box-shadow:
-    inset 0 1px 1px rgba(0, 0, 0, 0.22),
-    0 1px 0 color-mix(in srgb, var(--text-primary) 4%, transparent);
+  box-shadow: var(--well-shadow);
   transition: box-shadow 160ms ease;
 }
 
@@ -7273,10 +7331,15 @@ main.fullscreen .sleep-timer-menu {
   height: 100%;
   border-radius: inherit;
   transform: translateY(-50%);
-  background: color-mix(in srgb, var(--text-primary) 75%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--text-primary) 42%, transparent),
+    var(--text-primary)
+  );
   opacity: var(--range-fill-opacity, 1);
   pointer-events: none;
   z-index: 1;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--text-primary) 26%, transparent);
 }
 
 .range-slider-center {
@@ -7306,6 +7369,7 @@ main.fullscreen .sleep-timer-menu {
   transition:
     transform 160ms cubic-bezier(0.22, 0.9, 0.3, 1),
     box-shadow 160ms ease;
+  box-shadow: var(--handle-glow);
 }
 
 .range-slider:hover .range-slider-thumb {

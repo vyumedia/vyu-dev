@@ -21,6 +21,7 @@ It is free, with no ads, no account and no telemetry.
 ## What you can do
 
 - **View photos.** Zoom, rotate, crop, adjust colors, draw on them, convert them, or set one as your wallpaper. RAW files from most cameras open too.
+- **Play GIFs like videos.** Pause, scrub, change the speed, or step frame by frame.
 - **Watch videos.** Subtitles, audio tracks, markers, loops, frame stepping, speed control, picture-in-picture, and resume where you left off. Cut a video or save a clip without leaving the player.
 - **Listen to music.** Vinyl and cassette layouts, waveform scrubbing, a 10-band equalizer, effects and visualizers. Music can keep playing while you browse.
 - **Read PDFs and comics.** Search, bookmarks, night mode and two-page view. Highlight, fill in forms, sign, or permanently redact parts of a PDF.
@@ -58,15 +59,15 @@ The installer isn't code-signed yet, so Windows may show a "Windows protected yo
 
 ## Privacy
 
-Your files stay on your PC. Vyu goes online only when you ask it to: opening a link or network share, sharing a file to your phone, or checking for updates, which is off by default.
+Your files stay on your PC. Vyu goes online only when you ask it to: opening a link or network share, sharing a file to your phone, sending feedback, or checking for updates, which is off by default. Bug reports are copied for you to review and post on GitHub yourself.
 
 ## Help and feedback
 
-Found a bug or missing something? [Open an issue](https://github.com/vyumedia/vyu/issues), or use the feedback option inside Vyu.
+Found a bug or missing something? [Open an issue](https://github.com/vyumedia/vyu-dev/issues), or use the feedback option inside Vyu.
 
 ## License
 
-Vyu is released under the [MIT License](LICENSE). The source code is at [crz-dev/vyu-dev](https://github.com/crz-dev/vyu-dev).
+Vyu is released under the [MIT License](LICENSE). The source code is at [vyumedia/vyu-dev](https://github.com/vyumedia/vyu-dev).
 
 The license covers the code. The Vyu name, logo and icons are reserved, so please use your own if you publish a modified version. The icon was designed by wamu.
 

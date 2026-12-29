@@ -1,0 +1,141 @@
+/* Decoration on top of the shared surfaces and control states: diamonds, icon
+   fills, banner light. Nothing here may change layout: everything is absolutely
+   positioned or painted.
+
+   Keep it to one ornament per element. A diamond marks where you are or what
+   you can drag or switch, so it never sits next to another selected marker and
+   never decorates a plain divider. */
+
+/* ── Diamonds ── */
+
+/* Selected tabs hang a lit diamond on their lower edge. */
+:is(.help-tab-btn, .feedback-tab) {
+  position: relative;
+}
+
+/* Stacked tab rows (shortcut sheet) have no room under the first row. */
+:is(
+    .help-tab-btn:not(.cheat-sheet-tab),
+    .feedback-tab,
+    .library-tab
+  ).active::before {
+  content: "";
+  position: absolute;
+  bottom: -3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 1px;
+  background: currentColor;
+  box-shadow: 0 0 6px color-mix(in srgb, currentColor 60%, transparent);
+  transform: rotate(45deg);
+  pointer-events: none;
+  animation: ornamentDiamondIn 180ms var(--ease-out);
+}
+
+@keyframes ornamentDiamondIn {
+  from {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.4);
+  }
+}
+
+/* ── Icons ── */
+
+/* Two-tone: a soft body behind the stroke. */
+:is(
+    .settings-section-header,
+    .settings-nav-item,
+    .settings-header-bar .header-icon,
+    .about-panel-header,
+    .about-link-btn,
+    .app-dropdown-item,
+    .ctx-item,
+    .edit-menu-btn,
+    .props-btn,
+    .delete-confirm-btn,
+    .edit-confirm-header-left
+  )
+  > svg,
+.settings-header-bar svg.header-icon {
+  fill: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+:is(.settings-section-header, .about-panel-header) > svg {
+  filter: var(--icon-glow);
+}
+
+/* Bars: switched-on icons stay lit. */
+:is(.fs-btn, .queue-btn, .lib-filter-toggle, .library-search-toggle).is-on
+  > svg,
+:is(.fs-btn, .speed-btn, .queue-btn, .pip-btn).active > svg {
+  filter: var(--icon-glow);
+}
+
+.app-icon {
+  transition: filter var(--dur-fast) var(--ease-out);
+}
+
+:root:not([data-theme="light"]) .app-dropdown-toggle:hover .app-icon {
+  filter: drop-shadow(0 0 7px rgb(255 255 255 / 55%));
+}
+
+/* ── Light ── */
+
+/* A pool of section color behind the banner title. */
+.settings-section-header {
+  background-image: radial-gradient(
+    60% 220% at 0% 50%,
+    color-mix(in srgb, currentColor 16%, transparent),
+    transparent 75%
+  ) !important;
+}
+
+/* Player cards sit above the canvas like the dialogs do. */
+:is(.audio-controls-card, .audio-modern-controls-card) {
+  box-shadow: var(--card-shadow);
+}
+
+/* Dialog title bars catch light from above. */
+.settings-header-bar {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--text-primary) 4%, transparent),
+    transparent
+  );
+}
+
+/* About logo: a soft halo, as in the first release. */
+.about-logo {
+  filter: drop-shadow(0 0 9px rgb(255 255 255 / 50%))
+    drop-shadow(0 0 22px rgb(255 255 255 / 26%));
+}
+
+[data-theme="light"] .about-logo {
+  filter: brightness(0.3) drop-shadow(0 4px 10px rgb(20 20 40 / 28%));
+}
+
+/* Empty screen: the drop target is a raised tile that lights up on hover. */
+.empty-icon-frame {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--text-primary) 6%, transparent),
+    color-mix(in srgb, var(--text-primary) 2%, transparent)
+  );
+  box-shadow: var(--card-shadow);
+}
+
+:is(.empty:hover, .empty.drag-active) .empty-icon-frame {
+  box-shadow:
+    var(--card-shadow),
+    0 0 26px color-mix(in srgb, var(--text-primary) 14%, transparent);
+}
+
+/* ── Comfort ── */
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.help-tab-btn, .feedback-tab, .library-tab).active::before {
+    animation: none;
+  }
+}

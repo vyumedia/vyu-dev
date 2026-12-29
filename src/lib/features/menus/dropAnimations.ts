@@ -1,2 +1,2 @@
-// Stagger delays for tsDropItemPopIn: header first, then items cascade in 55ms steps
-export const TS_DROP_ANIM_DELAYS_MS = [0, 55, 110, 165, 220, 275] as const;
+// Stagger delays for tsDropItemPopIn: header first, then items cascade in about 18ms steps
+export const TS_DROP_ANIM_DELAYS_MS = [0, 18, 37, 55, 73, 92] as const;

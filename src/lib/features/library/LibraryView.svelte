@@ -18,7 +18,11 @@
   import { cubicInOut } from "svelte/easing";
   import { fly } from "svelte/transition";
   import { tick, untrack } from "svelte";
-  import { thumbnailResets } from "$lib/services/thumbnailCache.svelte";
+  import {
+    clearViewportThumbnails,
+    setViewportThumbnails,
+    thumbnailResets,
+  } from "$lib/services/thumbnailCache.svelte";
   import { library } from "$lib/features/library/library.svelte";
   import { keybindStore } from "$lib/features/keybinds/keybindStore.svelte";
   import { isTypingTarget } from "$lib/features/keybinds/keybindUtils";
@@ -194,8 +198,8 @@
   let dragSuppressedClick = $state(false);
   let lastClickedPath: string | null = null;
 
-  let collectionFiles = $state<string[]>([]);
-  let collectionFolders = $state<string[]>([]);
+  let collectionFiles = $state.raw<string[]>([]);
+  let collectionFolders = $state.raw<string[]>([]);
   let collectionFirstFiles = $state<Record<string, string>>({});
   let renamingPath = $state<string | null>(null);
   let renameValue = $state("");
@@ -226,9 +230,9 @@
 
   let libraryDirPath = $state<string | null>(null);
   let libraryBasePath = $state<string | null>(null);
-  let libraryDirFolders = $state<string[]>([]);
-  let libraryDirFiles = $state<string[]>([]);
-  let folderStats = $state<Record<string, BatchStatItem>>({});
+  let libraryDirFolders = $state.raw<string[]>([]);
+  let libraryDirFiles = $state.raw<string[]>([]);
+  let folderStats = $state.raw<Record<string, BatchStatItem>>({});
 
   $effect(() => {
     const path = library.requestedFolderPath;
@@ -286,6 +290,28 @@
   const AUDIO_SET = new Set(AUDIO_EXTS);
   const DOCUMENT_SET = new Set([...DOCUMENT_EXTS, ...COMIC_EXTS]);
   const nameCollator = new Intl.Collator(undefined, { sensitivity: "base" });
+  const shortDateFormatter = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+  });
+  const shortDateYearFormatter = new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const timeFormatter = new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const EMPTY_STATS: Record<string, BatchStatItem> = {};
+  function sortUsesFileStats(mode: string): boolean {
+    return (
+      mode === "size" || mode === "date-modified" || mode === "date-created"
+    );
+  }
+  function sortUsesFolderStats(mode: string): boolean {
+    return sortUsesFileStats(mode) || mode === "date-opened";
+  }
   function isVisibleFile(path: string): boolean {
     const ext = getFileExt(path);
     if (IMAGE_SET.has(ext)) return library.fileFilters.images;
@@ -403,9 +429,9 @@
   const GRID_GAP = 6;
   const GRID_HORIZONTAL_PADDING = 48;
   const GRID_OVERSCAN = 5;
-  // Prefetch further ahead than we render so cached thumbnails are already in
-  // memory by the time a row scrolls into view.
-  const GRID_THUMB_LOOKAHEAD_ROWS = 8;
+  // Prefetch a small window beyond the rendered rows so cached thumbnails are
+  // ready as rows enter view without building a deep offscreen backlog.
+  const GRID_THUMB_LOOKAHEAD_ROWS = 2;
   const gridContentWidth = $derived(
     containerWidth > 0
       ? Math.max(0, containerWidth - GRID_HORIZONTAL_PADDING)
@@ -540,7 +566,7 @@
     const sorted = [...folders];
     const mode = library.sortMode;
     const desc = library.sortDesc;
-    const stats = folderStats;
+    const stats = sortUsesFolderStats(mode) ? folderStats : null;
     sorted.sort((a, b) => {
       let cmp = 0;
       if (mode === "name" || mode === "type") {
@@ -550,12 +576,12 @@
         mode === "date-opened" ||
         mode === "date-created"
       ) {
-        const aTime = stats[a]?.mtime_ms ?? 0;
-        const bTime = stats[b]?.mtime_ms ?? 0;
+        const aTime = stats?.[a]?.mtime_ms ?? 0;
+        const bTime = stats?.[b]?.mtime_ms ?? 0;
         cmp = aTime - bTime;
       } else if (mode === "size") {
-        const aSize = stats[a]?.size ?? 0;
-        const bSize = stats[b]?.size ?? 0;
+        const aSize = stats?.[a]?.size ?? 0;
+        const bSize = stats?.[b]?.size ?? 0;
         cmp = aSize - bSize;
       }
       return desc ? -cmp : cmp;
@@ -661,7 +687,7 @@
     const files = [...displayFiles];
     const mode = library.sortMode;
     const desc = library.sortDesc;
-    const statMap = library.stats;
+    const statMap = sortUsesFileStats(mode) ? library.stats : null;
     const openTs = library.recentTimestamps;
     const favTs = library.favoriteTimestamps;
     files.sort((a, b) => {
@@ -673,20 +699,20 @@
         const bExt = getFileExt(b);
         cmp = typeRank(aExt) - typeRank(bExt) || aExt.localeCompare(bExt);
       } else if (mode === "size") {
-        const aSize = statMap[a]?.size ?? 0;
-        const bSize = statMap[b]?.size ?? 0;
+        const aSize = statMap?.[a]?.size ?? 0;
+        const bSize = statMap?.[b]?.size ?? 0;
         cmp = aSize - bSize;
       } else if (mode === "date-modified") {
-        const aTime = statMap[a]?.mtime_ms ?? 0;
-        const bTime = statMap[b]?.mtime_ms ?? 0;
+        const aTime = statMap?.[a]?.mtime_ms ?? 0;
+        const bTime = statMap?.[b]?.mtime_ms ?? 0;
         cmp = aTime - bTime;
       } else if (mode === "date-opened") {
         const aTime = openTs?.[a] ?? 0;
         const bTime = openTs?.[b] ?? 0;
         cmp = aTime - bTime;
       } else if (mode === "date-created") {
-        const aTime = statMap[a]?.birthtime_ms ?? 0;
-        const bTime = statMap[b]?.birthtime_ms ?? 0;
+        const aTime = statMap?.[a]?.birthtime_ms ?? 0;
+        const bTime = statMap?.[b]?.birthtime_ms ?? 0;
         cmp = aTime - bTime;
       } else if (mode === "date-favorited") {
         const aTime = favTs?.[a] ?? 0;
@@ -722,7 +748,9 @@
               : [...sortedFiles, ...currentFolderPaths]
             : [...sortedFiles, ...currentFolderPaths],
           library.sortMode,
-          { ...library.stats, ...folderStats },
+          sortUsesFileStats(library.sortMode)
+            ? { ...library.stats, ...folderStats }
+            : EMPTY_STATS,
           library.sortDesc,
           sectionTimestamps,
         )
@@ -748,9 +776,7 @@
       });
     } else if (mode === "name" || mode === "size") {
       cols.sort((a, b) => {
-        const cmp = a.name.localeCompare(b.name, undefined, {
-          sensitivity: "base",
-        });
+        const cmp = nameCollator.compare(a.name, b.name);
         return desc ? -cmp : cmp;
       });
     }
@@ -900,6 +926,7 @@
 
   // Filmstrip section dividers — files grouped by section label (folders rendered separately)
   const filmstripSections = $derived.by(() => {
+    if (library.viewMode !== "filmstrip") return [];
     const raw = displaySections;
     return raw
       .map((s) => ({
@@ -980,10 +1007,7 @@
       d.getMonth() === now.getMonth() &&
       d.getDate() === now.getDate();
     if (sameDay) {
-      return d.toLocaleTimeString(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-      });
+      return timeFormatter.format(d);
     }
     const yesterday = new Date(now);
     yesterday.setDate(yesterday.getDate() - 1);
@@ -992,11 +1016,11 @@
       d.getMonth() === yesterday.getMonth() &&
       d.getDate() === yesterday.getDate();
     if (wasYesterday) return t("library.sections.date.yesterday");
-    return d.toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: d.getFullYear() !== now.getFullYear() ? "numeric" : undefined,
-    });
+    const formatter =
+      d.getFullYear() !== now.getFullYear()
+        ? shortDateYearFormatter
+        : shortDateFormatter;
+    return formatter.format(d);
   }
 
   function openAddCollectionDialog() {
@@ -1007,7 +1031,7 @@
   }
 
   function addCollAnimStyle(delayIndex: number): string {
-    return `animation: tsDropItemPopIn 200ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards; animation-delay: ${TS_DROP_ANIM_DELAYS_MS[delayIndex]}ms`;
+    return `animation: tsDropItemPopIn 150ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards; animation-delay: ${TS_DROP_ANIM_DELAYS_MS[delayIndex]}ms`;
   }
 
   async function addCollection() {
@@ -2027,11 +2051,13 @@
   });
 
   // Every rendered cell asks the shared service for its thumbnail. For the
-  // virtualised grid we also preload several rows beyond the rendered window so
-  // a thumbnail is already in memory by the time it scrolls into view.
+  // virtualised grid we keep a restrained lookahead window and cancel stale
+  // offscreen lookahead batches as soon as the user scrolls past them.
   $effect(() => {
-    if (library.thumbnailsPaused) return;
-    void library.thumbnailSize;
+    if (library.thumbnailsPaused) {
+      clearViewportThumbnails("library");
+      return;
+    }
     void thumbnailResets();
 
     const items = flatGridItems;
@@ -2061,12 +2087,7 @@
           lookaheadPaths.push(item.path);
         }
       }
-      if (visiblePaths.length > 0) {
-        library.requestThumbnails(visiblePaths, "high");
-      }
-      if (lookaheadPaths.length > 0) {
-        library.requestThumbnails(lookaheadPaths, "low");
-      }
+      setViewportThumbnails("library", visiblePaths, lookaheadPaths);
       return;
     }
 
@@ -2090,7 +2111,7 @@
         }
         if (batch.length > 0) library.requestThumbnails(batch, "high");
       },
-      { root, rootMargin: "800px 0px" },
+      { root, rootMargin: "400px 0px" },
     );
     for (const el of root.querySelectorAll<HTMLElement>("[data-path]")) {
       observer.observe(el);
@@ -2127,15 +2148,24 @@
 
   $effect(() => () => {
     destroyed = true;
+    clearViewportThumbnails("library");
     library.clearViewInfo();
     library.setVisibleFiles([]);
   });
 
-  // Load file stats for sort by size/date-modified
+  // Load file stats only when sorting or the list columns need them. Track the
+  // exact array reference so toggling sort/view modes does not refetch stats
+  // for the same files.
+  let loadedStatsSource: string[] | null = null;
   $effect(() => {
-    if (displayFilesRaw.length > 0) {
-      library.loadStats(displayFilesRaw);
-    }
+    const needsStats =
+      sortUsesFileStats(library.sortMode) || library.viewMode === "list";
+    if (!needsStats) return;
+    const files = displayFilesRaw;
+    if (files.length === 0) return;
+    if (loadedStatsSource === files) return;
+    loadedStatsSource = files;
+    library.loadStats(files);
   });
 
   // The selection bar and collage act on what this view shows, which is not
@@ -2190,9 +2220,7 @@
           }
         }
         const sortFn = (a: string, b: string) =>
-          getFileName(a).localeCompare(getFileName(b), undefined, {
-            sensitivity: "base",
-          });
+          nameCollator.compare(getFileName(a), getFileName(b));
         folders.sort(sortFn);
         files.sort(sortFn);
         if (destroyed) return;
@@ -2238,22 +2266,35 @@
     };
   });
 
+  let loadedFolderStatsSource: string[] | null = null;
+  let folderStatsRequestId = 0;
   $effect(() => {
     const folders = libraryDirFolders;
-    if (folders.length === 0 || library.activeTab !== "library") {
+    const needsStats = sortUsesFolderStats(library.sortMode);
+    if (
+      !needsStats ||
+      folders.length === 0 ||
+      library.activeTab !== "library"
+    ) {
+      folderStatsRequestId++;
+      loadedFolderStatsSource = null;
       folderStats = {};
       return;
     }
+    if (loadedFolderStatsSource === folders) return;
+    loadedFolderStatsSource = folders;
+    const requestId = ++folderStatsRequestId;
     (async () => {
       try {
         const items = await invokeBatchStat(folders);
+        if (requestId !== folderStatsRequestId) return;
         const map: Record<string, BatchStatItem> = {};
         for (const item of items) {
           map[item.path] = item;
         }
         folderStats = map;
       } catch {
-        folderStats = {};
+        if (requestId === folderStatsRequestId) folderStats = {};
       }
     })();
   });
@@ -2288,9 +2329,7 @@
           }
         }
         const sortFn = (a: string, b: string) =>
-          getFileName(a).localeCompare(getFileName(b), undefined, {
-            sensitivity: "base",
-          });
+          nameCollator.compare(getFileName(a), getFileName(b));
         folders.sort(sortFn);
         files.sort(sortFn);
         if (destroyed) return;
@@ -2314,7 +2353,7 @@
   const pendingCollectionCoverScans = new Set<string>();
 
   $effect(() => {
-    void library.thumbnailSize;
+    void thumbnailResets();
     if (library.activeTab !== "collections") return;
     if (!library.showCollectionCovers) {
       pendingCollectionCoverScans.clear();
@@ -5072,7 +5111,7 @@
           class="ctx-item blue"
           onclick={ctxCollect}
           role="menuitem"
-          style="animation-delay: 55ms"
+          style="animation-delay: 18ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><path
@@ -5106,7 +5145,7 @@
           class="ctx-item yellow"
           onclick={ctxFavorite}
           role="menuitem"
-          style="animation-delay: 110ms"
+          style="animation-delay: 37ms"
         >
           <svg
             width="13"
@@ -5130,7 +5169,7 @@
           class="ctx-item red"
           onclick={ctxDelete}
           role="menuitem"
-          style="animation-delay: 165ms"
+          style="animation-delay: 55ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><polyline
@@ -5302,7 +5341,7 @@
           class="ctx-item blue"
           onclick={ctxChangeCoverCol}
           role="menuitem"
-          style="animation-delay: 55ms"
+          style="animation-delay: 18ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><rect
@@ -5333,7 +5372,7 @@
           class="ctx-item yellow"
           onclick={ctxShowInExplorerCol}
           role="menuitem"
-          style="animation-delay: 110ms"
+          style="animation-delay: 37ms"
         >
           <svg
             width="13"
@@ -5355,7 +5394,7 @@
           class="ctx-item red"
           onclick={ctxDeleteCol}
           role="menuitem"
-          style="animation-delay: 165ms"
+          style="animation-delay: 55ms"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none"
             ><polyline
@@ -5681,6 +5720,8 @@
   .lib-ctx .ctx-sep {
     height: 1px;
     margin: 4px 8px;
+    /* Every item here has its own color; the gap is enough. */
+    background: none;
   }
 
   .library-river,
@@ -5705,21 +5746,21 @@
     justify-content: center;
     gap: 2px;
     padding: 12px 24px 8px;
-    border-bottom: 0.5px solid var(--bg-border, #2a2a2a);
+    border-bottom: 1px solid var(--surface-border);
   }
 
   .library-tab-highlight {
     position: absolute;
     left: 0;
     z-index: 0;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--bg-elevated, #1a1a1a);
     opacity: 0;
     pointer-events: none;
     transition:
-      transform 300ms cubic-bezier(0.65, 0, 0.35, 1),
-      width 300ms cubic-bezier(0.65, 0, 0.35, 1),
-      opacity 120ms ease;
+      transform 180ms var(--ease-out),
+      width 180ms var(--ease-out),
+      opacity var(--dur-fast) var(--ease-out);
   }
 
   .library-tab-highlight:not(.ready) {
@@ -5740,12 +5781,14 @@
     font-weight: 500;
     font-size: 13px;
     padding: 6px 16px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     cursor: pointer;
     transition:
-      background 0.15s,
-      color 0.15s,
-      opacity 140ms ease;
+      background-color var(--dur-base) var(--ease-out),
+      color var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) var(--ease-out),
+      transform var(--dur-base) var(--ease-out);
   }
 
   /* Centre the tab group with auto margins so an overflowing row starts at the
@@ -5764,8 +5807,8 @@
   }
 
   .library-tab:hover {
-    background: var(--bg-secondary, #111);
-    color: var(--text-secondary, #ccc);
+    background: var(--hover-fill);
+    color: var(--text-primary);
   }
 
   .library-tab.active {
@@ -5795,21 +5838,21 @@
     /* Right inset is reserved for the icon, so the field grows leftwards while
        the magnifier stays put. */
     padding: 0 32px 0 4px;
-    border: 0.5px solid transparent;
-    border-radius: 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
     background: transparent;
     box-sizing: border-box;
     transition:
-      width 200ms cubic-bezier(0.65, 0, 0.35, 1),
-      background 160ms ease,
-      border-color 160ms ease;
+      width 200ms var(--ease-out),
+      background-color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out);
   }
 
   .library-search.expanded {
     /* Scales with the window: 170px on a narrow window, ~340px on a wide one. */
     width: clamp(170px, 60px + 18vw, 340px);
-    border-color: var(--bg-border, #2a2a2a);
-    background: var(--bg-primary, #0b0b0b);
+    border-color: var(--bg-border);
+    background: var(--bg-primary);
   }
 
   /* Right-side cluster: the cards sit next to the search and open leftwards.
@@ -5828,21 +5871,21 @@
     width: 28px;
     height: 30px;
     padding: 0 32px 0 4px;
-    border: 0.5px solid transparent;
-    border-radius: 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
     background: transparent;
     box-sizing: border-box;
     transition:
-      width 200ms cubic-bezier(0.65, 0, 0.35, 1),
-      background 160ms ease,
-      border-color 160ms ease;
+      width 200ms var(--ease-out),
+      background-color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out);
   }
 
   .lib-filter.expanded {
     /* Scales with the window: ~176px on a narrow window, 280px on a wide one. */
     width: clamp(176px, 70px + 11vw, 280px);
-    border-color: var(--bg-border, #2a2a2a);
-    background: var(--bg-primary, #0b0b0b);
+    border-color: var(--bg-border);
+    background: var(--bg-primary);
   }
 
   .lib-filter.expanded:focus-within {
@@ -6192,22 +6235,30 @@
 
   .library-search-empty-clear {
     pointer-events: auto;
-    padding: 4px 10px;
-    border: 0.5px solid transparent;
-    border-radius: 7px;
-    background: var(--bg-secondary, #111);
-    color: var(--text-secondary, #ccc);
+    padding: 5px 12px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
     font-family: var(--font-family);
     font-size: 12px;
     cursor: pointer;
     transition:
-      background 0.15s ease,
-      color 0.15s ease;
+      background-color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out),
+      color var(--dur-base) var(--ease-out),
+      transform var(--dur-base) var(--ease-out);
   }
 
   .library-search-empty-clear:hover {
-    background: var(--bg-elevated, #1a1a1a);
-    color: var(--text-primary, #fff);
+    background: var(--bg-elevated);
+    border-color: var(--surface-border-hover);
+    color: var(--text-primary);
+    transform: translateY(var(--lift-y));
+  }
+
+  .library-search-empty-clear:active {
+    transform: translateY(0) scale(var(--press-scale));
   }
 
   @keyframes library-search-fade-in {
@@ -6658,10 +6709,13 @@
   .river-cell:hover {
     border-color: var(--border-hover, #555);
     transform: scale(1.02);
+    box-shadow: 0 8px 22px rgb(0 0 0 / 45%);
   }
 
   .river-cell.active {
     border-color: var(--text-primary, #fff);
+    box-shadow: 0 0 18px
+      color-mix(in srgb, var(--text-primary) 24%, transparent);
   }
 
   .river-cell.selected {
@@ -6793,10 +6847,13 @@
   .library-cell:hover {
     border-color: var(--border-hover, #555);
     transform: scale(1.02);
+    box-shadow: 0 8px 22px rgb(0 0 0 / 45%);
   }
 
   .library-cell.active {
     border-color: var(--text-primary, #fff);
+    box-shadow: 0 0 18px
+      color-mix(in srgb, var(--text-primary) 24%, transparent);
   }
 
   .library-cell.selected {
@@ -7285,7 +7342,11 @@
     position: absolute;
     inset: 6px;
     border-radius: 50%;
-    background: var(--art-tint, var(--green-bg-subtle));
+    background: radial-gradient(
+      circle,
+      var(--art-tint, var(--green-bg-faint)) 0%,
+      transparent 70%
+    );
   }
 
   .library-empty-art svg {

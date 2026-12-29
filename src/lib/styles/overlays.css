@@ -42,7 +42,7 @@
   border-radius: var(--radius-xs);
   transition: background 0.12s;
   margin-bottom: 2px;
-  animation: ctxItemPopIn 200ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
+  animation: ctxItemPopIn 150ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
 }
 .ctx-drag:hover {
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
@@ -157,13 +157,7 @@
     color var(--dur-base) var(--ease-out),
     box-shadow var(--dur-base) var(--ease-out),
     transform var(--dur-fast) var(--ease-out);
-  animation: ctxItemPopIn 200ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
-}
-.ctx-item svg {
-  transition: transform var(--dur-base) var(--ease-out);
-}
-.ctx-item:hover svg {
-  transform: scale(1.06);
+  animation: ctxItemPopIn 150ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
 }
 .ctx-item:active {
   transform: scale(0.985);
@@ -208,7 +202,13 @@
 .ctx-sep {
   height: 1px;
   flex-shrink: 0;
-  background: var(--surface-border);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--bg-border) 16%,
+    var(--bg-border) 84%,
+    transparent
+  );
   margin: 3px 4px;
 }
 
@@ -572,6 +572,9 @@
   transition:
     background-color var(--dur-smooth) var(--ease-out),
     box-shadow var(--dur-smooth) var(--ease-out);
+  box-shadow:
+    var(--well-shadow),
+    inset 0 0 0 1px var(--surface-border);
 }
 /* Empty-stock indicator: a short rail line that slides away as the switch
    turns on, giving the off state a little hardware detail. */
@@ -592,10 +595,19 @@
   pointer-events: none;
 }
 .toggle-track.on {
-  background: var(--toggle-on);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--toggle-on) 82%, white),
+    var(--toggle-on) 62%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 26%),
+    0 0 12px color-mix(in srgb, var(--toggle-on) 45%, transparent);
 }
 .toggle-row:hover .toggle-track.on {
-  box-shadow: 0 0 10px color-mix(in srgb, var(--toggle-on) 30%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 26%),
+    0 0 18px color-mix(in srgb, var(--toggle-on) 62%, transparent);
 }
 .toggle-track.on::after {
   opacity: 0;
@@ -608,7 +620,14 @@
   .delete-toggles
   .toggle-row:not(:first-child)
   .toggle-track.on {
-  --toggle-on: var(--text-muted);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--toggle-on) 82%, white),
+    var(--toggle-on) 62%
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 26%),
+    0 0 12px color-mix(in srgb, var(--toggle-on) 45%, transparent);
 }
 .delete-confirm-dialog .edit-confirm-header-left > svg {
   color: var(--red);
@@ -627,13 +646,14 @@
   z-index: 1;
   background: #ffffff;
   border-radius: 2.5px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 45%);
   translate: 0;
   rotate: 45deg;
   scale: 0.88;
   transition:
-    translate 0.38s cubic-bezier(0.34, 1.45, 0.64, 1),
-    rotate 0.46s cubic-bezier(0.3, 1.25, 0.5, 1),
-    scale 0.2s ease,
+    translate 0.24s cubic-bezier(0.34, 1.45, 0.64, 1),
+    rotate 0.28s cubic-bezier(0.3, 1.25, 0.5, 1),
+    scale 0.14s ease,
     background 0.18s ease,
     box-shadow 0.3s ease;
 }
@@ -657,6 +677,9 @@
   translate: 16px;
   rotate: 225deg;
   scale: 1;
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 35%),
+    0 0 8px rgb(255 255 255 / 60%);
 }
 .toggle-track.on .toggle-thumb::after,
 .eq-bypass-btn.active .eq-bypass-thumb::after,
@@ -665,8 +688,8 @@
   scale: 2.1;
   visibility: visible;
   transition:
-    scale 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) 0.14s,
-    opacity 0.55s ease 0.14s;
+    scale 0.34s cubic-bezier(0.2, 0.7, 0.3, 1) 0.08s,
+    opacity 0.34s ease 0.08s;
 }
 .toggle-row:active .toggle-thumb {
   scale: 0.74;
@@ -1080,7 +1103,7 @@ main.fullscreen .pdf-page-panel {
 }
 [data-theme="light"] .pdf-panel-head-btn:hover,
 [data-theme="light"] .pdf-panel-head-btn.active {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.09);
 }
 .pdf-page-panel-close {
   width: 22px;
@@ -1357,7 +1380,7 @@ main.fullscreen .pdf-page-panel {
   text-overflow: ellipsis;
 }
 [data-theme="light"] .pdf-search-input-row {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.09);
 }
 
 /* ── PDF index actions ─────────────────────────────────── */
@@ -1557,7 +1580,7 @@ main.fullscreen .pdf-page-panel {
   border-color: var(--text-primary);
 }
 [data-theme="light"] .pdf-bookmark-title-input {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.09);
 }
 .pdf-panel-action {
   width: 24px;
@@ -1598,7 +1621,7 @@ main.fullscreen .pdf-page-panel {
 }
 [data-theme="light"] .pdf-panel-action:hover,
 [data-theme="light"] .pdf-panel-action.active {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.09);
 }
 [data-theme="light"] .pdf-panel-action.danger:hover,
 [data-theme="light"] .pdf-panel-action.danger.active {
@@ -2337,13 +2360,13 @@ main.fullscreen .pdf-page-panel {
   display: none;
 }
 [data-theme="light"] .pdf-sig-tool {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
 }
 [data-theme="light"] .pdf-sig-tool:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.13);
 }
 [data-theme="light"] .pdf-sig-saved-row:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.09);
 }
 
 /* ── PDF redaction ────────────────────────────────────── */
@@ -2539,10 +2562,10 @@ main.fullscreen .pdf-page-panel {
   background: var(--red-bg-hover);
 }
 [data-theme="light"] .pdf-redact-btn:not(.danger) {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
 }
 [data-theme="light"] .pdf-redact-btn:not(.danger):hover {
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.13);
 }
 .pdf-redact-confirm-overlay {
   position: fixed;
@@ -3972,14 +3995,25 @@ main.fullscreen .pdf-page-panel {
   background: var(--red-bg-hover);
 }
 .share-burn-toggle:hover {
+  color: var(--orange);
+  background: var(--orange-bg-faint);
+}
+.share-burn-toggle.is-on {
+  background: var(--orange-bg);
+  color: var(--orange);
+}
+.share-burn-toggle.is-on:hover {
+  background: var(--orange-bg-hover);
+}
+.share-playback-toggle:hover {
   color: var(--blue-light);
   background: var(--blue-bg-faint);
 }
-.share-burn-toggle.is-on {
+.share-playback-toggle.is-on {
   background: var(--blue-bg);
   color: var(--blue-light);
 }
-.share-burn-toggle.is-on:hover {
+.share-playback-toggle.is-on:hover {
   background: var(--blue-bg-hover);
 }
 .share-scrub-toggle:hover {
@@ -4279,6 +4313,7 @@ main.fullscreen .pdf-page-panel {
   padding: 5px 8px;
   gap: 2px;
   border-radius: var(--radius-md);
+  box-shadow: var(--card-shadow);
 }
 .delete-confirm-dialog .delete-toggles .toggle-row {
   padding: 4px 2px;
@@ -4818,7 +4853,7 @@ main.fullscreen .pdf-page-panel {
 }
 
 :root[data-theme="light"] .settings-search-clear:hover {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.11);
 }
 
 .settings-layout {
@@ -4875,8 +4910,8 @@ main.fullscreen .pdf-page-panel {
   color: var(--text-muted);
 }
 
-/* Nav captions: a small accent mark, the name, and a hairline. The caption
-   over the active section brightens. */
+/* Nav captions are plain text lined up with the item icons, so the active item
+   is the only marked thing in the index. */
 .settings-nav-group {
   display: flex;
   align-items: center;
@@ -4890,47 +4925,16 @@ main.fullscreen .pdf-page-panel {
   color: var(--text-hint);
   font-family: var(--font-display);
   user-select: none;
-  transition: color 0.3s ease;
+  transition: color var(--dur-base) ease;
 }
 
 .settings-nav-group:first-child {
   margin-top: 2px;
 }
 
-.settings-nav-group::before {
-  content: "";
-  flex-shrink: 0;
-  width: 5px;
-  height: 5px;
-  border-radius: 1px;
-  background: var(--section-accent, var(--text-dim));
-  rotate: 45deg;
-  transition:
-    background 0.3s ease,
-    scale 0.2s ease,
-    rotate 0.32s cubic-bezier(0.3, 1.25, 0.5, 1);
-}
-
-.settings-nav-group::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--surface-border);
-}
-
-.settings-dialog .settings-nav-group[data-section="keybinds"] {
-  --section-accent: var(--red);
-}
-
 .settings-dialog .settings-nav-group.lit,
 .accessibility-dialog .settings-nav-group[data-section] {
   color: var(--text-secondary);
-}
-
-.settings-nav-group.lit::before,
-.accessibility-dialog .settings-nav-group[data-section]::before {
-  rotate: 225deg;
-  scale: 1.15;
 }
 
 /* Nav active colors per section */
@@ -4946,7 +4950,7 @@ main.fullscreen .pdf-page-panel {
   width: 2px;
   border-radius: 1px;
   background: transparent;
-  transition: background 0.25s ease;
+  transition: background var(--dur-base) ease;
 }
 
 .settings-nav-item[data-section="appearance"].active,
@@ -5001,6 +5005,10 @@ main.fullscreen .pdf-page-panel {
 
 .settings-nav-item svg {
   flex-shrink: 0;
+  opacity: 0.75;
+}
+.settings-nav-item:is(:hover, .active) svg {
+  opacity: 1;
 }
 
 .settings-nav-spacer {
@@ -5011,7 +5019,6 @@ main.fullscreen .pdf-page-panel {
 .settings-nav-description {
   padding: 8px 9px;
   border-radius: var(--radius-sm);
-  background: var(--hover-fill);
   border: 1px solid transparent;
   margin-top: 2px;
 }
@@ -5106,7 +5113,7 @@ main.fullscreen .pdf-page-panel {
 
 .settings-advanced-toggle svg {
   margin-left: -4px;
-  transition: rotate 0.36s cubic-bezier(0.3, 1.25, 0.5, 1);
+  transition: rotate 0.22s cubic-bezier(0.3, 1.25, 0.5, 1);
 }
 
 .settings-advanced.open .settings-advanced-toggle svg {
@@ -5118,8 +5125,8 @@ main.fullscreen .pdf-page-panel {
   grid-template-rows: 0fr;
   visibility: hidden;
   transition:
-    grid-template-rows 0.34s cubic-bezier(0.3, 0.9, 0.3, 1),
-    visibility 0s 0.34s;
+    grid-template-rows 0.2s cubic-bezier(0.3, 0.9, 0.3, 1),
+    visibility 0s 0.2s;
 }
 
 .settings-advanced.open .settings-advanced-body {
@@ -5138,7 +5145,7 @@ main.fullscreen .pdf-page-panel {
   translate: 0 -8px;
   transition:
     opacity 0.22s ease,
-    translate 0.34s cubic-bezier(0.3, 0.9, 0.3, 1);
+    translate 0.2s cubic-bezier(0.3, 0.9, 0.3, 1);
 }
 
 .settings-advanced.open .settings-advanced-inner > * {
@@ -5196,13 +5203,13 @@ main.fullscreen .pdf-page-panel {
   font-family: var(--font-family);
 }
 
-/* One frame per content group: settings sections hold framed cards, so the
-   section itself stays open. Help sections hold bare rows and keep the frame. */
+/* Raised section card. It picks up its section color through --card-accent. */
 .settings-section {
   display: flex;
   flex-direction: column;
   gap: 2px;
   scroll-margin-top: 8px;
+  background: var(--bg-primary);
   border: 1px solid transparent;
   border-radius: var(--radius-lg);
   padding: 14px;
@@ -5268,8 +5275,13 @@ main.fullscreen .pdf-page-panel {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--yellow-bg-subtle);
-  border: 1px solid transparent;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
   letter-spacing: 0.2px;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, currentColor 16%, transparent),
+    0 0 18px color-mix(in srgb, currentColor 7%, transparent);
 }
 
 .settings-section-header svg {
@@ -5387,8 +5399,9 @@ main.fullscreen .pdf-page-panel {
 
 .settings-card.has-child {
   margin: 2px 0;
-  background: var(--bg-primary);
-  border-color: var(--surface-border);
+  background: var(--bg-secondary);
+  border-color: var(--bg-border);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
 }
 
@@ -5521,9 +5534,10 @@ main.fullscreen .pdf-page-panel {
   grid-auto-columns: 1fr;
   gap: 2px;
   padding: 2px;
-  border: 1px solid transparent;
+  border: 1px solid var(--bg-border);
   border-radius: var(--radius-md);
-  background: var(--hover-fill);
+  background: var(--bg-primary);
+  box-shadow: var(--well-shadow);
 }
 
 .pill-btn {
@@ -6066,8 +6080,6 @@ main.fullscreen .pdf-page-panel {
 
 .help-dialog .settings-section {
   padding: 12px;
-  border-color: var(--surface-border);
-  background: var(--bg-primary);
 }
 
 /* Help horizontal tabs */
@@ -6719,6 +6731,7 @@ main.fullscreen .pdf-page-panel {
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-lg);
   background: var(--bg-primary);
+  box-shadow: var(--card-shadow);
 }
 
 .cheat-sheet-row {
@@ -7027,6 +7040,7 @@ main.fullscreen .pdf-page-panel {
   position: relative;
   display: inline-block;
   color: var(--text-primary);
+  text-shadow: 0 0 16px color-mix(in srgb, var(--text-primary) 50%, transparent);
 }
 
 .about-title-highlight::after {
@@ -7073,6 +7087,7 @@ main.fullscreen .pdf-page-panel {
   clip-path: inset(0 round var(--radius-lg));
   text-align: left;
   position: relative;
+  box-shadow: var(--lit-edge);
 }
 
 .about-panel:not(:last-child)::after {
@@ -7144,7 +7159,7 @@ main.fullscreen .pdf-page-panel {
   padding: 2px 7px;
   border-radius: var(--radius-sm);
   background: var(--yellow-bg-faint);
-  border: 1px solid transparent;
+  border: 1px solid var(--yellow-border-subtle);
   color: var(--yellow-soft);
   font-size: 9px;
   font-weight: 600;
@@ -7914,17 +7929,17 @@ main.fullscreen .pdf-page-panel {
 }
 
 [data-theme="light"] .language-trigger {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
   color: var(--text-secondary);
 }
 
 [data-theme="light"] .language-trigger:hover {
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.13);
   color: var(--text-primary);
 }
 
 [data-theme="light"] .language-option.active {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.09);
 }
 
 [data-reduce-motion="true"] .profile-menu {
@@ -8086,9 +8101,10 @@ main.fullscreen .pdf-page-panel {
   border: 1px solid var(--surface-border);
   border-radius: var(--radius-lg);
   clip-path: inset(0 round 10px);
-  transition: border-color 0.3s ease;
+  transition: border-color var(--dur-smooth) ease;
   flex-shrink: 0;
   position: relative;
+  box-shadow: var(--lit-edge);
 }
 
 .feedback-section:hover {
@@ -8908,13 +8924,12 @@ main.fullscreen .pdf-page-panel {
 /* ── Light theme fills ─────────────────────────────── */
 /* White-alpha fills disappear on light surfaces; use dark alpha instead. */
 [data-theme="light"] .ctx-drag:hover,
-[data-theme="light"] .settings-nav-description,
 [data-theme="light"] .settings-section::before,
 [data-theme="light"] .profile-menu-row:hover,
 [data-theme="light"] .profile-icon-btn:hover,
 [data-theme="light"] .profile-menu-new:hover,
 [data-theme="light"] .profile-menu-more.active {
-  background: rgba(0, 0, 0, 0.05);
+  background: rgba(0, 0, 0, 0.09);
 }
 
 [data-theme="light"] .settings-nav-description-text {
@@ -8929,15 +8944,15 @@ main.fullscreen .pdf-page-panel {
 [data-theme="light"] .feedback-tab:hover:not(.active),
 [data-theme="light"] .help-nav-btn:hover:not(:disabled),
 [data-theme="light"] .pill-btn:hover:not(.active) {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 [data-theme="light"] :where(.settings-action-btn) {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 [data-theme="light"] :where(.settings-action-btn:hover) {
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(0, 0, 0, 0.13);
 }
 
 [data-theme="light"] .share-btn,
@@ -8945,19 +8960,25 @@ main.fullscreen .pdf-page-panel {
 [data-theme="light"] .share-btn-wide,
 [data-theme="light"] .share-dest-btn,
 [data-theme="light"] .share-delete-toggle {
-  background: rgba(0, 0, 0, 0.035);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 [data-theme="light"] .share-dest-btn.is-set {
   background: var(--yellow-bg);
 }
-[data-theme="light"] .share-burn-toggle.is-on {
-  background: var(--blue-bg);
-}
-
 [data-theme="light"] .share-delete-toggle.is-on {
   background: var(--red-bg);
 }
+[data-theme="light"] .share-burn-toggle:is(:hover, .is-on) {
+  color: #8f3a06;
+}
+[data-theme="light"] .share-burn-toggle.is-on {
+  background: var(--orange-bg);
+}
+[data-theme="light"] .share-playback-toggle.is-on {
+  background: var(--blue-bg);
+}
+
 [data-theme="light"] .share-scrub-toggle.is-on {
   background: var(--green-bg);
 }
@@ -8968,20 +8989,20 @@ main.fullscreen .pdf-page-panel {
 
 [data-theme="light"] .ts-title-input,
 [data-theme="light"] .ts-scissor-split {
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 [data-theme="light"] .ts-title-input:hover,
 [data-theme="light"] .ts-split-btn:hover {
-  background: rgba(0, 0, 0, 0.07);
+  background: rgba(0, 0, 0, 0.12);
 }
 
 [data-theme="light"] .ts-title-input:focus {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.11);
 }
 
 [data-theme="light"] .ts-split-btn.is-inactive {
-  background: rgba(0, 0, 0, 0.015);
+  background: rgba(0, 0, 0, 0.04);
 }
 
 [data-theme="light"] .delete-cancel:hover,
@@ -8996,15 +9017,15 @@ main.fullscreen .pdf-page-panel {
   .delete-actions
   .settings-action-btn:hover,
 [data-theme="light"] .profile-editor-btn:hover {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.11);
 }
 
 [data-theme="light"] .profile-editor-save {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.11);
 }
 
 [data-theme="light"] .profile-editor-save:hover {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.15);
 }
 
 [data-theme="light"] .toggle-thumb {
@@ -9070,11 +9091,11 @@ main.fullscreen .pdf-page-panel {
 
 [data-theme="light"] .toast-grey .toast-action-default,
 [data-theme="light"] .toast-grey .toast-action-accent {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(0, 0, 0, 0.11);
 }
 
 [data-theme="light"] .toast-grey .toast-progress {
-  background: rgba(0, 0, 0, 0.12);
+  background: rgba(0, 0, 0, 0.18);
 }
 
 [data-theme="light"] .about-credits-sep {
@@ -9196,6 +9217,9 @@ main.fullscreen .pdf-page-panel {
 
 .command-palette-item.selected {
   background: var(--yellow-bg-faint);
+  box-shadow:
+    inset 0 0 0 1px var(--yellow-border-subtle),
+    0 0 14px var(--yellow-bg-subtle);
 }
 
 .command-palette-label {

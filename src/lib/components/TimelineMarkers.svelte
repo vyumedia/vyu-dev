@@ -24,7 +24,6 @@
   let {
     fullscreen = false,
     progress,
-    isGifVideo,
     previewPath = "",
     previewAspectRatio = 16 / 9,
     clipPairs,
@@ -68,7 +67,6 @@
   }: {
     fullscreen?: boolean;
     progress: number;
-    isGifVideo: boolean;
     previewPath?: string;
     previewAspectRatio?: number;
     clipPairs: ClipPair[];
@@ -688,7 +686,6 @@
   class={barClass}
   bind:this={barEl}
   data-clipbar={clipBarName}
-  class:hide-for-gif={isGifVideo}
   class:chaptered={hasChapters}
   class:chapter-hover={hoveredChapterIndex >= 0}
   onmousedown={handleBarMouseDown}

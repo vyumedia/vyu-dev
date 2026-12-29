@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { gifPlayer } from "$lib/features/media/gifPlayer.svelte";
   import { untrack } from "svelte";
   import { open, save } from "@tauri-apps/plugin-dialog";
   import { openUrl as openExternalUrl } from "@tauri-apps/plugin-opener";
@@ -779,7 +780,6 @@
     buildTimelineProps({
       progress,
       currentTimeSecs: rawCurrentSecs,
-      isGifVideo,
       previewPath:
         isVideo && !isGifVideo && !isDiscPath(filePath) ? filePath : "",
       previewAspectRatio,
@@ -858,7 +858,6 @@
   );
   const playbackProps = $derived(
     buildPlaybackProps({
-      isGifVideo,
       isAudio,
       playing,
       looping: loopModeStore.loopMode,
@@ -1052,11 +1051,11 @@
   }
 
   const { startPan, startDrag, cancelPendingPlay } = createPanDrag({
-    getIsVideo: () => isVideo,
+    getIsVideo: () => isVideo || gifPlayer.active,
     getPipActive: () => pip.state.active,
     exitPip: () => void pip.exit(),
     toggleFullscreen,
-    togglePlay,
+    togglePlay: () => (gifPlayer.active ? gifPlayer.toggle() : togglePlay()),
   });
 
   const navigation = createNavigation({
@@ -1663,6 +1662,10 @@
         });
       },
       "play-pause": () => {
+        if (gifPlayer.active) {
+          gifPlayer.toggle();
+          return;
+        }
         if (!isTimedMedia()) return;
         const wasPlaying = playing;
         togglePlay();
@@ -1718,10 +1721,11 @@
       "volume-down": () => setVolume(volume - VOLUME_STEP),
       mute: toggleMute,
       "speed-up": () => {
-        if (isTimedMedia()) playbackUI.stepPlaybackSpeed(1);
+        if (isTimedMedia() || gifPlayer.active) playbackUI.stepPlaybackSpeed(1);
       },
       "speed-down": () => {
-        if (isTimedMedia()) playbackUI.stepPlaybackSpeed(-1);
+        if (isTimedMedia() || gifPlayer.active)
+          playbackUI.stepPlaybackSpeed(-1);
       },
       "next-audio-track": () => {
         if (isTimedMedia()) trackSelection.cycleAudioTrack(1);
@@ -1753,10 +1757,12 @@
         }
       },
       "frame-back": () => {
-        if (isVideo) frameStep(-1);
+        if (gifPlayer.active) gifPlayer.stepFrame(-1);
+        else if (isVideo) frameStep(-1);
       },
       "frame-forward": () => {
-        if (isVideo) frameStep(1);
+        if (gifPlayer.active) gifPlayer.stepFrame(1);
+        else if (isVideo) frameStep(1);
       },
       "previous-chapter": () => {
         if (isTimedMedia()) previousChapter();
@@ -2847,9 +2853,11 @@
 
     if (path !== lastLoadedPath) {
       lastLoadedPath = path;
-      eqStore
-        .loadForFile(path)
-        .catch((e) => console.error("Failed to load EQ settings:", e));
+      if (isVideo || isAudio) {
+        eqStore
+          .loadForFile(path)
+          .catch((e) => console.error("Failed to load EQ settings:", e));
+      }
       effectsStore.loadForFile(path);
     }
 
@@ -2941,6 +2949,7 @@
   {formatTime}
   {isRemote}
   {subtitleBurnPath}
+  playbackVolume={muted ? 0 : volume}
   queueMenuVisible={menuStore.queueMenuVisible}
   sortMode={sort.mode}
   sortDesc={sort.desc}

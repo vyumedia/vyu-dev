@@ -190,7 +190,7 @@ html[data-a11y-opaque="true"]
 }
 
 html[data-a11y-opaque="true"][data-theme="light"] {
-  --bg-elevated: #ffffff;
+  --bg-elevated: #d0d2da;
 }
 
 html[data-a11y-opaque="true"] .delete-overlay {
@@ -281,7 +281,7 @@ html[data-a11y-large-controls="true"]
 }
 
 /* Always show video controls */
-html[data-a11y-always-controls="true"] .video-wrapper .video-controls {
+html[data-a11y-always-controls="true"] .video-controls {
   opacity: 1;
 }
 

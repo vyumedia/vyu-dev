@@ -1,6 +1,7 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { untrack } from "svelte";
 import {
+  CANONICAL_THUMB_SIZE,
   getCached,
   invalidatePath,
   registerDocumentThumbnailRenderer,
@@ -92,8 +93,8 @@ async function renderPdfThumbnail(
     const url = convertFileSrc(path);
     loadingTask = pdfjsLib.getDocument({
       url,
-      enableXfa: true,
-      disableAutoFetch: false,
+      enableXfa: false,
+      disableAutoFetch: true,
     });
     pdfDoc = await withTimeout(loadingTask.promise, PDF_THUMB_TIMEOUT_MS);
 
@@ -111,12 +112,11 @@ async function renderPdfThumbnail(
     renderTask = page.render({ canvasContext: ctx, viewport: renderVp });
     await withTimeout(renderTask.promise, PDF_THUMB_TIMEOUT_MS);
     renderTask = null;
-    return { kind: "ready", dataUrl: canvas.toDataURL("image/jpeg", 0.7) };
+    return { kind: "ready", dataUrl: canvas.toDataURL("image/jpeg", 0.78) };
   } catch (err) {
     if (isPdfPasswordError(err)) {
       // Never cache or keep a preview for a locked document. Pruning may find
       // entries left by an older build or a previous unlocked session.
-      invalidatePath(path);
       if (!lockedPdfPaths.has(path)) {
         lockedPdfPaths.add(path);
         void invokeRemoveThumbnail(path).catch(() => {});
@@ -745,10 +745,23 @@ export function createPdf() {
       updateCurrentPage();
       if (page.pageNum === 1 && currentFilePath) {
         try {
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
-          setCached(currentFilePath, 120, dataUrl);
-          // Also cache at library size so the library finds it without re-rendering
-          setCached(currentFilePath, 256, dataUrl);
+          // Downsample the viewer canvas to the canonical thumbnail size so
+          // high-zoom PDF pages don't store multi-megabyte data URLs.
+          const maxSide = Math.max(canvas.width, canvas.height);
+          let thumbCanvas = canvas;
+          if (maxSide > CANONICAL_THUMB_SIZE * 1.25) {
+            const ratio = CANONICAL_THUMB_SIZE / maxSide;
+            const scaled = document.createElement("canvas");
+            scaled.width = Math.max(1, Math.round(canvas.width * ratio));
+            scaled.height = Math.max(1, Math.round(canvas.height * ratio));
+            const sctx = scaled.getContext("2d");
+            if (sctx) {
+              sctx.drawImage(canvas, 0, 0, scaled.width, scaled.height);
+              thumbCanvas = scaled;
+            }
+          }
+          const dataUrl = thumbCanvas.toDataURL("image/jpeg", 0.78);
+          setCached(currentFilePath, CANONICAL_THUMB_SIZE, dataUrl);
           window.dispatchEvent(
             new CustomEvent("vyu-pdf-thumbnail-ready", {
               detail: { path: currentFilePath, dataUrl },

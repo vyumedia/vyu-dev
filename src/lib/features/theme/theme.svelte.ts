@@ -9,7 +9,7 @@ import { appearance } from "./appearance.svelte";
 
 export type ThemeMode = "dark" | "light" | "system" | "nebula";
 export type ResolvedTheme = "dark" | "light";
-type VisualTheme = "dark" | "light" | "nebula";
+export type VisualTheme = "dark" | "light" | "nebula";
 
 export interface TransitionState {
   id: number;
@@ -17,13 +17,7 @@ export interface TransitionState {
   phase: "idle" | "expanding" | "fading";
   originX: number;
   originY: number;
-  targetBg: string;
-}
-
-function getThemeBg(t: VisualTheme): string {
-  if (t === "light") return "#eeeef1";
-  if (t === "nebula") return "#060912";
-  return "#000000";
+  target: VisualTheme;
 }
 
 function createTheme() {
@@ -63,6 +57,11 @@ function createTheme() {
           ? darkVariant
           : "standard",
     );
+    // Nebula keeps its own variant, so true black is a separate flag for it.
+    root.toggleAttribute(
+      "data-nebula-oled",
+      currentMode === "nebula" && darkVariant === "oled",
+    );
   }
 
   const initialResolved = resolveEffective(saved);
@@ -76,7 +75,7 @@ function createTheme() {
     phase: "idle",
     originX: 50,
     originY: 50,
-    targetBg: "",
+    target: "dark",
   });
 
   if (typeof document !== "undefined") {
@@ -92,7 +91,7 @@ function createTheme() {
       phase: "idle",
       originX: 0,
       originY: 0,
-      targetBg: "",
+      target: "dark",
     };
   }
 
@@ -142,7 +141,7 @@ function createTheme() {
           phase: "expanding",
           originX: clickOrigin.x,
           originY: clickOrigin.y,
-          targetBg: getThemeBg(nextVisual),
+          target: nextVisual,
         };
       } else {
         // Instant switch (startup restore, system change, reduced motion)
@@ -177,7 +176,7 @@ function createTheme() {
       phase: "idle",
       originX: 0,
       originY: 0,
-      targetBg: "",
+      target: "dark",
     };
   }
 
@@ -187,6 +186,9 @@ function createTheme() {
     },
     get resolved() {
       return resolved;
+    },
+    get isNebula() {
+      return mode === "nebula";
     },
     get darkVariant() {
       return darkVariant;

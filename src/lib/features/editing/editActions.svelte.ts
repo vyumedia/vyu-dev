@@ -259,7 +259,8 @@ export function createEditActions(deps: EditActionsDeps) {
     if (!filePath) return;
     const fileName = deps.getFileName();
     const isVideo = deps.getIsVideo();
-    const s = editing.snapshot;
+    // A copy: opening another file resets the live edits mid-save.
+    const s = $state.snapshot(editing.snapshot);
     const stillOnFile = () => deps.getFilePath() === filePath;
     const shouldBackup = keepBackup ?? editing.backupMode === "always";
     let progressToastId: number | null = null;
@@ -418,7 +419,8 @@ export function createEditActions(deps: EditActionsDeps) {
       const ext = getFileExt(filePath);
       const isVideo = deps.getIsVideo();
       const videoEl = deps.getVideoEl();
-      const s = editing.snapshot;
+      // A copy: opening another file resets the live edits mid-save.
+      const s = $state.snapshot(editing.snapshot);
       const stillOnFile = () => deps.getFilePath() === filePath;
       const pngOverride =
         !isVideo && editDialogStore.exportFormatOverride === "png";

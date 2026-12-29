@@ -117,17 +117,6 @@
           >
           <button
             class="pill-btn"
-            class:active={themeStore.mode === "dark"}
-            onclick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              themeStore.setTheme("dark", {
-                x: r.left + r.width / 2,
-                y: r.top + r.height / 2,
-              });
-            }}>{t("settings.appearance.theme.dark")}</button
-          >
-          <button
-            class="pill-btn"
             class:active={themeStore.mode === "light"}
             onclick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
@@ -136,6 +125,17 @@
                 y: r.top + r.height / 2,
               });
             }}>{t("settings.appearance.theme.light")}</button
+          >
+          <button
+            class="pill-btn"
+            class:active={themeStore.mode === "dark"}
+            onclick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              themeStore.setTheme("dark", {
+                x: r.left + r.width / 2,
+                y: r.top + r.height / 2,
+              });
+            }}>{t("settings.appearance.theme.dark")}</button
           >
           <button
             class="pill-btn"
@@ -157,7 +157,7 @@
       demo="appearance.oled"
       hint={t("settings.appearance.oled.hint")}
       subrow
-      open={themeStore.resolved === "dark" && themeStore.mode !== "nebula"}
+      open={themeStore.resolved === "dark"}
     >
       {#snippet control()}
         <label class="toggle-row">

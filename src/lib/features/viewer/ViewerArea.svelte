@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fly } from "svelte/transition";
+  import { fade, fly } from "svelte/transition";
   import ImageView from "./ImageView.svelte";
   import VideoView from "./VideoView.svelte";
   import PDFView from "./PDFView.svelte";
@@ -28,6 +28,7 @@
   import type { ClipsStore } from "$lib/features/media/clips.svelte";
   import type { PdfStore } from "$lib/features/viewer/pdf.svelte";
   import type { ComicStore } from "$lib/features/viewer/comic.svelte";
+  import { theme } from "$lib/features/theme/theme.svelte";
   import { appearance } from "$lib/features/theme/appearance.svelte";
   import { locale } from "$lib/features/i18n/locale.svelte";
   import { isDiscPath, isUncPath } from "$lib/shared/mediaKind";
@@ -456,6 +457,65 @@
   let pendingTransitionPath = "";
   let pendingTransitionDirection = 1;
   let fileTransitionAnimation: Animation | null = null;
+  // When the empty screen appeared. A file that arrives right after startup is
+  // shown at once; only a screen the user has actually seen fades away.
+  let emptySince = 0;
+  const EMPTY_SEEN_MS = 400;
+
+  function motionReduced() {
+    return (
+      appearance.reducedMotion ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  // The leaving prompt keeps its place while the file mounts beneath it.
+  function leaveEmpty(node: HTMLElement) {
+    const { offsetLeft, offsetTop, offsetWidth } = node;
+    Object.assign(node.style, {
+      position: "absolute",
+      left: `${offsetLeft}px`,
+      top: `${offsetTop}px`,
+      width: `${offsetWidth}px`,
+      zIndex: "2",
+      pointerEvents: "none",
+    });
+    return {
+      duration: motionReduced() ? 0 : 200,
+      css: (v: number) => `opacity: ${v}; scale: ${0.97 + 0.03 * v}`,
+    };
+  }
+
+  // Hold the new file invisible until it can paint, then fade it in.
+  function fadeInFromEmpty(target: HTMLElement) {
+    const animation = target.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 280,
+      easing: "ease-out",
+      fill: "backwards",
+    });
+    const media = target.querySelector<HTMLImageElement | HTMLVideoElement>(
+      "img, video",
+    );
+    animation.pause();
+    const play = () => {
+      if (animation.playState === "paused") animation.play();
+    };
+    // The first paint of a large file can outlast the whole fade, so let one
+    // frame through before the clock starts.
+    const playAfterPaint = () =>
+      requestAnimationFrame(() => requestAnimationFrame(play));
+    if (media instanceof HTMLImageElement) {
+      media.decode().then(playAfterPaint, playAfterPaint);
+    } else if (media && media.readyState < 2) {
+      media.addEventListener("loadeddata", playAfterPaint, { once: true });
+      media.addEventListener("error", play, { once: true });
+    } else {
+      playAfterPaint();
+    }
+    // Slow sources should not leave a blank viewer.
+    setTimeout(play, 1200);
+    return animation;
+  }
 
   $effect.pre(() => {
     const src = fileSrc;
@@ -522,6 +582,7 @@
       transitionInitialized = true;
       lastTransitionPath = path;
       lastTransitionSrc = src;
+      if (!src) emptySince = performance.now();
       return;
     }
 
@@ -531,12 +592,28 @@
       lastTransitionPath = path;
     }
     if (!src) {
+      if (lastTransitionSrc) emptySince = performance.now();
       lastTransitionSrc = "";
       return;
     }
     if (src === lastTransitionSrc) return;
 
+    const fromEmpty =
+      !lastTransitionSrc && performance.now() - emptySince > EMPTY_SEEN_MS;
     lastTransitionSrc = src;
+    if (fromEmpty) {
+      pendingTransitionPath = "";
+      const target = viewerEl?.querySelector<HTMLElement>(
+        ".media-container, .video-wrapper, .audio-wrapper, .pdf-viewer",
+      );
+      if (!target || motionReduced()) return;
+      fileTransitionAnimation?.cancel();
+      fileTransitionAnimation = fadeInFromEmpty(target);
+      return () => {
+        fileTransitionAnimation?.cancel();
+        fileTransitionAnimation = null;
+      };
+    }
     if (pendingTransitionPath !== path) {
       pendingTransitionPath = "";
       return;
@@ -614,6 +691,15 @@
     !isPdf &&
     !isComic}
 >
+  {#if theme.isNebula && !fileSrc && !pip.state.active}
+    <div
+      class="nebula-sky"
+      aria-hidden="true"
+      out:fade={{ duration: motionReduced() ? 0 : 320 }}
+    >
+      <div class="nebula-stars"></div>
+    </div>
+  {/if}
   <div
     class="sidebar left"
     onmouseenter={() => (hoverZone = "sidebar")}
@@ -693,6 +779,9 @@
         onImageError={handleImageError}
         frameStyle={style.frameStyle}
         innerStyle={style.innerStyle}
+        controlsStyle={style.videoControlsStyle}
+        {timelineProps}
+        {playbackProps}
         bind:cropContainerEl
         slideshowActive={slideshow.active}
         {slideshowTransition}
@@ -723,7 +812,6 @@
         videoInnerStyle={style.innerStyle}
         videoControlsStyle={style.videoControlsStyle}
         panCursor={style.panCursor}
-        {isGifVideo}
         bind:hoverZone
         tsEditMenuVisible={markerStore.tsEditMenu.visible}
         {timelineProps}
@@ -890,7 +978,7 @@
         {audioMarkerProps}
       />
     {:else if !pip.state.active}
-      <div class="empty-stack">
+      <div class="empty-stack" out:leaveEmpty>
         <button
           class="empty"
           class:drag-active={dragDropActive}
@@ -1039,7 +1127,6 @@
   {navigate}
   {isVideo}
   {videoEl}
-  {isGifVideo}
   {timelineProps}
   {playbackProps}
   toggleFullscreen={viewer.toggleFullscreen}

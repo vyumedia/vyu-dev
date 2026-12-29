@@ -51,6 +51,14 @@
   const CONTROLS_GAP = 8;
   const OFFSET_LIMIT = 50;
 
+  interface CueIndex {
+    starts: number[];
+    cues: SubtitleCue[];
+    order: number[];
+    size: number;
+    maxEnd: number[];
+  }
+
   let activeCues = $state.raw<SubtitleCue[]>([]);
   let dragging = $state(false);
   let blockHovered = $state(false);
@@ -118,6 +126,8 @@
   let lastLayoutKey = "";
   let rectSyncId = 0;
   let stopActiveDrag: (() => void) | null = null;
+  let cueIndexDoc: SubtitleDocument | null = null;
+  let cueIndex: CueIndex | null = null;
 
   onDestroy(() => {
     stopActiveDrag?.();
@@ -127,18 +137,78 @@
     return Math.min(max, Math.max(min, value));
   }
 
+  function getCueIndex(doc: SubtitleDocument): CueIndex {
+    if (cueIndexDoc === doc && cueIndex) return cueIndex;
+    const entries = doc.cues
+      .map((cue, order) => ({ cue, order }))
+      .sort((a, b) => a.cue.start - b.cue.start || a.order - b.order);
+    const count = entries.length;
+    let size = 1;
+    while (size < count) size *= 2;
+    const starts = new Array<number>(count);
+    const cues = new Array<SubtitleCue>(count);
+    const order = new Array<number>(count);
+    const maxEnd = new Array<number>(size * 2).fill(-Infinity);
+    for (let i = 0; i < count; i++) {
+      const entry = entries[i]!;
+      starts[i] = entry.cue.start;
+      cues[i] = entry.cue;
+      order[i] = entry.order;
+      maxEnd[size + i] = entry.cue.end;
+    }
+    for (let i = size - 1; i >= 1; i--) {
+      maxEnd[i] = Math.max(maxEnd[i * 2]!, maxEnd[i * 2 + 1]!);
+    }
+    const index: CueIndex = { starts, cues, order, size, maxEnd };
+    cueIndexDoc = doc;
+    cueIndex = index;
+    return index;
+  }
+
+  function activeCuesAt(doc: SubtitleDocument, time: number): SubtitleCue[] {
+    const { starts, cues, order, size, maxEnd } = getCueIndex(doc);
+    let low = 0;
+    let high = starts.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (starts[mid]! <= time) low = mid + 1;
+      else high = mid;
+    }
+    const last = low - 1;
+    if (last < 0) return [];
+
+    const found: number[] = [];
+    const collect = (node: number, left: number, right: number) => {
+      if (left > last || maxEnd[node]! <= time) return;
+      if (left === right) {
+        if (left < cues.length) found.push(left);
+        return;
+      }
+      const mid = (left + right) >>> 1;
+      collect(node * 2, left, mid);
+      collect(node * 2 + 1, mid + 1, right);
+    };
+    collect(1, 0, size - 1);
+    if (found.length === 0) return [];
+    if (found.length > 1) {
+      found.sort((a, b) => order[a]! - order[b]!);
+    }
+    return found.map((i) => cues[i]!);
+  }
+
   function syncCues() {
     const video = videoEl;
     const doc = subtitleDoc;
     if (!video || !doc) {
+      if (!doc) {
+        cueIndexDoc = null;
+        cueIndex = null;
+      }
       if (activeCues.length > 0) activeCues = [];
       return;
     }
     const time = video.currentTime - delayMs / 1000;
-    const next: SubtitleCue[] = [];
-    for (const cue of doc.cues) {
-      if (cue.start <= time && time < cue.end) next.push(cue);
-    }
+    const next = activeCuesAt(doc, time);
     if (
       next.length !== activeCues.length ||
       next.some((cue, index) => cue !== activeCues[index])

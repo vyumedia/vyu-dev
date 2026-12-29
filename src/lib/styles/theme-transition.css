@@ -1,24 +1,61 @@
-.theme-transition-overlay {
+/* The disc that carries a theme change. +layout.svelte sizes and animates it. */
+.theme-transition {
   position: fixed;
   inset: 0;
   z-index: 100000;
+  overflow: hidden;
   pointer-events: none;
-  background: var(--theme-target-bg, #000000);
-  clip-path: circle(0% at var(--theme-ox, 50%) var(--theme-oy, 50%));
-  opacity: 1;
 }
 
-.theme-transition-overlay.animating {
-  transition:
-    clip-path 1s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 600ms ease-out;
+.theme-disc {
+  --disc: #0a0a0a;
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--disc) 97%,
+    color-mix(in srgb, var(--disc) 60%, transparent) 98.5%,
+    transparent
+  );
 }
 
-.theme-transition-overlay.expanding {
-  clip-path: circle(150% at var(--theme-ox, 50%) var(--theme-oy, 50%));
+.theme-disc.light {
+  --disc: #d9dbe1;
 }
 
-.theme-transition-overlay.fading {
-  clip-path: circle(150% at var(--theme-ox, 50%) var(--theme-oy, 50%));
-  opacity: 0;
+.theme-disc.oled:not(.light) {
+  --disc: #000000;
+}
+
+/* Nebula grows as a small universe: the stars rush outward with the disc and
+   a thin aurora rim leads the edge. */
+.theme-disc.nebula {
+  --core: rgb(154 123 255 / 34%);
+  --core-edge: rgb(60 130 210 / 16%);
+  background:
+    radial-gradient(
+      closest-side,
+      transparent 88%,
+      rgb(92 100 255 / 20%) 93%,
+      rgb(154 123 255 / 55%) 96.5%,
+      rgb(120 225 255 / 85%) 98%,
+      rgb(47 227 180 / 30%) 99%,
+      transparent
+    ),
+    url("/nebula/stars-near.svg") center / 900px 900px,
+    url("/nebula/stars-far.svg") center / 640px 640px,
+    radial-gradient(
+      closest-side,
+      var(--core),
+      var(--core-edge) 38%,
+      transparent 78%
+    ),
+    radial-gradient(closest-side, var(--disc) 97.5%, transparent 98.5%);
+  --disc: #04060e;
+  clip-path: circle(50%);
+}
+
+.theme-disc.nebula.oled {
+  --core: transparent;
+  --core-edge: transparent;
 }

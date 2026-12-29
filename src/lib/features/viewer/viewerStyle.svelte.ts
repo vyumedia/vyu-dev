@@ -47,7 +47,12 @@ export function createViewerStyle(
       Math.min(viewportWidth - width, (left + right - width) / 2),
     );
     const bottom = Math.min(viewportHeight, Math.max(120, y + frame.height));
-    return `width: ${width}px; left: ${start - x}px; bottom: ${y + frame.height - bottom}px;`;
+    // The controls stay inside the viewer padding, but a zoomed frame fills
+    // it. The vignette reaches the rest of the way to the frame edges.
+    const bleedLeft = Math.max(0, start - x);
+    const bleedRight = Math.max(0, x + frame.width - start - width);
+    const bleedBottom = Math.max(0, y + frame.height - bottom);
+    return `width: ${width}px; left: ${start - x}px; bottom: ${y + frame.height - bottom}px; --bleed-left: ${bleedLeft}px; --bleed-right: ${bleedRight}px; --bleed-bottom: ${bleedBottom}px;`;
   });
   const innerStyle = $derived.by(() => {
     const { rotation, flipped, flippedVertical } = editing.previewSnapshot;
