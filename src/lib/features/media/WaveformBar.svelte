@@ -915,17 +915,37 @@
     width: 2px;
     pointer-events: auto;
     z-index: 1;
-    opacity: 0.8;
+    opacity: 0.92;
     transform: translateX(-1px);
     cursor: pointer;
-    transition:
-      width 0.15s ease,
-      opacity 0.15s ease;
+    transition: opacity 0.15s ease;
+  }
+  /* The diamond is the handle, and the area around it is clickable too. */
+  .audio-marker::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 2px;
+    background: inherit;
+    box-shadow: 0 0 0 1.5px var(--bg-secondary);
+    rotate: 45deg;
+    transition: scale 0.15s ease;
+  }
+  .audio-marker::after {
+    content: "";
+    position: absolute;
+    inset: 0 -8px;
   }
   .audio-marker:hover {
-    width: 4px;
     opacity: 1;
-    transform: translateX(-2px);
+    z-index: 4;
+  }
+  .audio-marker:hover::before {
+    scale: 1.25;
   }
   .audio-ts-marker {
     background: var(--yellow);
@@ -941,7 +961,7 @@
     z-index: 3;
   }
   .audio-resume-marker {
-    background: rgba(150, 150, 150, 0.5);
+    background: #969696;
   }
   .audio-ab-range {
     position: absolute;

@@ -4656,14 +4656,23 @@ main.fullscreen .pdf-page-panel {
   }
 }
 
-/* The dialog and its preview card, centered together. Clicks between the two
-   fall through to the overlay, which closes the dialog. */
+/* The dialog is centered and its preview card hangs off the right side. When
+   the window is too narrow for that, the pair shifts left just enough to fit.
+   Clicks between the two fall through to the overlay, which closes the dialog. */
 .settings-frame {
   display: flex;
   justify-content: center;
   gap: 20px;
-  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 12px;
   pointer-events: none;
+}
+
+@media (min-width: 800px) and (min-height: 440px) {
+  .settings-frame:has(> .settings-preview) {
+    padding-left: clamp(12px, calc(100% - 888px), 248px);
+  }
 }
 
 .settings-frame > * {

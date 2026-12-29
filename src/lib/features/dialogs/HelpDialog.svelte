@@ -3,7 +3,7 @@
   import GuideList from "$lib/features/guides/GuideList.svelte";
   import ReleaseNotes from "$lib/features/guides/ReleaseNotes.svelte";
   import HelpIcon from "./HelpIcon.svelte";
-  import { guides } from "$lib/features/guides/guides.svelte";
+  import { guides, topicIds } from "$lib/features/guides/guides.svelte";
   import { fade } from "svelte/transition";
   import { menuOut } from "$lib/features/menus/menuTransition";
   import { openUrl } from "@tauri-apps/plugin-opener";
@@ -430,11 +430,8 @@
                   {t(currentSection.labelKey)}
                   {#if currentSection.id === "start"}
                     <span class="help-header-action">
-                      <button
-                        class="settings-action-btn"
-                        disabled={!guides.anySeen}
-                        onclick={() => guides.reset()}
-                        >{t("guides.reset")}</button
+                      <span class="help-header-version"
+                        >{guides.completed} / {topicIds.length}</span
                       >
                     </span>
                   {:else if currentSection.id === "changelog"}

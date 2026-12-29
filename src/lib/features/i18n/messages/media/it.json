@@ -140,6 +140,7 @@
   "playback.jumpPlaceholder": "0:00",
   "playback.markerMenu": "Menu marcatori",
   "playback.markerMenuAria": "menu marcatori",
+  "playback.equalized": "Equalizzato",
   "playback.mute": "Disattiva audio",
   "playback.muteAria": "disattiva audio",
   "playback.outputDevice": "Dispositivo di uscita",

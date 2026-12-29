@@ -121,7 +121,7 @@ export const ALL_EXTS_SET: ReadonlySet<string> = new Set(ALL_EXTS);
 // ── CD colors ──
 
 export const CD_COLORS = [
-  "var(--red)",
+  "var(--disc-red)",
   "var(--orange)",
   "var(--yellow)",
   "var(--green)",

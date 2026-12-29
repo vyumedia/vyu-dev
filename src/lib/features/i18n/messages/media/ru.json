@@ -148,6 +148,7 @@
   "playback.jumpPlaceholder": "0:00",
   "playback.markerMenu": "Меню маркеров",
   "playback.markerMenuAria": "меню маркеров",
+  "playback.equalized": "Эквалайзер включён",
   "playback.mute": "Выключить звук",
   "playback.muteAria": "выключить звук",
   "playback.outputDevice": "Устройство вывода",

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { locale } from "$lib/features/i18n/locale.svelte";
   import HelpIcon from "$lib/features/dialogs/HelpIcon.svelte";
+  import NebulaLock from "./NebulaLock.svelte";
   import GuideToggle from "./GuideToggle.svelte";
   import { guides, topicIds, topics } from "./guides.svelte";
   const t = locale.t;
@@ -9,7 +10,7 @@
 <div class="help-entries">
   {#each topicIds as id (id)}
     {@const topic = topics[id]}
-    {@const seen = guides.seen(id)}
+    {@const seen = guides.done(id)}
     <div class="help-entry tour">
       <div class="text">
         <div class="help-entry-head">
@@ -42,6 +43,9 @@
       >
     </div>
   {/each}
+  {#if !guides.nebulaUnlocked}
+    <NebulaLock />
+  {/if}
   <div class="help-entry tips">
     <GuideToggle
       label={t("guides.tips")}

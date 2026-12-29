@@ -1,4 +1,6 @@
 <script lang="ts">
+  import NebulaLock from "$lib/features/guides/NebulaLock.svelte";
+  import { guides } from "$lib/features/guides/guides.svelte";
   import { open } from "@tauri-apps/plugin-dialog";
   import RangeSlider from "$lib/components/RangeSlider.svelte";
   import SettingsGroup from "$lib/components/SettingsGroup.svelte";
@@ -67,6 +69,11 @@
       if (!path) panic.setMode(previous);
     }
   }
+
+  // A theme already in use stays selectable.
+  const nebulaLocked = $derived(
+    !guides.nebulaUnlocked && themeStore.mode !== "nebula",
+  );
 </script>
 
 <div id="settings-section-appearance" class="settings-section" class:flash>
@@ -140,17 +147,34 @@
           <button
             class="pill-btn"
             class:active={themeStore.mode === "nebula"}
+            disabled={nebulaLocked}
             onclick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
               themeStore.setTheme("nebula", {
                 x: r.left + r.width / 2,
                 y: r.top + r.height / 2,
               });
-            }}>{t("settings.appearance.theme.nebula")}</button
+            }}
+            >{#if nebulaLocked}<svg
+                class="lock-icon"
+                width="10"
+                height="10"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                aria-hidden="true"
+                ><rect x="5" y="11" width="14" height="10" rx="2" /><path
+                  d="M8 11V7a4 4 0 0 1 8 0v4"
+                /></svg
+              >{/if}{t("settings.appearance.theme.nebula")}</button
           >
         </div>
       {/snippet}
     </SettingsRow>
+    {#if nebulaLocked}
+      <div class="nebula-lock"><NebulaLock /></div>
+    {/if}
 
     <SettingsRow
       label={t("settings.appearance.oled.label")}
@@ -323,6 +347,13 @@
 </div>
 
 <style>
+  .lock-icon {
+    margin-right: 5px;
+    flex: none;
+  }
+  .nebula-lock {
+    padding: 4px 16px 12px;
+  }
   .theme-pill-group {
     width: auto;
     min-width: 212px;

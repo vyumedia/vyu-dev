@@ -140,6 +140,7 @@
   "playback.jumpPlaceholder": "0:00",
   "playback.markerMenu": "Menu des marqueurs",
   "playback.markerMenuAria": "menu des marqueurs",
+  "playback.equalized": "Égaliseur actif",
   "playback.mute": "Couper le son",
   "playback.muteAria": "couper le son",
   "playback.outputDevice": "Périphérique de sortie",

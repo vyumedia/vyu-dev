@@ -1153,12 +1153,24 @@
         updateTextSelection();
       });
     };
+    // The viewer cancels mouse-down to pan, so the browser never clears it.
+    const dismiss = (event: PointerEvent) => {
+      if (
+        textSelection &&
+        !(event.target as Element | null)?.closest?.(
+          ".pdf-selection-pill, .pdf-text-layer span",
+        )
+      )
+        window.getSelection()?.removeAllRanges();
+    };
+    document.addEventListener("pointerdown", dismiss, true);
     document.addEventListener("selectionchange", refreshSelection);
     window.addEventListener("resize", refreshSelection);
     container.addEventListener("scroll", refreshSelection, { passive: true });
 
     return () => {
       if (selectionFrame) cancelAnimationFrame(selectionFrame);
+      document.removeEventListener("pointerdown", dismiss, true);
       document.removeEventListener("selectionchange", refreshSelection);
       window.removeEventListener("resize", refreshSelection);
       container.removeEventListener("scroll", refreshSelection);

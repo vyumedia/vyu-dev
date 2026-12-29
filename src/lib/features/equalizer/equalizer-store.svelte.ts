@@ -19,6 +19,8 @@ export interface EqualizerStore {
   readonly outputGain: number;
   readonly activePreset: string;
   readonly currentFilePath: string;
+  /** The equalizer is changing how the current file sounds. */
+  readonly audible: boolean;
   loadForFile: (filePath: string) => Promise<void>;
   saveForFile: (filePath?: string) => void;
   applyPreset: (name: string, values: number[]) => void;
@@ -149,6 +151,9 @@ function createEqualizerStore(): EqualizerStore {
     },
     get currentFilePath() {
       return currentFilePath;
+    },
+    get audible() {
+      return !bypass && (outputGain !== 0 || bands.some((band) => band !== 0));
     },
     loadForFile,
     saveForFile,

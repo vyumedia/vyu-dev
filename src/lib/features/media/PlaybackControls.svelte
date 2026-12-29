@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { eqStore } from "$lib/features/equalizer/equalizer-store.svelte";
   import { fly } from "svelte/transition";
   import { tick } from "svelte";
   import LoopDropdown from "$lib/features/media/LoopDropdown.svelte";
@@ -705,8 +706,9 @@
           <button
             class="ctrl-btn volume-btn tooltip-ctrl"
             class:active={!(muted || volume === 0)}
+            class:equalized={eqStore.audible}
             bind:this={volumeButtonEl}
-            data-tooltip={`${muted || volume === 0 ? t("media.playback.unmute") : t("media.playback.mute")}${shortcutSuffix("mute")}\n${volumeSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
+            data-tooltip={`${eqStore.audible ? `${t("media.playback.equalized")}\n` : ""}${muted || volume === 0 ? t("media.playback.unmute") : t("media.playback.mute")}${shortcutSuffix("mute")}\n${volumeSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
             onclick={toggleMute}
             aria-label={muted
               ? t("media.playback.unmuteAria")
@@ -1571,7 +1573,8 @@
         <button
           class="fs-ctrl-btn volume-btn tooltip-ctrl"
           class:active={!(muted || volume === 0)}
-          data-tooltip={`${muted || volume === 0 ? t("media.playback.unmute") : t("media.playback.mute")}${shortcutSuffix("mute")}\n${volumeSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
+          class:equalized={eqStore.audible}
+          data-tooltip={`${eqStore.audible ? `${t("media.playback.equalized")}\n` : ""}${muted || volume === 0 ? t("media.playback.unmute") : t("media.playback.mute")}${shortcutSuffix("mute")}\n${volumeSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
           onclick={toggleMute}
           aria-label={muted
             ? t("media.playback.unmuteAria")

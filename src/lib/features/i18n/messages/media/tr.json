@@ -140,6 +140,7 @@
   "playback.jumpPlaceholder": "0:00",
   "playback.markerMenu": "İşaret menüsü",
   "playback.markerMenuAria": "işaret menüsü",
+  "playback.equalized": "Ekolayzer açık",
   "playback.mute": "Sessize al",
   "playback.muteAria": "sessize al",
   "playback.outputDevice": "Çıkış aygıtı",

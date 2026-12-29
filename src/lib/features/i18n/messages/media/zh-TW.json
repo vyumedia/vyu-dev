@@ -137,6 +137,7 @@
   "playback.jumpPlaceholder": "0:00",
   "playback.markerMenu": "標記選單",
   "playback.markerMenuAria": "標記選單",
+  "playback.equalized": "已套用等化器",
   "playback.mute": "靜音",
   "playback.muteAria": "靜音",
   "playback.outputDevice": "輸出裝置",

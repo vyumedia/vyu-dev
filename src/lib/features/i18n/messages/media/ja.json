@@ -137,6 +137,7 @@
   "playback.jumpPlaceholder": "0:00",
   "playback.markerMenu": "マーカーメニュー",
   "playback.markerMenuAria": "マーカーメニュー",
+  "playback.equalized": "イコライザー適用中",
   "playback.mute": "ミュート",
   "playback.muteAria": "ミュート",
   "playback.outputDevice": "音声出力デバイス",

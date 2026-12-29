@@ -24,8 +24,16 @@ interface GuideProgress {
   firstRun: boolean;
   enabled: boolean;
   seen: string[];
+  /** Tours finished to the last step. */
+  done: string[];
   /** Release whose notes were last shown. */
   news: string;
+}
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((id): id is string => typeof id === "string")
+    : [];
 }
 
 export function loadGuideProgress(): GuideProgress {
@@ -37,9 +45,8 @@ export function loadGuideProgress(): GuideProgress {
         return {
           firstRun: false,
           enabled: data.enabled !== false,
-          seen: Array.isArray(data.seen)
-            ? data.seen.filter((id: unknown) => typeof id === "string")
-            : [],
+          seen: strings(data.seen),
+          done: strings(data.done),
           news: typeof data.news === "string" ? data.news : "",
         };
       } catch {
@@ -51,6 +58,7 @@ export function loadGuideProgress(): GuideProgress {
     firstRun: !existingInstall,
     enabled: true,
     seen: [],
+    done: [],
     news: "",
   };
 }

@@ -1,9 +1,12 @@
-# Publishes a Vyu release: pnpm release <version> [-DryRun]
+# Publishes a Vyu release: pnpm release <version> [-DryRun] [-Replace]
 # Checks, builds, pushes this repository, syncs release/ to the public repository,
 # and publishes the installer there. -DryRun stops before anything is pushed.
+# -Replace swaps the files of a version that is already out. Anyone who has it is
+# not told about the change, so prefer a new version once people have downloaded it.
 param(
   [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
-  [switch]$DryRun
+  [switch]$DryRun,
+  [switch]$Replace
 )
 $ErrorActionPreference = "Stop"
 
@@ -58,7 +61,8 @@ try {
   $releases = gh release list --repo $publicRepo --limit 100 --json tagName,isDraft | ConvertFrom-Json
   if ($LASTEXITCODE -ne 0) { throw "Could not read the releases of $publicRepo. Run 'gh auth login'." }
   $existing = $releases | Where-Object tagName -eq $tag
-  if ($existing -and -not $existing.isDraft) { throw "$tag is already published." }
+  $published = $existing -and -not $existing.isDraft
+  if ($published -and -not $Replace) { throw "$tag is already published." }
   foreach ($release in $releases | Where-Object { -not $_.isDraft }) {
     if ([version]$release.tagName.TrimStart("v") -gt [version]$Version) {
       throw "$($release.tagName) is newer than $tag."
@@ -133,6 +137,19 @@ The installer isn't code-signed yet, so Windows may show a warning. Choose **Mor
   if (git -C $publicCopy status --porcelain) {
     Invoke-Step "Commit to $publicRepo" { git -C $publicCopy commit --quiet -m "Vyu $Version" }
     Invoke-Step "Push $publicRepo" { git -C $publicCopy push --quiet origin HEAD }
+  }
+
+  if ($published) {
+    Invoke-Step "Move the public tag" {
+      git -C $publicCopy tag --force $tag
+      git -C $publicCopy push --quiet --force origin "refs/tags/$tag"
+    }
+    Invoke-Step "Replace the files" {
+      gh release upload $tag "$out/Vyu-Setup.exe" "$out/SHA256SUMS.txt" "$out/$ffmpegSource" --repo $publicRepo --clobber
+    }
+    Invoke-Step "Update the notes" { gh release edit $tag --repo $publicRepo --notes-file "$out/notes.md" --latest }
+    Write-Host "`nVyu $Version was replaced: https://github.com/$publicRepo/releases/latest" -ForegroundColor Green
+    return
   }
 
   # Uploaded as a draft first, so the download link never points at a missing file.

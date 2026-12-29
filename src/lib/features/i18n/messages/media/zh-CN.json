@@ -137,6 +137,7 @@
   "playback.jumpPlaceholder": "0:00",
   "playback.markerMenu": "标记菜单",
   "playback.markerMenuAria": "标记菜单",
+  "playback.equalized": "已应用均衡器",
   "playback.mute": "静音",
   "playback.muteAria": "静音",
   "playback.outputDevice": "输出设备",

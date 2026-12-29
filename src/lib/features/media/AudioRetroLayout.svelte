@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { eqStore } from "$lib/features/equalizer/equalizer-store.svelte";
   import CdVisual from "$lib/features/media/CdVisual.svelte";
   import AlbumCover from "$lib/features/media/AlbumCover.svelte";
   import WaveformBar from "$lib/features/media/WaveformBar.svelte";
@@ -358,7 +359,8 @@
               <button
                 class="retro-slider-btn tooltip-ctrl"
                 class:active={!(muted || volume === 0)}
-                data-tooltip={`${muted || volume === 0 ? t("media.playback.unmute") : t("media.playback.mute")}${shortcutSuffix("mute")}\n${playbackUI.volumeSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
+                class:equalized={eqStore.audible}
+                data-tooltip={`${eqStore.audible ? `${t("media.playback.equalized")}\n` : ""}${muted || volume === 0 ? t("media.playback.unmute") : t("media.playback.mute")}${shortcutSuffix("mute")}\n${playbackUI.volumeSliderMode ? t("media.playback.diamondOffHint") : t("media.playback.diamondOnHint")}`}
                 onclick={toggleMute}
                 aria-label={muted
                   ? t("media.playback.unmuteAria")

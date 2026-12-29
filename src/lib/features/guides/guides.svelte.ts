@@ -1,179 +1,195 @@
 import { loadGuideProgress, saveGuideProgress } from "$lib/services/storage";
+import { showToast } from "$lib/components/toast.svelte";
+import { locale } from "$lib/features/i18n/locale.svelte";
 import { LATEST } from "./releases";
 import type { SETTINGS_DEMOS } from "$lib/features/settings/settingsDemos";
 
-type Step = [
-  keyof typeof SETTINGS_DEMOS | "pages" | "fullscreen",
-  string,
-  string,
-  ...string[],
-];
-const open: Step = [
-  "editor.backup.folder",
-  "dialogs.help.start.open.title",
-  "dialogs.help.start.open.body",
-  "open-file",
-];
-const library: Step = [
-  "library.fileTypes",
-  "dialogs.help.start.library.title",
-  "dialogs.help.start.library.body",
-  "toggle-library",
-];
-const edit: Step = [
-  "editor.rememberEdits",
-  "dialogs.help.features.editing.title",
-  "dialogs.help.features.editing.body",
-  "export-edits",
-];
-const pages: Step = [
-  "pages",
-  "shell.viewer.pdf.nextPage",
-  "guides.pages",
-  "pdf-previous-page",
-  "pdf-next-page",
-];
+type Step = {
+  scene: keyof typeof SETTINGS_DEMOS | "pages" | "fullscreen";
+  title: string;
+  body: string;
+  /** The control this step talks about. The first visible match is used. */
+  target?: string;
+};
+const edit: Step = {
+  scene: "editor.rememberEdits",
+  title: "dialogs.help.features.editing.title",
+  body: "guides.edit",
+  target: ".viewer",
+};
+const pages: Step = {
+  scene: "pages",
+  title: "shell.viewer.pdf.goToPage",
+  body: "guides.pages",
+  target: ".pdf-info-page",
+};
 // Icon names belong to the Help dialog, which lists the tours.
 export const topics = {
   welcome: {
     label: "guides.basics",
     about: "guides.about.welcome",
     icon: "folder",
+    accent: "green",
   },
   image: {
     label: "dialogs.dialog.properties.typeImage",
     about: "guides.about.image",
     icon: "image",
+    accent: "blue",
   },
   video: {
     label: "dialogs.dialog.properties.typeVideo",
     about: "guides.about.video",
     icon: "film",
+    accent: "red",
   },
   audio: {
     label: "dialogs.about.formats.audio",
     about: "guides.about.audio",
     icon: "music",
+    accent: "yellow",
   },
   pdf: {
     label: "settings.keybinds.category.pdf",
     about: "guides.about.pdf",
     icon: "fileText",
+    accent: "red",
   },
   comic: {
     label: "dialogs.dialog.properties.typeComic",
     about: "guides.about.comic",
     icon: "book",
+    accent: "yellow",
   },
   library: {
     label: "settings.sections.library",
     about: "guides.about.library",
     icon: "grid",
+    accent: "green",
   },
   editor: {
     label: "settings.sections.editor",
     about: "guides.about.editor",
     icon: "pencil",
+    accent: "blue",
   },
 };
 export type Topic = keyof typeof topics;
 export const topicIds = Object.keys(topics) as Topic[];
 export const steps: Record<Topic, Step[]> = {
   welcome: [
-    open,
-    library,
-    [
-      "fullscreen",
-      "dialogs.help.start.fullscreen.title",
-      "dialogs.help.start.fullscreen.body",
-      "fullscreen",
-    ],
-    [
-      "accessibility.motor.shortcutSheet",
-      "dialogs.help.start.shortcuts.title",
-      "dialogs.help.start.shortcuts.body",
-      "show-shortcuts",
-    ],
+    {
+      scene: "editor.backup.folder",
+      title: "dialogs.help.start.open.title",
+      body: "dialogs.help.start.open.body",
+      target: ".empty-icon-frame, .open-file-btn",
+    },
+    {
+      scene: "library.fileTypes",
+      title: "dialogs.help.start.library.title",
+      body: "guides.library",
+      target: ".app-dropdown-toggle",
+    },
+    {
+      scene: "fullscreen",
+      title: "dialogs.help.start.fullscreen.title",
+      body: "dialogs.help.start.fullscreen.body",
+      target: ".bottombar-right .fs-btn:last-of-type",
+    },
   ],
   image: [
-    [
-      "appearance.transition",
-      "dialogs.help.start.browse.title",
-      "dialogs.help.start.browse.body",
-      "previous-file",
-      "next-file",
-    ],
-    [
-      "accessibility.motor.reducePan",
-      "settings.debug.overlay.zoom",
-      "guides.zoom",
-      "zoom-in",
-      "zoom-out",
-      "zoom-reset",
-    ],
+    {
+      scene: "appearance.transition",
+      title: "dialogs.help.start.browse.title",
+      body: "guides.browse",
+      target: ".nav-btn.tooltip-left, .nav-btn",
+    },
+    {
+      scene: "accessibility.motor.reducePan",
+      title: "settings.debug.overlay.zoom",
+      body: "guides.zoom",
+      target: ".zoom-anchor",
+    },
     edit,
   ],
   video: [
-    [
-      "playback.seekStep",
-      "settings.playback.seekStep.label",
-      "guides.seek",
-      "seek-backward",
-      "seek-forward",
-    ],
-    [
-      "playback.relativeSeek",
-      "dialogs.help.features.clips.title",
-      "dialogs.help.features.clips.body",
-      "loop-start",
-      "loop-end",
-    ],
-    [
-      "playback.resume",
-      "dialogs.help.features.markers.title",
-      "dialogs.help.features.markers.body",
-      "add-marker",
-    ],
+    {
+      scene: "playback.relativeSeek",
+      title: "settings.keybinds.actions.jumpToTime.label",
+      body: "guides.seek",
+      target: ".progress-bar",
+    },
+    {
+      scene: "playback.seekStep",
+      title: "dialogs.help.features.clips.title",
+      body: "guides.clips",
+      target: ".add-ts-btn",
+    },
+    {
+      scene: "playback.resume",
+      title: "dialogs.help.features.markers.title",
+      body: "guides.markers",
+      target: ".add-ts-btn",
+    },
   ],
   audio: [
-    [
-      "playback.replayGain",
-      "dialogs.help.features.audio.title",
-      "dialogs.help.features.audio.body",
-    ],
-    [
-      "playback.sleep",
-      "dialogs.help.features.queue.title",
-      "dialogs.help.features.queue.body",
-      "toggle-sleep-timer",
-    ],
+    {
+      scene: "playback.replayGain",
+      title: "dialogs.help.features.audio.title",
+      body: "guides.sound",
+      target: ".audio-thumb-wrapper, .audio-modern-thumbnail",
+    },
+    {
+      scene: "playback.autoplay",
+      title: "media.bar.queue",
+      body: "guides.queue",
+      target: ".queue-btn",
+    },
   ],
   pdf: [
     pages,
-    [
-      "appearance.theme",
-      "shell.viewer.pdf.nightMode",
-      "guides.night",
-      "pdf-night",
-    ],
+    {
+      scene: "appearance.theme",
+      title: "shell.viewer.pdf.nightMode",
+      body: "guides.night",
+      target: ".pdf-page-panel-head-actions, .pdf-page-label",
+    },
     edit,
   ],
-  comic: [pages, ["pages", "shell.viewer.pdf.bookmarkPage", "guides.bookmark"]],
+  comic: [
+    pages,
+    {
+      scene: "pages",
+      title: "shell.viewer.pdf.bookmarkPage",
+      body: "guides.bookmark",
+      target: ".pdf-page-label",
+    },
+  ],
   library: [
-    library,
-    [
-      "library.privacy.mode",
-      "settings.library.privacy.mode.label",
-      "settings.explain.privacy",
-    ],
+    {
+      scene: "library.fileTypes",
+      title: "dialogs.help.start.library.title",
+      body: "dialogs.help.start.library.body",
+      target: ".lib-view-toggle",
+    },
+    {
+      scene: "library.privacy.mode",
+      title: "settings.library.privacy.mode.label",
+      body: "settings.explain.privacy",
+    },
   ],
   editor: [
-    edit,
-    [
-      "editor.backup",
-      "settings.editor.backup.label",
-      "settings.explain.backup",
-    ],
+    {
+      scene: "editor.rememberEdits",
+      title: "dialogs.help.features.editing.title",
+      body: "dialogs.help.features.editing.body",
+      target: ".edit-actions-bar",
+    },
+    {
+      scene: "editor.backup",
+      title: "settings.editor.backup.label",
+      body: "settings.explain.backup",
+    },
   ],
 };
 
@@ -191,14 +207,19 @@ function createGuides() {
     automatic = auto;
     active = topic;
   }
-  function finish() {
-    if (
-      active &&
-      active !== "setup" &&
-      active !== "news" &&
-      !progress.seen.includes(active)
-    )
-      progress.seen.push(active);
+  const completed = $derived(
+    topicIds.filter((id) => progress.done.includes(id)).length,
+  );
+  /** Skipping a tour hides its tips; only reaching the end completes it. */
+  function finish(reachedEnd = false) {
+    if (active && active !== "setup" && active !== "news") {
+      if (!progress.seen.includes(active)) progress.seen.push(active);
+      if (reachedEnd && !progress.done.includes(active)) {
+        progress.done.push(active);
+        if (completed === topicIds.length)
+          showToast({ message: locale.t("guides.unlocked"), color: "green" });
+      }
+    }
     active = null;
     automatic = false;
     resumeStartup?.();
@@ -220,13 +241,13 @@ function createGuides() {
       save();
     },
     seen: (topic: Topic) => progress.seen.includes(topic),
-    get anySeen() {
-      return progress.seen.length > 0;
+    done: (topic: Topic) => progress.done.includes(topic),
+    get completed() {
+      return completed;
     },
-    reset() {
-      progress.seen = [];
-      progress.enabled = true;
-      save();
+    /** Finishing every tour is what unlocks the Nebula theme. */
+    get nebulaUnlocked() {
+      return completed === topicIds.length;
     },
     setupShown() {
       if (progress.firstRun) {

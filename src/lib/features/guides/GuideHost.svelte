@@ -11,6 +11,7 @@
   import { LATEST } from "./releases";
   import QuickTour from "./QuickTour.svelte";
   import DefaultAppsButton from "$lib/features/system/DefaultAppsButton.svelte";
+  import { invokeDefaultAppStatus } from "$lib/features/system/api";
   const t = locale.t;
   let {
     context,
@@ -26,12 +27,35 @@
     ["system", "settings.appearance.theme.system"],
     ["light", "settings.appearance.theme.light"],
     ["dark", "settings.appearance.theme.dark"],
-    ["nebula", "settings.appearance.theme.nebula"],
   ] as const;
   const active = $derived(guides.active);
   const available = $derived(
     context && (!menuStore.isAnyOpenExceptLibrary || context === "editor"),
   );
+  // Behind an open menu or dialog there is nothing to point at.
+  const anchored = $derived(
+    !menuStore.isAnyOpenExceptLibrary || active === "editor",
+  );
+  // How many file types open with Vyu, refreshed when the user comes back
+  // from Windows Settings.
+  let defaults = $state({ assigned: 0, total: 0 });
+  $effect(() => {
+    if (active !== "setup") return;
+    async function refresh() {
+      try {
+        const groups = await invokeDefaultAppStatus();
+        defaults = {
+          assigned: groups.reduce((sum, g) => sum + g.assigned.length, 0),
+          total: groups.reduce((sum, g) => sum + g.extensions.length, 0),
+        };
+      } catch (e) {
+        console.error("Failed to read Windows defaults", e);
+      }
+    }
+    void refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  });
   function interruptible() {
     return (
       !document.querySelector('[aria-modal="true"],dialog[open]') &&
@@ -89,15 +113,15 @@
 </script>
 
 {#if active && guides.automatic && active !== "setup" && active !== "news"}
-  <aside class="sheet hint" aria-label={t("guides.tours")}>
-    {#key active}<QuickTour topic={active} />{/key}
+  <aside class="layer" aria-label={t("guides.tours")}>
+    {#key active}<QuickTour topic={active} {anchored} />{/key}
   </aside>
 {:else if active}
   <dialog
     use:show
     tabindex="-1"
-    class="sheet"
-    class:setup={active === "setup" || active === "news"}
+    class={active === "setup" || active === "news" ? "sheet" : "layer"}
+    class:setup={active === "setup"}
     oncancel={(e) => {
       e.preventDefault();
       guides.finish();
@@ -109,7 +133,8 @@
         : t("guides.tours")}
   >
     {#if active === "setup" || active === "news"}
-      <div class="brand">
+      <div class="brand" aria-hidden="true">
+        <span class="orbit"><i></i><i></i><i></i><i></i></span>
         <img
           src="/favicon.png"
           class="app-icon"
@@ -171,7 +196,23 @@
           />
         </div>
         <div class="row">
-          <span>{t("settings.system.defaultMediaApp.label")}</span
+          <span class="default-label"
+            >{t("settings.system.defaultMediaApp.label")}
+            {#if defaults.assigned > 0}
+              <span class="set">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg
+                >{defaults.assigned} / {defaults.total}
+              </span>
+            {/if}</span
           ><DefaultAppsButton />
         </div>
       </div>
@@ -180,7 +221,7 @@
           >{t("guides.skip")}</button
         >
         <button
-          class="settings-action-btn green go"
+          class="settings-action-btn go"
           onclick={() => guides.play("welcome")}
           >{t("guides.continue")}
           <svg
@@ -197,60 +238,78 @@
         >
       </footer>
     {:else}
-      <QuickTour topic={active} />
+      {#key active}<QuickTour topic={active} {anchored} />{/key}
     {/if}
   </dialog>
 {/if}
 
 <style>
+  .layer {
+    position: fixed;
+    inset: 0;
+    z-index: 995;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: transparent;
+    pointer-events: none;
+  }
+  dialog.layer {
+    pointer-events: auto;
+  }
+  dialog.layer::backdrop {
+    background: transparent;
+  }
+  /* The highlight dims the window itself, so only dim when there is none. */
+  dialog.layer:not(:has(:global(.ring)))::backdrop {
+    background: var(--dialog-dim);
+  }
   .sheet {
     position: fixed;
     inset: 0;
     margin: auto;
     box-sizing: border-box;
-    width: min(410px, calc(100vw - 32px));
+    width: min(484px, calc(100vw - 28px));
     max-height: calc(100dvh - 36px);
-    overflow: auto;
+    overflow: hidden auto;
     scrollbar-width: thin;
-    padding: 18px 20px 20px;
+    padding: 22px 26px;
     color: var(--text-primary);
     font: 550 13px/1.4 var(--font-family);
     border: 1px solid var(--border-subtle);
     border-radius: var(--dialog-radius);
-    background:
-      radial-gradient(
-        ellipse 85% 160px at 50% 0,
-        var(--green-bg-subtle),
-        transparent
-      ),
-      var(--bg-secondary);
+    background: var(--bg-secondary);
     box-shadow: var(--dialog-shadow);
     animation: arrive 0.32s cubic-bezier(0.2, 0.75, 0.25, 1);
-    transition: width 0.28s var(--ease-out);
   }
-  .setup {
-    width: min(484px, calc(100vw - 28px));
-    padding: 22px 26px;
-  }
-  dialog::backdrop {
+  .sheet::backdrop {
     background: var(--dialog-dim);
     backdrop-filter: blur(12px);
   }
-  .setup::backdrop {
-    background:
-      radial-gradient(
-        ellipse at center,
-        var(--green-bg-subtle),
-        transparent 70%
-      ),
-      color-mix(in srgb, var(--bg-primary) 94%, transparent);
+  /* First run fills the window: no panel, just black and the four colors. */
+  .setup {
+    --ground: #050505;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    padding: max(20px, calc(50dvh - 300px)) max(20px, calc(50vw - 220px)) 20px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--ground);
+    animation: none;
   }
-  .hint {
-    inset: 52px 18px auto auto;
-    width: min(310px, calc(100vw - 36px));
-    padding: 14px 16px 16px;
-    max-height: calc(100dvh - 110px);
-    z-index: 995;
+  :global([data-theme="light"]) .setup {
+    --ground: var(--bg-primary);
+  }
+  .setup::backdrop {
+    background: #050505;
   }
   .brand {
     display: grid;
@@ -258,20 +317,66 @@
     height: 72px;
     position: relative;
   }
-  .brand::before {
-    content: "";
-    position: absolute;
-    width: 130px;
-    height: 100%;
-    background: radial-gradient(ellipse, var(--green-bg), transparent 70%);
-    animation: glow 3s ease-in-out infinite alternate;
+  .setup .brand {
+    height: 104px;
   }
   .brand img {
     width: 64px;
     height: 64px;
     position: relative;
     object-fit: contain;
-    animation: logo 0.68s cubic-bezier(0.18, 0.9, 0.22, 1.22) both;
+    animation: logo 0.7s cubic-bezier(0.18, 0.9, 0.22, 1.2) both;
+  }
+  .setup .brand img {
+    width: 74px;
+    height: 74px;
+  }
+  /* Four diamonds leave the logo and settle around it. */
+  .orbit {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+  .orbit i {
+    --size: 11px;
+    grid-area: 1 / 1;
+    width: var(--size);
+    height: var(--size);
+    border-radius: 2px;
+    background: var(--c);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--c) 65%, transparent);
+    translate: var(--x) var(--y);
+    rotate: 45deg;
+    animation:
+      burst 0.95s cubic-bezier(0.16, 0.9, 0.24, 1.08) 0.2s backwards,
+      drift 4.6s ease-in-out var(--delay) infinite alternate;
+  }
+  .orbit i:nth-child(1) {
+    --c: var(--green);
+    --x: -92px;
+    --y: -14px;
+    --delay: 1.2s;
+  }
+  .orbit i:nth-child(2) {
+    --c: var(--yellow);
+    --size: 7px;
+    --x: -62px;
+    --y: 24px;
+    --delay: 1.7s;
+  }
+  .orbit i:nth-child(3) {
+    --c: var(--blue);
+    --size: 7px;
+    --x: 62px;
+    --y: -26px;
+    --delay: 1.4s;
+  }
+  .orbit i:nth-child(4) {
+    --c: var(--red);
+    --x: 92px;
+    --y: 12px;
+    --delay: 1.9s;
   }
   h1 {
     font: 700 26px/1.15 var(--font-display);
@@ -279,19 +384,41 @@
     margin: 10px 0 16px;
     letter-spacing: -0.03em;
   }
+  .setup h1 {
+    font-size: 32px;
+  }
   p {
     margin: -7px auto 17px;
     color: var(--text-mid);
     text-align: center;
     text-wrap: balance;
   }
+  .setup p {
+    margin-bottom: 22px;
+  }
+  /* The page arrives from top to bottom. */
+  .setup > :is(h1, p, .card, footer) {
+    animation: rise 0.55s cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+    animation-delay: 0.38s;
+  }
+  .setup > p {
+    animation-delay: 0.45s;
+  }
+  .setup > .card {
+    animation-delay: 0.54s;
+  }
+  .setup > .card + .card {
+    animation-delay: 0.63s;
+  }
+  .setup > footer {
+    animation-delay: 0.72s;
+  }
   .card {
     padding: 0 14px;
     margin-bottom: 10px;
     border: 1px solid var(--surface-border);
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
-    box-shadow: var(--card-shadow);
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   }
   .row,
   footer {
@@ -301,7 +428,7 @@
     gap: 14px;
   }
   .row {
-    min-height: 44px;
+    min-height: 46px;
     padding: 7px 0;
     box-sizing: border-box;
   }
@@ -311,14 +438,28 @@
   .row > :global(.guide-toggle) {
     flex: 1;
   }
+  .default-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 10px;
+  }
+  .set {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--green);
+    font: 500 11.5px var(--font-mono);
+    animation: pop 0.4s cubic-bezier(0.18, 0.9, 0.22, 1.4);
+  }
   .themes {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 7px;
-    margin: 2px -4px 12px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 2px 0 14px;
   }
   .themes button {
-    padding: 5px 5px 7px;
+    padding: 5px 5px 8px;
     border: 1px solid transparent;
     border-radius: var(--radius-md);
     background: transparent;
@@ -328,22 +469,22 @@
     cursor: pointer;
     transition:
       background var(--dur-fast),
-      color var(--dur-fast);
+      color var(--dur-fast),
+      border-color var(--dur-fast);
   }
   .themes button:hover {
     background: var(--hover-fill);
   }
   .themes button[aria-pressed="true"] {
-    background: var(--green-bg-subtle);
-    color: var(--green);
-    border-color: var(--green-border-solid);
+    color: var(--text-primary);
+    border-color: var(--text-primary);
   }
   .sample {
     display: block;
     background: #17181b;
-    height: 47px;
+    height: 58px;
     position: relative;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
     overflow: hidden;
     border-radius: 5px;
     border: 1px solid #8884;
@@ -354,13 +495,9 @@
   .sample[data-mode="system"] {
     background: linear-gradient(117deg, #eeeef1 50%, #17181b 50%);
   }
-  .sample[data-mode="nebula"] {
-    background: #10182c url(/nebula/headers/settings-appearance.webp)
-      center/cover;
-  }
   .sample i {
     position: absolute;
-    inset: 7px 8px;
+    inset: 8px 9px;
     background: linear-gradient(
       90deg,
       #8885 24%,
@@ -372,19 +509,34 @@
   .sample i::after {
     content: "";
     position: absolute;
-    inset: auto 10% 17% 46%;
+    inset: auto 10% 18% 40%;
     height: 3px;
-    background: #28bd82;
     border-radius: 3px;
+    background: linear-gradient(
+      90deg,
+      #35c77b 25%,
+      #f5c518 25% 50%,
+      #3b82f6 50% 75%,
+      #ef4444 75%
+    );
   }
   footer {
-    margin-top: 14px;
+    margin-top: 18px;
   }
   footer button {
-    padding: 8px 16px;
+    padding: 9px 18px;
   }
-  .go {
-    font-weight: 600;
+  .go,
+  .go:hover {
+    font-weight: 650;
+    color: var(--bg-primary);
+    background: var(--text-primary);
+  }
+  .go svg {
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .go:hover svg {
+    translate: 3px;
   }
   @keyframes arrive {
     from {
@@ -392,38 +544,68 @@
       transform: translateY(9px) scale(0.98);
     }
   }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
   @keyframes logo {
     from {
       opacity: 0;
-      transform: scale(0.55) rotate(-15deg) translateY(10px);
+      transform: scale(0.4) rotate(-90deg);
     }
   }
-  @keyframes glow {
+  @keyframes burst {
+    from {
+      opacity: 0;
+      translate: 0 0;
+      rotate: -135deg;
+      scale: 0.3;
+    }
+  }
+  @keyframes drift {
     to {
-      transform: scale(1.22);
-      opacity: 0.65;
+      transform: translate(5px, 5px);
     }
   }
-  :global([data-reduce-motion="true"]) :is(.sheet, .brand img, .brand::before) {
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.7;
+    }
+  }
+  :global([data-reduce-motion="true"])
+    :is(.sheet, .sheet > *, .brand img, .orbit i, .set) {
     animation: none;
   }
-  @media (max-height: 600px), (max-width: 460px) {
+  @media (max-height: 640px), (max-width: 460px) {
     .setup {
-      padding: 16px;
+      padding-block: 12px;
     }
-    .brand,
-    .brand img {
-      height: 44px;
+    .setup .brand {
+      height: 62px;
+    }
+    .setup .brand img {
+      width: 50px;
+      height: 50px;
+    }
+    .setup h1 {
+      font-size: 25px;
+      margin: 4px 0 12px;
+    }
+    .setup p {
+      margin-bottom: 12px;
     }
     .row {
-      min-height: 36px;
+      min-height: 38px;
       padding: 4px 0;
     }
     .sample {
-      height: 34px;
+      height: 38px;
     }
     footer {
-      margin-top: 7px;
+      margin-top: 10px;
     }
   }
 </style>

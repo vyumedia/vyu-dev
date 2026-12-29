@@ -347,6 +347,8 @@
   --purple: #a855f7;
   --cyan: #06b6d4;
   --orange: #f97316;
+  /* Deeper than --red, which is tuned for text and turns orange in Nebula. */
+  --disc-red: #c92f38;
   --pink: #ec4899;
 
   /* Orange rgba tiers */
@@ -533,6 +535,8 @@
   --purple: #a855f7;
   --cyan: #06b6d4;
   --orange: #f97316;
+  /* Deeper than --red, which is tuned for text and turns orange in Nebula. */
+  --disc-red: #c92f38;
   --pink: #ec4899;
 
   /* Orange rgba tiers (light theme) */

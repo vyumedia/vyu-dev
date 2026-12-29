@@ -140,6 +140,7 @@
   "playback.jumpPlaceholder": "0:00",
   "playback.markerMenu": "Markierungsmenü",
   "playback.markerMenuAria": "Markierungsmenü",
+  "playback.equalized": "Equalizer aktiv",
   "playback.mute": "Stummschalten",
   "playback.muteAria": "stummschalten",
   "playback.outputDevice": "Ausgabegerät",
