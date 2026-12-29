@@ -1088,8 +1088,8 @@
     width: 100%;
     height: 34px;
     padding: 0 10px;
-    border-radius: 8px;
-    border: 0.5px solid var(--bg-border);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--bg-border);
     box-sizing: border-box;
     background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
     color: var(--text-secondary);
@@ -1097,13 +1097,17 @@
     font-size: 12px;
     cursor: pointer;
     transition:
-      background 0.15s,
-      color 0.15s;
+      background-color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out),
+      color var(--dur-base) var(--ease-out),
+      transform var(--dur-base) var(--ease-out);
   }
 
   .network-type-trigger:hover {
     background: var(--bg-elevated);
+    border-color: var(--surface-border-hover);
     color: var(--text-primary);
+    transform: translateY(var(--lift-y));
   }
 
   .network-type-label {
@@ -1188,13 +1192,16 @@
     min-width: 0;
     height: 34px;
     padding: 0 11px;
-    border-radius: 8px;
-    border: 0.5px solid var(--bg-border);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--bg-border);
     background: color-mix(in srgb, var(--bg-primary) 80%, transparent);
     color: var(--text-primary);
     font-family: var(--font-mono);
     font-size: 12px;
     outline: none;
+    transition:
+      border-color var(--dur-base) var(--ease-out),
+      background-color var(--dur-base) var(--ease-out);
   }
 
   .network-address[data-type="web"],
@@ -1238,15 +1245,16 @@
   .network-icon-btn,
   .network-open-btn {
     height: 34px;
-    border-radius: 8px;
-    border: 0.5px solid var(--bg-border);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--bg-border);
     background: color-mix(in srgb, var(--bg-elevated) 70%, transparent);
     color: var(--text-secondary);
     cursor: pointer;
     transition:
-      background 0.15s,
-      color 0.15s,
-      border-color 0.15s;
+      background-color var(--dur-base) var(--ease-out),
+      color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out),
+      transform var(--dur-base) var(--ease-out);
   }
 
   .network-icon-btn {
@@ -1271,7 +1279,13 @@
   .network-open-btn:hover:not(:disabled) {
     background: var(--bg-elevated);
     color: var(--text-primary);
-    border-color: var(--bg-border);
+    border-color: var(--surface-border-hover);
+    transform: translateY(var(--lift-y));
+  }
+
+  .network-icon-btn:active:not(:disabled),
+  .network-open-btn:active:not(:disabled) {
+    transform: translateY(0) scale(var(--press-scale));
   }
 
   .network-icon-btn:disabled,
@@ -1303,7 +1317,7 @@
   .network-browser-bar .network-icon-btn {
     width: 26px;
     height: 26px;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
   }
 
   .network-browser-path {
@@ -1325,8 +1339,8 @@
     max-height: min(320px, 42vh);
     overflow-y: auto;
     padding: 6px;
-    border-radius: 10px;
-    border: 0.5px solid var(--bg-border);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--surface-border);
     background: color-mix(in srgb, var(--bg-primary) 72%, transparent);
   }
 
@@ -1337,7 +1351,7 @@
     width: 100%;
     padding: 7px 8px;
     border: none;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-secondary);
     font-family: var(--font-family);
@@ -1412,8 +1426,8 @@
     min-width: 0;
     display: flex;
     height: 34px;
-    border-radius: 8px;
-    border: 0.5px solid var(--bg-border);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--bg-border);
     background: color-mix(in srgb, var(--bg-primary) 80%, transparent);
     box-sizing: border-box;
   }
@@ -1472,7 +1486,7 @@
     justify-content: center;
     padding: 0;
     border: none;
-    border-left: 0.5px solid var(--bg-border);
+    border-left: 1px solid var(--bg-border);
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
@@ -1512,7 +1526,7 @@
   .disc-menu .disc-drives {
     padding: 5px 5px 7px;
     margin-bottom: 4px;
-    border-bottom: 0.5px solid var(--bg-border);
+    border-bottom: 1px solid var(--bg-border);
   }
 
   .disc-drive {
@@ -1521,8 +1535,8 @@
     gap: 6px;
     height: 28px;
     padding: 0 9px;
-    border-radius: 7px;
-    border: 0.5px solid var(--bg-border);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--bg-border);
     background: color-mix(in srgb, var(--bg-elevated) 65%, transparent);
     color: var(--text-secondary);
     font-family: var(--font-family);
@@ -1583,7 +1597,7 @@
   .disc-menu-warning {
     margin: 0;
     padding: 8px 10px;
-    border-top: 0.5px solid var(--bg-border);
+    border-top: 1px solid var(--bg-border);
     color: var(--yellow-soft);
     font-size: 11px;
     line-height: 15px;

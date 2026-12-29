@@ -1002,7 +1002,7 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     background: color-mix(in srgb, var(--bg-secondary) 62%, transparent);
     z-index: 0;
     pointer-events: none;
@@ -1019,10 +1019,10 @@
     transform: translateX(-50%);
     margin-bottom: 6px;
     padding: 4px 8px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
     backdrop-filter: blur(8px);
-    border: 0.5px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
     display: flex;
     flex-direction: column;
     gap: 1px;

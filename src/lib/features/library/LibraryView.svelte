@@ -5865,7 +5865,7 @@
     height: 28px;
     padding: 0;
     border: none;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-muted, #888);
     cursor: pointer;
@@ -5949,7 +5949,7 @@
     place-items: center;
     padding: 0;
     border: none;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-hint, #555);
     cursor: pointer;
@@ -5984,8 +5984,8 @@
     transform: translateX(-50%);
     max-width: 190px;
     padding: 5px 9px;
-    border: 0.5px solid var(--bg-border, #2a2a2a);
-    border-radius: 6px;
+    border: 1px solid var(--bg-border, #2a2a2a);
+    border-radius: var(--radius-sm);
     background: color-mix(
       in srgb,
       var(--bg-elevated, #1a1a1a) 92%,
@@ -6066,7 +6066,7 @@
     height: 28px;
     padding: 0;
     border: none;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-muted, #888);
     cursor: pointer;
@@ -6159,7 +6159,7 @@
     padding: 0;
     overflow: hidden;
     border: none;
-    border-radius: 5px;
+    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-muted, #888);
     cursor: pointer;
@@ -6227,7 +6227,7 @@
 
   .library-placeholder-card {
     aspect-ratio: 1;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -6355,7 +6355,7 @@
 
   .library-collection-card {
     aspect-ratio: 1;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -6428,7 +6428,7 @@
     right: 4px;
     width: 20px;
     height: 20px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     background: rgba(0, 0, 0, 0.6);
     display: flex;
     align-items: center;
@@ -6562,7 +6562,7 @@
 
   .filmstrip-cell {
     position: relative;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     overflow: hidden;
     cursor: pointer;
     flex-shrink: 0;
@@ -6643,7 +6643,7 @@
 
   .river-cell {
     position: relative;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     overflow: hidden;
     cursor: pointer;
     min-width: 60px;
@@ -6721,7 +6721,7 @@
 
   .library-subfolder-card {
     aspect-ratio: 1;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -6772,7 +6772,7 @@
 
   .library-cell {
     aspect-ratio: 1;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     overflow: hidden;
     cursor: pointer;
     display: flex;
@@ -6826,9 +6826,9 @@
     min-width: 16px;
     height: 16px;
     padding: 0 4px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: #4ade80;
-    border: 0.5px solid rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(0, 0, 0, 0.28);
     color: #052e16;
     font-family: var(--font-family);
     font-size: 9px;
@@ -7285,11 +7285,7 @@
     position: absolute;
     inset: 6px;
     border-radius: 50%;
-    background: radial-gradient(
-      circle,
-      var(--art-tint, var(--green-bg-subtle)) 0%,
-      transparent 70%
-    );
+    background: var(--art-tint, var(--green-bg-subtle));
   }
 
   .library-empty-art svg {
@@ -7332,8 +7328,8 @@
 
   .library-dialog {
     background: var(--bg-secondary, #111);
-    border: 0.5px solid var(--bg-border, #2a2a2a);
-    border-radius: 12px;
+    border: 1px solid var(--bg-border, #2a2a2a);
+    border-radius: var(--dialog-radius);
     padding: 0;
     width: 380px;
     max-width: calc(100vw - 32px);
@@ -7354,7 +7350,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 16px 20px 12px;
-    border-bottom: 0.5px solid var(--bg-elevated, #1a1a1a);
+    border-bottom: 1px solid var(--bg-elevated, #1a1a1a);
   }
 
   .library-dialog-header-left {
@@ -7384,7 +7380,7 @@
     border: none;
     color: var(--text-muted, #888);
     cursor: pointer;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     flex-shrink: 0;
   }
 
@@ -7402,8 +7398,8 @@
     align-items: center;
     gap: 9px;
     padding: 7px 10px;
-    border: 0.5px solid transparent;
-    border-radius: 7px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
     font-family: var(--font-family);
     font-size: 12px;
     cursor: pointer;
@@ -7454,8 +7450,8 @@
     align-items: center;
     gap: 6px;
     padding: 8px 10px;
-    border: 0.5px solid transparent;
-    border-radius: 7px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
     background: var(--bg-primary, #0a0a0a);
     color: var(--text-muted, #888);
     font-family: var(--font-family);
@@ -7511,8 +7507,8 @@
   .library-dialog-input {
     padding: 8px 10px;
     background: var(--bg-primary, #0a0a0a);
-    border: 0.5px solid var(--bg-border, #2a2a2a);
-    border-radius: 7px;
+    border: 1px solid var(--bg-border, #2a2a2a);
+    border-radius: var(--radius-sm);
     color: var(--text-primary, #fff);
     font-family: var(--font-family);
     font-size: 12px;
@@ -7545,7 +7541,7 @@
 
   .library-dialog-btn {
     padding: 7px 16px;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     font-family: var(--font-family);
     font-size: 13px;
     line-height: 16px;
@@ -7558,7 +7554,7 @@
   .library-dialog-btn-secondary {
     background: var(--bg-secondary, #111);
     color: var(--text-secondary, #ccc);
-    border: 0.5px solid transparent;
+    border: 1px solid transparent;
   }
 
   .library-dialog-btn-secondary:hover {
@@ -7621,7 +7617,7 @@
     background: rgba(245, 197, 24, 0.08);
     pointer-events: none;
     z-index: 10;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
   /* Hide the pointer while navigating with the keyboard. Any pointer
      movement or press restores it. */

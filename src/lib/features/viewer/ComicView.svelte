@@ -1136,7 +1136,7 @@
 
   .comic-page-placeholder {
     background: var(--bg-secondary);
-    border: 0.5px solid var(--bg-elevated);
+    border: 1px solid var(--surface-border);
     box-sizing: border-box;
   }
 </style>

@@ -6,9 +6,9 @@
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-border);
+  border: 1px solid var(--bg-border);
   border-radius: var(--panel-radius);
-  padding: 3px 5px 5px;
+  padding: 4px 5px 5px;
   z-index: 1000;
   min-width: 185px;
   max-width: calc(100vw - 16px);
@@ -39,7 +39,7 @@
   padding: 2px 4px;
   cursor: grab;
   user-select: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   transition: background 0.12s;
   margin-bottom: 2px;
   animation: ctxItemPopIn 200ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
@@ -88,7 +88,7 @@
   height: 20px;
   background: transparent;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   color: var(--text-hint);
   cursor: pointer;
   padding: 0;
@@ -144,7 +144,7 @@
   align-items: center;
   gap: 9px;
   padding: 7px 10px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   border: none;
   cursor: pointer;
   font-size: 13px;
@@ -153,16 +153,17 @@
   font-weight: 400;
   text-align: left;
   transition:
-    background-color 150ms ease,
-    color 150ms ease,
-    transform 120ms ease;
+    background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
   animation: ctxItemPopIn 200ms cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
 }
 .ctx-item svg {
-  transition: transform 150ms ease;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .ctx-item:hover svg {
-  transform: scale(1.1);
+  transform: scale(1.06);
 }
 .ctx-item:active {
   transform: scale(0.985);
@@ -207,13 +208,7 @@
 .ctx-sep {
   height: 1px;
   flex-shrink: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--text-dim) 65%, transparent) 14%,
-    color-mix(in srgb, var(--text-dim) 65%, transparent) 86%,
-    transparent
-  );
+  background: var(--surface-border);
   margin: 3px 4px;
 }
 
@@ -237,16 +232,16 @@
 }
 .toast {
   pointer-events: auto;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
   font-size: 12px;
   font-family: var(--font-family);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-  animation: uiToastPopIn 240ms ease-out both;
+  box-shadow: var(--panel-shadow);
+  animation: uiToastPopIn 240ms var(--ease-out) both;
   transition:
-    background-color 220ms ease,
-    border-color 220ms ease,
-    color 220ms ease;
+    background-color var(--dur-smooth) var(--ease-out),
+    border-color var(--dur-smooth) var(--ease-out),
+    color var(--dur-smooth) var(--ease-out);
 }
 .toast.toast-has-progress {
   overflow: hidden;
@@ -277,27 +272,27 @@
 }
 .toast-green {
   background: rgba(22, 101, 52, 0.95);
-  border: 0.5px solid var(--green-border);
+  border: 1px solid var(--green-border);
   color: #dcfce7;
 }
 .toast-red {
   background: rgba(127, 29, 29, 0.95);
-  border: 0.5px solid var(--red-border);
+  border: 1px solid var(--red-border);
   color: #fee2e2;
 }
 .toast-yellow {
   background: rgba(113, 63, 18, 0.95);
-  border: 0.5px solid var(--yellow-border-strong);
+  border: 1px solid var(--yellow-border-strong);
   color: #fef9c3;
 }
 .toast-blue {
   background: rgba(30, 58, 138, 0.95);
-  border: 0.5px solid var(--blue-border);
+  border: 1px solid var(--blue-border);
   color: #dbeafe;
 }
 .toast-grey {
   background: color-mix(in srgb, var(--bg-elevated) 95%, transparent);
-  border: 0.5px solid var(--bg-border);
+  border: 1px solid var(--bg-border);
   color: var(--text-secondary);
   overflow: visible;
 }
@@ -323,7 +318,7 @@
   gap: 4px;
   flex-shrink: 0;
   padding-left: 8px;
-  border-left: 0.5px solid rgba(255, 255, 255, 0.08);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
 }
 .toast-action-btn {
   display: inline-flex;
@@ -331,7 +326,7 @@
   gap: 4px;
   font-size: 11px;
   font-family: var(--font-family);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   padding: 3px 8px;
   cursor: pointer;
   white-space: nowrap;
@@ -346,7 +341,7 @@
 }
 .toast-action-default {
   background: rgba(255, 255, 255, 0.12);
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   color: inherit;
 }
 .toast-action-default:hover {
@@ -354,7 +349,7 @@
 }
 .toast-action-accent {
   background: rgba(255, 255, 255, 0.18);
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   color: inherit;
 }
 .toast-action-accent:hover {
@@ -362,7 +357,7 @@
 }
 .toast-action-red {
   background: var(--red-bg);
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   color: var(--red);
 }
 .toast-action-red:hover {
@@ -370,7 +365,7 @@
 }
 .toast-action-green {
   background: var(--green-bg);
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   color: var(--green);
 }
 .toast-action-green:hover {
@@ -430,8 +425,8 @@
   gap: 6px;
   width: 100%;
   padding: 6px 8px;
-  border: 0.5px solid var(--blue-border-subtle);
-  border-radius: 6px;
+  border: 1px solid var(--blue-border-subtle);
+  border-radius: var(--radius-sm);
   background: var(--blue-bg-subtle);
   color: var(--blue-light);
   font-family: var(--font-family);
@@ -449,7 +444,6 @@
 .subtitle-search-url:hover {
   background: var(--blue-bg);
   border-color: var(--blue-border);
-  transform: translateY(-1px);
 }
 .subtitle-search-url:active {
   transform: translateY(0) scale(0.995);
@@ -470,7 +464,7 @@
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-border);
+  border: 1px solid var(--bg-border);
   border-radius: var(--dialog-radius);
   padding: 16px 24px;
   width: 300px;
@@ -513,13 +507,13 @@
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
 }
 .delete-confirm-dialog .delete-toggles .toggle-row {
   position: relative;
   padding: 5px 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   transition: background 0.15s ease;
 }
 .delete-confirm-dialog .delete-toggles .toggle-row:hover {
@@ -572,15 +566,12 @@
   width: 36px;
   height: 20px;
   background: var(--bg-border);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   position: relative;
   flex-shrink: 0;
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.22),
-    inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
   transition:
-    background 0.28s ease,
-    box-shadow 0.34s ease;
+    background-color var(--dur-smooth) var(--ease-out),
+    box-shadow var(--dur-smooth) var(--ease-out);
 }
 /* Empty-stock indicator: a short rail line that slides away as the switch
    turns on, giving the off state a little hardware detail. */
@@ -596,23 +587,22 @@
   opacity: 0.55;
   transform: translateY(-50%);
   transition:
-    opacity 0.18s ease,
-    transform 0.18s ease;
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
   pointer-events: none;
 }
 .toggle-track.on {
   background: var(--toggle-on);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 0 3px color-mix(in srgb, var(--toggle-on) 60%, transparent),
-    0 0 12px color-mix(in srgb, var(--toggle-on) 55%, transparent);
+}
+.toggle-row:hover .toggle-track.on {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--toggle-on) 30%, transparent);
 }
 .toggle-track.on::after {
   opacity: 0;
   transform: translateY(-50%) scaleX(0.3);
 }
 .delete-dialog .toggle-track.on {
-  --toggle-on: #ef4444;
+  --toggle-on: var(--red-solid);
 }
 .delete-confirm-dialog
   .delete-toggles
@@ -637,9 +627,6 @@
   z-index: 1;
   background: #ffffff;
   border-radius: 2.5px;
-  box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.35),
-    0 0 0 0.5px rgba(0, 0, 0, 0.12);
   translate: 0;
   rotate: 45deg;
   scale: 0.88;
@@ -670,9 +657,6 @@
   translate: 16px;
   rotate: 225deg;
   scale: 1;
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.35),
-    0 0 8px rgba(255, 255, 255, 0.6);
 }
 .toggle-track.on .toggle-thumb::after,
 .eq-bypass-btn.active .eq-bypass-thumb::after,
@@ -691,9 +675,7 @@
   opacity: 0.5;
 }
 .toggle-row input:focus-visible + .toggle-track {
-  box-shadow:
-    0 0 0 2px var(--text-muted),
-    inset 0 1px 2px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 0 0 2px var(--text-muted);
 }
 .delete-actions {
   display: flex;
@@ -701,22 +683,16 @@
   justify-content: flex-end;
 }
 .delete-actions-card {
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
   padding: 8px;
-  background: color-mix(
-    in srgb,
-    var(--bg-primary) var(--menu-opacity),
-    transparent
-  );
-  backdrop-filter: blur(var(--menu-blur)) saturate(130%);
   width: fit-content;
   align-self: center;
 }
 .delete-cancel {
   padding: 7px 16px;
-  border-radius: 7px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: var(--bg-elevated);
   color: var(--text-muted);
   font-size: 13px;
@@ -725,27 +701,27 @@
   font-weight: 400;
   cursor: pointer;
   transition:
-    background 0.2s,
-    color 0.2s,
-    border-color 0.2s,
-    transform 0.16s ease,
-    box-shadow 0.16s ease;
+    background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
 }
 .delete-cancel:hover {
-  background: color-mix(in srgb, var(--text-primary) 9%, transparent);
-  color: var(--text-secondary);
-  transform: translateY(-1px);
+  background: var(--hover-fill-strong);
+  color: var(--text-primary);
+  transform: translateY(var(--lift-y));
 }
 .delete-cancel:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .delete-cancel:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
 }
 .delete-confirm-btn {
   padding: 7px 16px;
-  border-radius: 7px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: var(--red-bg);
   color: var(--red);
   font-size: 13px;
@@ -754,17 +730,17 @@
   font-weight: 400;
   cursor: pointer;
   transition:
-    background 0.16s,
-    border-color 0.16s,
-    transform 0.16s ease,
-    box-shadow 0.16s ease;
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
 }
-.delete-confirm-btn:hover {
+.delete-confirm-btn:hover:not(:disabled) {
   background: var(--red-bg-hover);
-  transform: translateY(-1px);
+  transform: translateY(var(--lift-y));
 }
 .delete-confirm-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .delete-confirm-btn:focus-visible {
   box-shadow: 0 0 0 1px var(--red);
@@ -847,9 +823,9 @@
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-border);
+  border: 1px solid var(--bg-border);
   border-radius: 999px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--float-shadow);
   transform: translateX(-100%);
 }
 
@@ -959,9 +935,8 @@
   position: fixed;
   pointer-events: none;
   z-index: 10;
-  border-top: 0.5px solid
-    color-mix(in srgb, var(--text-primary) 22%, transparent);
-  border-bottom: 0.5px solid
+  border-top: 1px solid color-mix(in srgb, var(--text-primary) 22%, transparent);
+  border-bottom: 1px solid
     color-mix(in srgb, var(--text-primary) 22%, transparent);
 }
 .pdf-page-wrapper.hidden-page {
@@ -980,13 +955,13 @@
   translate: 0 -50%;
   margin-right: 8px;
   background: var(--bg-secondary);
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   color: var(--text-muted);
   font-size: 10px;
   font-family: var(--font-family);
   font-weight: 500;
   padding: 3px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   line-height: 1.3;
   white-space: nowrap;
@@ -1045,7 +1020,7 @@
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border-right: 0.5px solid var(--bg-border);
+  border-right: 1px solid var(--bg-border);
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -1086,7 +1061,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -1114,7 +1089,7 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -1162,8 +1137,8 @@ main.fullscreen .pdf-page-panel {
   padding: 4px;
   box-sizing: border-box;
   position: relative;
-  border-radius: 6px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: transparent;
   cursor: pointer;
   transition:
@@ -1184,13 +1159,13 @@ main.fullscreen .pdf-page-panel {
   width: 100%;
   aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 .pdf-page-panel-placeholder {
   width: 100%;
   aspect-ratio: 3 / 4;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: var(--bg-elevated);
 }
 .pdf-page-panel-num {
@@ -1224,7 +1199,7 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   color: #17181a;
   font-weight: 400;
   white-space: nowrap;
@@ -1292,9 +1267,7 @@ main.fullscreen .pdf-page-panel {
   width: min(398px, calc(100vw - 30px));
 }
 .pdf-search-menu.pinned {
-  box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.55),
-    0 0 0 1px color-mix(in srgb, var(--text-muted) 20%, transparent);
+  box-shadow: var(--panel-shadow);
 }
 .pdf-search-input-row {
   display: flex;
@@ -1302,8 +1275,8 @@ main.fullscreen .pdf-page-panel {
   gap: 4px;
   min-height: 30px;
   padding: 0 4px 0 8px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 7px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   color: var(--text-muted);
 }
@@ -1348,7 +1321,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -1394,7 +1367,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   gap: 4px;
   padding: 0 8px 8px;
-  border-bottom: 0.5px solid var(--bg-border);
+  border-bottom: 1px solid var(--bg-border);
   flex-shrink: 0;
   position: relative;
   z-index: 3;
@@ -1405,7 +1378,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   gap: 6px;
   padding: 7px 8px;
-  border-top: 0.5px solid var(--bg-border);
+  border-top: 1px solid var(--bg-border);
   flex-shrink: 0;
   position: relative;
   z-index: 3;
@@ -1415,7 +1388,7 @@ main.fullscreen .pdf-page-panel {
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border-top: 0.5px solid var(--bg-border);
+  border-top: 1px solid var(--bg-border);
   flex-shrink: 0;
 }
 .pdf-autoscroll-head {
@@ -1443,8 +1416,8 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 0.5px solid transparent;
-  border-radius: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   color: var(--text-secondary);
   cursor: pointer;
@@ -1466,8 +1439,8 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   gap: 4px;
   padding: 3px 4px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 7px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-sm);
   background: rgba(0, 0, 0, 0.16);
 }
 .pdf-autoscroll-step {
@@ -1479,7 +1452,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
   font-size: 14px;
@@ -1516,7 +1489,7 @@ main.fullscreen .pdf-page-panel {
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border-bottom: 0.5px solid var(--bg-border);
+  border-bottom: 1px solid var(--bg-border);
   flex-shrink: 0;
 }
 .pdf-bookmark-editor-head {
@@ -1530,8 +1503,8 @@ main.fullscreen .pdf-page-panel {
   height: 26px;
   padding: 0 7px;
   box-sizing: border-box;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 5px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   color: var(--text-primary);
   font-size: 11px;
@@ -1553,7 +1526,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--red);
   cursor: pointer;
@@ -1594,7 +1567,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -1606,7 +1579,6 @@ main.fullscreen .pdf-page-panel {
 .pdf-panel-action:hover {
   color: var(--text-primary);
   background: var(--bg-elevated);
-  transform: translateY(-1px);
 }
 .pdf-panel-action:active {
   transform: scale(0.94);
@@ -1657,7 +1629,7 @@ main.fullscreen .pdf-page-panel {
   gap: 8px;
   padding: 5px 8px;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
   font-size: 11px;
@@ -1944,8 +1916,8 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 0.5px solid transparent;
-  border-radius: 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: color-mix(
     in srgb,
     var(--bg-secondary) var(--menu-opacity),
@@ -1961,7 +1933,6 @@ main.fullscreen .pdf-page-panel {
 .pdf-form-btn:hover {
   background: var(--bg-elevated);
   color: var(--text-primary);
-  transform: translateY(-1px);
 }
 .pdf-form-btn:active {
   transform: scale(0.94);
@@ -2001,8 +1972,8 @@ main.fullscreen .pdf-page-panel {
     var(--bg-secondary) var(--menu-opacity),
     transparent
   );
-  border: 0.5px solid var(--bg-border);
-  border-radius: 12px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--dialog-radius);
   box-shadow: var(--dialog-shadow);
 }
 .props-dialog.pdf-signature-card {
@@ -2023,7 +1994,7 @@ main.fullscreen .pdf-page-panel {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
   color: var(--text-secondary);
 }
@@ -2047,7 +2018,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -2083,8 +2054,8 @@ main.fullscreen .pdf-page-panel {
   width: 100%;
   box-sizing: border-box;
   padding: 8px 10px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 7px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   color: var(--text-primary);
   font-size: 12px;
@@ -2114,8 +2085,8 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   gap: 5px;
   padding: 7px 14px;
-  border: 0.5px solid transparent;
-  border-radius: 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   color: var(--text-muted);
   font-size: 12px;
@@ -2160,8 +2131,8 @@ main.fullscreen .pdf-page-panel {
   max-width: 420px;
   height: auto;
   aspect-ratio: 420 / 150;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 7px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-sm);
   background: #ffffff;
   touch-action: none;
   cursor: crosshair;
@@ -2174,9 +2145,6 @@ main.fullscreen .pdf-page-panel {
     background 0.15s,
     transform 0.16s ease,
     box-shadow 0.16s ease;
-}
-.pdf-signature-card .props-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
 }
 .pdf-signature-card .props-btn:active:not(:disabled) {
   transform: scale(0.97);
@@ -2212,8 +2180,8 @@ main.fullscreen .pdf-page-panel {
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
 }
 .pdf-sig-saved-wrap {
   position: relative;
@@ -2230,8 +2198,8 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   gap: 6px;
   padding: 6px 10px;
-  border: 0.5px solid transparent;
-  border-radius: 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   color: var(--text-muted);
   font-size: 11px;
@@ -2252,7 +2220,6 @@ main.fullscreen .pdf-page-panel {
 .pdf-sig-tool:hover:not(:disabled) {
   background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary);
-  transform: translateY(-1px);
 }
 .pdf-sig-tool:active:not(:disabled) {
   transform: scale(0.97);
@@ -2290,7 +2257,7 @@ main.fullscreen .pdf-page-panel {
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-border);
+  border: 1px solid var(--bg-border);
   border-radius: var(--panel-radius);
   box-shadow: var(--panel-shadow);
 }
@@ -2298,7 +2265,7 @@ main.fullscreen .pdf-page-panel {
   display: flex;
   align-items: center;
   gap: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   transition: background 0.13s;
 }
 .pdf-sig-saved-row:hover {
@@ -2312,7 +2279,7 @@ main.fullscreen .pdf-page-panel {
   gap: 8px;
   padding: 4px 6px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text-muted);
   font-size: 11px;
@@ -2328,8 +2295,8 @@ main.fullscreen .pdf-page-panel {
   height: 30px;
   flex-shrink: 0;
   object-fit: contain;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 4px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-xs);
   background: #ffffff;
 }
 .pdf-sig-saved-use > span {
@@ -2347,7 +2314,7 @@ main.fullscreen .pdf-page-panel {
   padding: 0;
   margin-right: 2px;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -2438,9 +2405,9 @@ main.fullscreen .pdf-page-panel {
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-border);
-  border-radius: 10px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  border: 1px solid var(--bg-border);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--panel-shadow);
   z-index: 30;
   font-family: var(--font-family);
 }
@@ -2499,7 +2466,7 @@ main.fullscreen .pdf-page-panel {
   min-width: 18px;
   flex-shrink: 0;
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   color: var(--text-muted);
   font-size: 10px;
@@ -2514,7 +2481,7 @@ main.fullscreen .pdf-page-panel {
   gap: 4px;
   margin-left: auto;
   padding-left: 8px;
-  border-left: 0.5px solid var(--bg-border);
+  border-left: 1px solid var(--bg-border);
 }
 .pdf-redact-btn {
   display: inline-flex;
@@ -2522,8 +2489,8 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   gap: 5px;
   padding: 6px 9px;
-  border: 0.5px solid transparent;
-  border-radius: 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   color: var(--text-muted);
   font-size: 11px;
@@ -2616,8 +2583,8 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
-  border: 0.5px solid transparent;
-  border-radius: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: var(--yellow-bg);
   color: var(--yellow-soft);
   font-size: 11px;
@@ -2640,7 +2607,6 @@ main.fullscreen .pdf-page-panel {
 }
 .pdf-redact-folder-btn:hover {
   background: var(--yellow-bg-hover);
-  transform: translateY(-1px);
 }
 .pdf-redact-folder-clear {
   width: 24px;
@@ -2651,7 +2617,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   padding: 0;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -2683,8 +2649,8 @@ main.fullscreen .pdf-page-panel {
   gap: 2px;
   flex: 1 1 auto;
   min-height: 0;
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
   padding: 8px;
   background: color-mix(
     in srgb,
@@ -2731,7 +2697,7 @@ main.fullscreen .pdf-page-panel {
   margin-left: auto;
   padding: 1px 4px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-muted);
   font-size: 10px;
@@ -2755,7 +2721,7 @@ main.fullscreen .pdf-page-panel {
   align-items: flex-start;
   gap: 10px;
   padding: 5px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   transition:
     background 0.12s,
@@ -2822,16 +2788,10 @@ main.fullscreen .pdf-page-panel {
   font-weight: 400;
 }
 .props-actions-card {
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
   padding: 8px;
   flex-shrink: 0;
-  background: color-mix(
-    in srgb,
-    var(--bg-primary) var(--menu-opacity),
-    transparent
-  );
-  backdrop-filter: blur(var(--menu-blur)) saturate(130%);
 }
 .props-actions {
   display: flex;
@@ -2848,8 +2808,8 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   gap: 5px;
   padding: 6px 7px;
-  border-radius: 7px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: var(--yellow-bg-faint);
   color: var(--yellow-soft);
   font-size: 13px;
@@ -2896,7 +2856,7 @@ main.fullscreen .pdf-page-panel {
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -3012,8 +2972,8 @@ main.fullscreen .pdf-page-panel {
   flex-direction: column;
   gap: 6px;
   padding: 8px;
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
   background: color-mix(
     in srgb,
     var(--bg-primary) var(--menu-opacity),
@@ -3044,7 +3004,7 @@ main.fullscreen .pdf-page-panel {
   width: 34px;
   height: 34px;
   flex-shrink: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--red-bg-faint);
   color: var(--red-soft);
 }
@@ -3120,7 +3080,7 @@ main.fullscreen .pdf-page-panel {
 .library-tool-stat {
   min-width: 0;
   padding: 5px 6px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
 }
 .library-tool-stat-value {
@@ -3233,7 +3193,7 @@ main.fullscreen .pdf-page-panel {
   gap: 7px;
   min-width: 0;
   padding: 5px 6px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
 }
 .library-health-icon {
@@ -3297,8 +3257,8 @@ main.fullscreen .pdf-page-panel {
   align-items: stretch;
   gap: 8px;
   padding: 6px;
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 8px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--text-primary) 1.5%, transparent);
 }
 .library-dup-thumbs {
@@ -3318,8 +3278,8 @@ main.fullscreen .pdf-page-panel {
   flex: 0 0 92px;
   min-width: 0;
   padding: 2px;
-  border: 0.5px solid transparent;
-  border-radius: 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
   text-align: left;
@@ -3342,7 +3302,7 @@ main.fullscreen .pdf-page-panel {
   width: 100%;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--bg-secondary);
 }
 .library-dup-thumb img {
@@ -3452,14 +3412,14 @@ main.fullscreen .pdf-page-panel {
   display: inline-flex;
   gap: 2px;
   padding: 2px;
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 7px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 2%, transparent);
 }
 .library-segment button {
   padding: 3px 7px;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   font-size: 10.5px;
@@ -3521,15 +3481,15 @@ main.fullscreen .pdf-page-panel {
 .library-tool-progress-bar span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--green-border), var(--green));
+  background: var(--green);
   transition: width 0.2s ease;
 }
 .library-tool-preview {
   display: block;
   width: 100%;
   max-height: 170px;
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 7px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
   object-fit: cover;
 }
 
@@ -3578,8 +3538,8 @@ main.fullscreen .pdf-page-panel {
   text-overflow: ellipsis;
 }
 .share-card {
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
   padding: 12px;
   background: color-mix(
     in srgb,
@@ -3615,10 +3575,10 @@ main.fullscreen .pdf-page-panel {
   width: 240px;
   height: 240px;
   padding: 10px;
-  border-radius: 15px;
+  border-radius: var(--dialog-radius);
   background: #fff;
-  border: 0.5px solid rgba(0, 0, 0, 0.12);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: var(--panel-shadow);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3737,8 +3697,8 @@ main.fullscreen .pdf-page-panel {
   width: 68px;
   height: 68px;
   padding: 0 4px;
-  border-radius: 10px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-lg);
+  border: 1px solid transparent;
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   color: var(--blue-light);
   font-size: 11px;
@@ -3755,7 +3715,6 @@ main.fullscreen .pdf-page-panel {
 .share-btn:hover:not(:disabled) {
   background: var(--blue-bg);
   color: var(--blue-light);
-  transform: translateY(-1px);
 }
 .share-btn:disabled {
   opacity: 0.55;
@@ -3772,7 +3731,7 @@ main.fullscreen .pdf-page-panel {
   height: 68px;
   padding: 0 4px;
   border-radius: 50%;
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   color: var(--green);
   font-size: 11px;
@@ -3790,7 +3749,6 @@ main.fullscreen .pdf-page-panel {
 .share-btn-circle:hover:not(:disabled) {
   background: var(--green-bg);
   color: var(--green);
-  transform: translateY(-1px);
 }
 .share-btn-circle:disabled {
   opacity: 0.55;
@@ -3806,8 +3764,8 @@ main.fullscreen .pdf-page-panel {
   min-width: 0;
   min-height: 28px;
   padding: 6px 10px;
-  border-radius: 7px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   color: var(--yellow-soft);
   font-size: 12px;
@@ -3823,7 +3781,6 @@ main.fullscreen .pdf-page-panel {
 .share-btn-wide:hover:not(:disabled) {
   background: var(--yellow-bg);
   color: var(--yellow-soft);
-  transform: translateY(-1px);
 }
 .share-btn-wide:disabled {
   opacity: 0.55;
@@ -3844,11 +3801,6 @@ main.fullscreen .pdf-page-panel {
 .share-btn-wide svg {
   flex-shrink: 0;
   transition: transform 0.16s ease;
-}
-.share-btn:hover:not(:disabled) svg,
-.share-btn-circle:hover:not(:disabled) svg,
-.share-btn-wide:hover:not(:disabled) svg {
-  transform: scale(1.1);
 }
 /* Progress-bar fill on converting share button */
 .share-btn-wide.converting {
@@ -3891,8 +3843,8 @@ main.fullscreen .pdf-page-panel {
   min-height: 30px;
   max-width: 240px;
   background: var(--bg-primary);
-  border: 0.5px solid transparent;
-  border-radius: 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   padding: 5px 10px;
   cursor: pointer;
   transition:
@@ -3984,8 +3936,8 @@ main.fullscreen .pdf-page-panel {
   position: relative;
   flex: 0 0 30px;
   background: var(--bg-primary);
-  border: 0.5px solid transparent;
-  border-radius: 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   width: 30px;
   height: 30px;
   padding: 0;
@@ -4005,7 +3957,6 @@ main.fullscreen .pdf-page-panel {
 .share-delete-toggle:hover {
   color: var(--red-soft);
   background: var(--red-bg-faint);
-  transform: translateY(-1px);
 }
 .share-delete-toggle:active {
   transform: scale(0.95);
@@ -4044,9 +3995,9 @@ main.fullscreen .pdf-page-panel {
 }
 
 .ffprobe-note {
-  border: 0.5px solid var(--bg-border);
+  border: 1px solid var(--bg-border);
   background: var(--bg-secondary);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -4082,7 +4033,7 @@ main.fullscreen .pdf-page-panel {
   display: block;
   height: 100%;
   width: 40%;
-  background: linear-gradient(90deg, var(--yellow-border), var(--yellow-soft));
+  background: var(--yellow-soft);
   animation: ffprobeBar 1s ease-in-out infinite;
 }
 .ffprobe-error {
@@ -4098,7 +4049,7 @@ main.fullscreen .pdf-page-panel {
   gap: 10px;
   padding: 18px 15px 10px;
   padding-right: 48px;
-  border-bottom: 0.5px solid var(--bg-elevated);
+  border-bottom: 1px solid var(--surface-border);
   position: relative;
   flex-shrink: 0;
 }
@@ -4125,7 +4076,7 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   gap: 10px;
   padding-bottom: 6px;
-  border-bottom: 0.5px solid var(--bg-elevated);
+  border-bottom: 1px solid var(--surface-border);
 }
 .delete-file-dialog .delete-header-bar svg {
   color: var(--red);
@@ -4163,7 +4114,7 @@ main.fullscreen .pdf-page-panel {
   align-items: flex-start;
   gap: 10px;
   padding-bottom: 4px;
-  border-bottom: 0.5px solid var(--bg-elevated);
+  border-bottom: 1px solid var(--surface-border);
 }
 .edit-confirm-header-left {
   display: flex;
@@ -4193,8 +4144,8 @@ main.fullscreen .pdf-page-panel {
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
 }
 .edit-confirm-actions {
   display: flex;
@@ -4219,7 +4170,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: center;
   gap: 5px;
   padding: 6px 14px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   font-family: var(--font-family);
   cursor: pointer;
@@ -4234,7 +4185,7 @@ main.fullscreen .pdf-page-panel {
   width: 100%;
 }
 .edit-confirm-actions .delete-cancel {
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   background: var(--bg-elevated);
   color: var(--text-muted);
 }
@@ -4266,7 +4217,7 @@ main.fullscreen .pdf-page-panel {
   background: var(--yellow-bg-hover);
 }
 .edit-confirm-btn-keep {
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   background: var(--bg-elevated);
   color: var(--text-muted);
 }
@@ -4283,7 +4234,7 @@ main.fullscreen .pdf-page-panel {
   border: none;
   background: transparent;
   color: var(--text-muted);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   flex-shrink: 0;
   padding: 0;
@@ -4327,7 +4278,7 @@ main.fullscreen .pdf-page-panel {
 .delete-confirm-dialog .delete-toggles {
   padding: 5px 8px;
   gap: 2px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .delete-confirm-dialog .delete-toggles .toggle-row {
   padding: 4px 2px;
@@ -4341,7 +4292,7 @@ main.fullscreen .pdf-page-panel {
 }
 .delete-confirm-dialog .delete-actions-card {
   padding: 5px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .delete-confirm-dialog .edit-confirm-actions {
   gap: 5px;
@@ -4360,8 +4311,8 @@ main.fullscreen .pdf-page-panel {
   font-size: 11px;
   font-family: var(--font-family);
   padding: 3px 7px;
-  border-radius: 4px;
-  border: 0.5px solid var(--yellow);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--yellow);
   pointer-events: none;
   z-index: 9999;
   white-space: normal;
@@ -4417,7 +4368,7 @@ main.fullscreen .pdf-page-panel {
   font-family: var(--font-family);
   padding: 4px;
   border-radius: var(--panel-radius);
-  border: 0.5px solid var(--yellow-border);
+  border: 1px solid var(--yellow-border);
   z-index: 10000;
   display: flex;
   flex-direction: column;
@@ -4434,7 +4385,7 @@ main.fullscreen .pdf-page-panel {
 }
 .ts-title-input {
   background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   color: var(--text-primary);
   outline: none;
   font-family: var(--font-family);
@@ -4442,7 +4393,7 @@ main.fullscreen .pdf-page-panel {
   min-height: 24px;
   padding: 4px 6px;
   box-sizing: border-box;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   text-align: left;
   transition:
     border-color 0.15s ease,
@@ -4474,8 +4425,8 @@ main.fullscreen .pdf-page-panel {
 .ts-scissor-split {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 0.5px solid transparent;
-  border-radius: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   background: color-mix(in srgb, var(--text-primary) 4%, transparent);
   width: 100%;
@@ -4499,7 +4450,7 @@ main.fullscreen .pdf-page-panel {
   height: 12px;
 }
 .ts-split-btn + .ts-split-btn {
-  border-left: 0.5px solid var(--bg-elevated);
+  border-left: 1px solid var(--surface-border);
 }
 .ts-split-btn:hover {
   background: color-mix(in srgb, var(--text-primary) 9%, transparent);
@@ -4519,10 +4470,10 @@ main.fullscreen .pdf-page-panel {
 }
 
 .ts-delete-btn {
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   background: var(--red-bg);
   color: var(--red);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   width: 24px;
   min-height: 24px;
   padding: 0;
@@ -4552,8 +4503,8 @@ main.fullscreen .pdf-page-panel {
   font-size: 11px;
   font-family: var(--font-family);
   padding: 3px 8px;
-  border-radius: 4px;
-  border: 0.5px solid var(--bg-border);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--bg-border);
   pointer-events: none;
   z-index: 9999;
 }
@@ -4732,7 +4683,7 @@ main.fullscreen .pdf-page-panel {
 .settings-header-bar {
   padding: 18px 20px 12px;
   padding-right: 48px;
-  border-bottom: 0.5px solid var(--bg-elevated);
+  border-bottom: 1px solid var(--surface-border);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -4751,16 +4702,16 @@ main.fullscreen .pdf-page-panel {
   height: 28px;
   background: transparent;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   color: var(--text-muted);
   cursor: pointer;
   padding: 0;
   z-index: 2;
   transition:
-    color 0.15s,
-    background 0.15s,
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+    color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
 }
 .dialog-close-x svg {
   width: 16px;
@@ -4770,9 +4721,10 @@ main.fullscreen .pdf-page-panel {
 .dialog-close-x:hover {
   color: var(--red);
   background: var(--red-bg-faint);
+  transform: translateY(var(--lift-y));
 }
 .dialog-close-x:active {
-  transform: scale(0.95);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .dialog-close-x:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -4803,12 +4755,12 @@ main.fullscreen .pdf-page-panel {
   height: 32px;
   margin-top: 8px;
   padding: 0 9px 0 10px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 7px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
+    border-color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
 }
 
 .settings-search-field:focus-within {
@@ -4851,7 +4803,7 @@ main.fullscreen .pdf-page-panel {
   height: 20px;
   padding: 0;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -4882,7 +4834,7 @@ main.fullscreen .pdf-page-panel {
   flex-direction: column;
   gap: 2px;
   padding: 12px 6px 12px 8px;
-  border-right: 0.5px solid var(--bg-elevated);
+  border-right: 1px solid var(--surface-border);
   background: color-mix(
     in srgb,
     var(--bg-primary) var(--menu-opacity),
@@ -4902,7 +4854,7 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   gap: 7px;
   padding: 6px 9px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   border: none;
   background: transparent;
   color: var(--text-hint);
@@ -4923,8 +4875,8 @@ main.fullscreen .pdf-page-panel {
   color: var(--text-muted);
 }
 
-/* Nav captions: a diamond, the name, and a line that fades out. The caption
-   over the active section lights up in its color. */
+/* Nav captions: a small accent mark, the name, and a hairline. The caption
+   over the active section brightens. */
 .settings-nav-group {
   display: flex;
   align-items: center;
@@ -4935,7 +4887,7 @@ main.fullscreen .pdf-page-panel {
   font-weight: 600;
   font-stretch: 115%;
   letter-spacing: 0.02em;
-  color: var(--text-dim);
+  color: var(--text-hint);
   font-family: var(--font-display);
   user-select: none;
   transition: color 0.3s ease;
@@ -4955,35 +4907,35 @@ main.fullscreen .pdf-page-panel {
   rotate: 45deg;
   transition:
     background 0.3s ease,
-    box-shadow 0.3s ease,
-    rotate 0.5s cubic-bezier(0.3, 1.25, 0.5, 1);
+    scale 0.2s ease,
+    rotate 0.32s cubic-bezier(0.3, 1.25, 0.5, 1);
 }
 
 .settings-nav-group::after {
   content: "";
   flex: 1;
   height: 1px;
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--section-accent, var(--text-dim)) 45%, transparent),
-    transparent
-  );
+  background: var(--surface-border);
 }
 
-.settings-nav-group[data-section] {
+.settings-dialog .settings-nav-group[data-section="keybinds"] {
+  --section-accent: var(--red);
+}
+
+.settings-dialog .settings-nav-group.lit,
+.accessibility-dialog .settings-nav-group[data-section] {
   color: var(--text-secondary);
 }
 
-.settings-nav-group[data-section]::before {
+.settings-nav-group.lit::before,
+.accessibility-dialog .settings-nav-group[data-section]::before {
   rotate: 225deg;
-  box-shadow: 0 0 7px
-    color-mix(in srgb, var(--section-accent, transparent) 85%, transparent);
+  scale: 1.15;
 }
 
 /* Nav active colors per section */
 .settings-nav-item.active {
   font-weight: 500;
-  text-shadow: 0 0 0.5px currentColor;
 }
 .settings-nav-item::before {
   content: "";
@@ -5004,7 +4956,7 @@ main.fullscreen .pdf-page-panel {
 }
 .settings-nav-item[data-section="appearance"].active::before,
 .settings-nav-item[data-section="playback"].active::before {
-  background: #22c55e;
+  background: var(--green-solid);
 }
 
 .settings-nav-item[data-section="editor"].active,
@@ -5044,7 +4996,7 @@ main.fullscreen .pdf-page-panel {
   color: var(--red-soft);
 }
 .settings-nav-item[data-section="danger-zone"].active::before {
-  background: #ef4444;
+  background: var(--red-solid);
 }
 
 .settings-nav-item svg {
@@ -5058,9 +5010,9 @@ main.fullscreen .pdf-page-panel {
 
 .settings-nav-description {
   padding: 8px 9px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--text-primary) 3%, transparent);
-  border: 0.5px solid var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  background: var(--hover-fill);
+  border: 1px solid transparent;
   margin-top: 2px;
 }
 
@@ -5124,7 +5076,7 @@ main.fullscreen .pdf-page-panel {
   gap: 10px;
   padding: 7px 4px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   font-size: 12px;
@@ -5244,33 +5196,24 @@ main.fullscreen .pdf-page-panel {
   font-family: var(--font-family);
 }
 
+/* One frame per content group: settings sections hold framed cards, so the
+   section itself stays open. Help sections hold bare rows and keep the frame. */
 .settings-section {
   display: flex;
   flex-direction: column;
   gap: 2px;
   scroll-margin-top: 8px;
-  background: var(--bg-primary);
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
   padding: 14px;
-  transition:
-    border-color 0.3s ease,
-    background 0.3s ease,
-    box-shadow 0.3s ease;
-  box-shadow: var(--card-shadow);
   position: relative;
-}
-
-.settings-section:hover {
-  border-color: var(--bg-shimmer);
-  background: var(--bg-primary);
 }
 
 .settings-section::before {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   opacity: 0;
   pointer-events: none;
@@ -5323,9 +5266,9 @@ main.fullscreen .pdf-page-panel {
   gap: 8px;
   user-select: none;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--yellow-bg-subtle);
-  border: 0.5px solid var(--yellow-border-subtle);
+  border: 1px solid transparent;
   letter-spacing: 0.2px;
 }
 
@@ -5339,7 +5282,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: space-between;
   gap: 12px;
   padding: 7px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   transition: background 0.15s ease;
 }
 
@@ -5352,8 +5295,8 @@ main.fullscreen .pdf-page-panel {
   flex-direction: column;
   margin: 0;
   background: transparent;
-  border: 0.5px solid transparent;
-  border-radius: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   overflow: visible;
   transition:
     background 160ms ease,
@@ -5401,8 +5344,8 @@ main.fullscreen .pdf-page-panel {
   margin: 6px 4px 0;
   padding: 7px 4px;
   border: none;
-  border-top: 0.5px solid var(--bg-border);
-  border-radius: 6px;
+  border-top: 1px solid var(--bg-border);
+  border-radius: var(--radius-sm);
   background: transparent;
   cursor: pointer;
   text-align: left;
@@ -5435,7 +5378,7 @@ main.fullscreen .pdf-page-panel {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
   opacity: 0;
   pointer-events: none;
@@ -5444,8 +5387,8 @@ main.fullscreen .pdf-page-panel {
 
 .settings-card.has-child {
   margin: 2px 0;
-  background: var(--bg-secondary);
-  border-color: var(--bg-border);
+  background: var(--bg-primary);
+  border-color: var(--surface-border);
   overflow: hidden;
 }
 
@@ -5458,7 +5401,7 @@ main.fullscreen .pdf-page-panel {
 }
 
 .settings-card:not(.has-child) > .settings-row {
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .settings-card > .settings-row + .settings-subrow {
@@ -5468,7 +5411,6 @@ main.fullscreen .pdf-page-panel {
 .settings-card > .settings-subgroup {
   display: flex;
   flex-direction: column;
-  background: var(--bg-secondary);
   border-top: 1px solid var(--settings-card-divider);
 }
 
@@ -5478,10 +5420,6 @@ main.fullscreen .pdf-page-panel {
 
 .settings-card > .settings-row:hover {
   background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
-}
-
-.settings-card > .settings-subrow {
-  background: var(--bg-secondary);
 }
 
 .settings-row.settings-subrow {
@@ -5583,14 +5521,14 @@ main.fullscreen .pdf-page-panel {
   grid-auto-columns: 1fr;
   gap: 2px;
   padding: 2px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 8px;
-  background: var(--bg-primary);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--hover-fill);
 }
 
 .pill-btn {
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-hint);
   font-size: 11px;
@@ -5598,8 +5536,10 @@ main.fullscreen .pdf-page-panel {
   padding: 5px 10px;
   cursor: pointer;
   transition:
-    background 0.15s,
-    color 0.15s;
+    background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5625,8 +5565,8 @@ main.fullscreen .pdf-page-panel {
 
 .settings-action-btn {
   padding: 5px 10px;
-  border-radius: 6px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
   color: var(--text-mid);
   font-size: 13px;
@@ -5712,7 +5652,7 @@ main.fullscreen .pdf-page-panel {
 
 .settings-dialog .delete-actions {
   padding: 12px 20px 16px;
-  border-top: 0.5px solid var(--bg-elevated);
+  border-top: 1px solid var(--surface-border);
   margin: 0;
   justify-content: space-between;
 }
@@ -5739,7 +5679,6 @@ main.fullscreen .pdf-page-panel {
 #settings-section-appearance .settings-section-header,
 #settings-section-playback .settings-section-header {
   background: var(--green-bg-subtle);
-  border-color: var(--green-border-subtle);
   color: var(--green);
 }
 #settings-section-appearance .settings-section-header svg,
@@ -5751,7 +5690,6 @@ main.fullscreen .pdf-page-panel {
 #settings-section-editor .settings-section-header,
 #settings-section-process .settings-section-header {
   background: var(--blue-bg-subtle);
-  border-color: var(--blue-border-subtle);
   color: var(--blue-lighter);
 }
 #settings-section-editor .settings-section-header svg,
@@ -5763,7 +5701,6 @@ main.fullscreen .pdf-page-panel {
 #settings-section-system .settings-section-header,
 #settings-section-library .settings-section-header {
   background: var(--yellow-bg-subtle);
-  border-color: var(--yellow-border-subtle);
   color: var(--yellow-soft);
 }
 #settings-section-system .settings-section-header svg,
@@ -5775,7 +5712,6 @@ main.fullscreen .pdf-page-panel {
 #settings-section-debug .settings-section-header,
 #settings-section-keybinds .settings-section-header {
   background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  border-color: rgba(255, 255, 255, 0.12);
   color: var(--text-mid);
 }
 #settings-section-debug .settings-section-header svg,
@@ -5786,7 +5722,6 @@ main.fullscreen .pdf-page-panel {
 /* Section header colors - Red (Danger Zone) */
 #settings-section-danger-zone .settings-section-header {
   background: var(--red-bg-subtle);
-  border-color: var(--red-border-subtle);
   color: var(--red);
 }
 #settings-section-danger-zone .settings-section-header svg {
@@ -5830,7 +5765,7 @@ main.fullscreen .pdf-page-panel {
 /* Section toggle colors - Green */
 #settings-section-appearance .toggle-track.on,
 #settings-section-playback .toggle-track.on {
-  --toggle-on: #22c55e;
+  --toggle-on: var(--green-solid);
 }
 
 /* Section toggle colors - Blue */
@@ -5853,7 +5788,7 @@ main.fullscreen .pdf-page-panel {
 
 /* Section toggle colors - Red */
 #settings-section-danger-zone .toggle-track.on {
-  --toggle-on: #ef4444;
+  --toggle-on: var(--red-solid);
 }
 
 /* Export settings button matches close button */
@@ -5863,8 +5798,8 @@ main.fullscreen .pdf-page-panel {
 }
 .settings-dialog .delete-actions .settings-action-btn {
   padding: 7px 16px;
-  border-radius: 7px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: var(--bg-elevated);
   color: var(--text-muted);
   font-size: 12px;
@@ -5887,15 +5822,15 @@ main.fullscreen .pdf-page-panel {
 
 .accessibility-dialog .delete-actions {
   padding: 12px 20px 16px;
-  border-top: 0.5px solid var(--bg-elevated);
+  border-top: 1px solid var(--surface-border);
   margin: 0;
   justify-content: space-between;
 }
 
 .accessibility-dialog .delete-actions .delete-cancel {
   padding: 7px 16px;
-  border-radius: 7px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: var(--bg-elevated);
   color: var(--text-muted);
   font-size: 12px;
@@ -5947,7 +5882,6 @@ main.fullscreen .pdf-page-panel {
 /* Accessibility section header colors - Lime (Vision) */
 #accessibility-section-vision .settings-section-header {
   background: rgba(132, 204, 22, 0.08);
-  border-color: rgba(132, 204, 22, 0.18);
   color: #bef264;
 }
 #accessibility-section-vision .settings-section-header svg {
@@ -5957,7 +5891,6 @@ main.fullscreen .pdf-page-panel {
 /* Accessibility section header colors - Cyan (Hearing) */
 #accessibility-section-hearing .settings-section-header {
   background: rgba(6, 182, 212, 0.08);
-  border-color: rgba(6, 182, 212, 0.18);
   color: #67e8f9;
 }
 #accessibility-section-hearing .settings-section-header svg {
@@ -5967,7 +5900,6 @@ main.fullscreen .pdf-page-panel {
 /* Accessibility section header colors - Orange (Motor) */
 #accessibility-section-motor .settings-section-header {
   background: rgba(249, 115, 22, 0.08);
-  border-color: rgba(249, 115, 22, 0.18);
   color: #fdba74;
 }
 #accessibility-section-motor .settings-section-header svg {
@@ -5977,7 +5909,6 @@ main.fullscreen .pdf-page-panel {
 /* Accessibility section header colors - Pink (Cognitive) */
 #accessibility-section-cognitive .settings-section-header {
   background: rgba(236, 72, 153, 0.08);
-  border-color: rgba(236, 72, 153, 0.18);
   color: #f9a8d4;
 }
 #accessibility-section-cognitive .settings-section-header svg {
@@ -6040,7 +5971,6 @@ main.fullscreen .pdf-page-panel {
 /* Accessibility header colors - Grey/White (Settings) */
 #accessibility-section-settings .settings-section-header {
   background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  border-color: rgba(255, 255, 255, 0.12);
   color: var(--text-mid);
 }
 #accessibility-section-settings .settings-section-header svg {
@@ -6068,8 +5998,8 @@ main.fullscreen .pdf-page-panel {
 /* Accessibility dialog footer buttons match close button */
 .accessibility-dialog .delete-actions .settings-action-btn {
   padding: 7px 16px;
-  border-radius: 7px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: var(--bg-elevated);
   color: var(--text-muted);
   font-size: 12px;
@@ -6136,6 +6066,8 @@ main.fullscreen .pdf-page-panel {
 
 .help-dialog .settings-section {
   padding: 12px;
+  border-color: var(--surface-border);
+  background: var(--bg-primary);
 }
 
 /* Help horizontal tabs */
@@ -6143,7 +6075,7 @@ main.fullscreen .pdf-page-panel {
   display: flex;
   gap: 3px;
   padding: 8px 10px;
-  border-bottom: 0.5px solid var(--bg-elevated);
+  border-bottom: 1px solid var(--surface-border);
   flex-shrink: 0;
   overflow-x: auto;
   justify-content: safe center;
@@ -6159,7 +6091,7 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   gap: 5px;
   padding: 5px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: none;
   background: transparent;
   color: var(--text-hint);
@@ -6206,7 +6138,6 @@ main.fullscreen .pdf-page-panel {
 /* Help section header colors - Green (Start here) */
 #help-section-start .settings-section-header {
   background: var(--green-bg-subtle);
-  border-color: var(--green-border-subtle);
   color: var(--green);
 }
 #help-section-start .settings-section-header svg {
@@ -6216,7 +6147,6 @@ main.fullscreen .pdf-page-panel {
 /* Help section header colors - Blue (Features) */
 #help-section-features .settings-section-header {
   background: var(--blue-bg-subtle);
-  border-color: var(--blue-border-subtle);
   color: var(--blue-light);
 }
 #help-section-features .settings-section-header svg {
@@ -6226,7 +6156,6 @@ main.fullscreen .pdf-page-panel {
 /* Help section header colors - Yellow (FAQ) */
 #help-section-faq .settings-section-header {
   background: var(--yellow-bg-subtle);
-  border-color: var(--yellow-border-subtle);
   color: var(--yellow-soft);
 }
 #help-section-faq .settings-section-header svg {
@@ -6236,7 +6165,6 @@ main.fullscreen .pdf-page-panel {
 /* Help section header colors - Red (Issues) */
 #help-section-issues .settings-section-header {
   background: var(--red-bg-subtle);
-  border-color: var(--red-border-subtle);
   color: var(--red);
 }
 #help-section-issues .settings-section-header svg {
@@ -6246,7 +6174,6 @@ main.fullscreen .pdf-page-panel {
 /* Help section header colors - Grey (Changelog) */
 #help-section-changelog .settings-section-header {
   background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  border-color: rgba(255, 255, 255, 0.12);
   color: var(--text-mid);
 }
 #help-section-changelog .settings-section-header svg {
@@ -6257,8 +6184,8 @@ main.fullscreen .pdf-page-panel {
 .help-kbd-btn {
   min-width: 48px;
   padding: 5px 10px;
-  border-radius: 6px;
-  border: 0.5px solid var(--bg-border);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bg-border);
   background: var(--bg-primary);
   color: var(--text-mid);
   font-size: 11.5px;
@@ -6280,7 +6207,6 @@ main.fullscreen .pdf-page-panel {
 .help-kbd-btn:hover {
   background: var(--bg-elevated);
   color: var(--text-secondary);
-  border-color: #3a3a3a;
 }
 
 /* Help sections: animated panel + compact entry list */
@@ -6313,7 +6239,7 @@ main.fullscreen .pdf-page-panel {
   padding: 6px 2px;
 }
 .help-entry + .help-entry {
-  border-top: 0.5px solid var(--bg-border);
+  border-top: 1px solid var(--surface-border);
 }
 
 .help-entry-head {
@@ -6390,7 +6316,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: space-between;
   gap: 8px;
   padding: 8px 14px 10px;
-  border-top: 0.5px solid var(--bg-elevated);
+  border-top: 1px solid var(--surface-border);
   flex-shrink: 0;
 }
 
@@ -6402,8 +6328,8 @@ main.fullscreen .pdf-page-panel {
   min-width: 88px;
   max-width: 48%;
   padding: 5px 9px;
-  border-radius: 6px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
   font-size: 11px;
@@ -6433,8 +6359,8 @@ main.fullscreen .pdf-page-panel {
 .help-kbd-inline {
   display: inline-block;
   padding: 2px 6px;
-  border-radius: 4px;
-  border: 0.5px solid var(--bg-border);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--bg-border);
   background: var(--bg-primary);
   color: var(--text-muted);
   font-size: 10px;
@@ -6488,8 +6414,8 @@ main.fullscreen .pdf-page-panel {
   flex: 1;
   height: 27px;
   padding: 0 9px;
-  border-radius: 6px;
-  border: 0.5px solid var(--bg-border);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bg-border);
   background: var(--bg-primary);
   color: var(--text-secondary);
   font-size: 11px;
@@ -6533,8 +6459,8 @@ main.fullscreen .pdf-page-panel {
   gap: 3px;
   padding: 8px;
   margin: 2px 0 6px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 8px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
   width: 100%;
   box-sizing: border-box;
@@ -6559,8 +6485,8 @@ main.fullscreen .pdf-page-panel {
   min-width: 0;
   height: clamp(21px, 3.1vw, 27px);
   padding: 0 2px;
-  border-radius: 5px;
-  border: 0.5px solid var(--bg-border);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bg-border);
   background: var(--bg-primary);
   color: var(--text-muted);
   font-size: clamp(8px, 1vw, 10px);
@@ -6615,8 +6541,8 @@ main.fullscreen .pdf-page-panel {
   gap: 1px;
   max-width: 240px;
   padding: 4px 8px;
-  border-radius: 4px;
-  border: 0.5px solid var(--bg-border);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--bg-border);
   background: var(--bg-elevated);
   color: var(--text-muted);
   font-size: 11px;
@@ -6790,10 +6716,9 @@ main.fullscreen .pdf-page-panel {
 .cheat-sheet-card {
   grid-area: 1 / 1;
   padding: 4px 6px;
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
   background: var(--bg-primary);
-  box-shadow: var(--card-shadow);
 }
 
 .cheat-sheet-row {
@@ -6804,7 +6729,7 @@ main.fullscreen .pdf-page-panel {
   width: 100%;
   padding: 6px 8px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -6813,7 +6738,7 @@ main.fullscreen .pdf-page-panel {
 }
 
 .cheat-sheet-row + .cheat-sheet-row {
-  border-top: 0.5px solid var(--settings-card-divider);
+  border-top: 1px solid var(--settings-card-divider);
 }
 
 .cheat-sheet-row-action {
@@ -6856,8 +6781,8 @@ main.fullscreen .pdf-page-panel {
 .cheat-sheet-key {
   min-width: 20px;
   padding: 2px 5px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 4px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-xs);
   background: var(--bg-elevated);
   color: var(--text-muted);
   font-size: 11.5px;
@@ -6894,7 +6819,7 @@ main.fullscreen .pdf-page-panel {
 .cheat-sheet-reserved-label {
   margin: 8px 6px 2px;
   padding-top: 10px;
-  border-top: 0.5px solid var(--settings-card-divider);
+  border-top: 1px solid var(--settings-card-divider);
 }
 
 .cheat-sheet-reserved-label .settings-group-icon {
@@ -6922,7 +6847,7 @@ main.fullscreen .pdf-page-panel {
 
 /* About dialog */
 .about-dialog {
-  width: 380px;
+  width: 404px;
   max-width: calc(100vw - 32px);
   gap: 0;
   padding: 0;
@@ -6984,7 +6909,7 @@ main.fullscreen .pdf-page-panel {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%) rotate(45deg); /* adjust size/position here */
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 
   -webkit-mask:
@@ -7022,7 +6947,7 @@ main.fullscreen .pdf-page-panel {
   width: 48px;
   height: 48px;
   object-fit: contain;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   position: relative;
   z-index: 1;
 }
@@ -7030,7 +6955,7 @@ main.fullscreen .pdf-page-panel {
 .about-logo-diamond {
   position: absolute;
   inset: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 
   -webkit-mask:
@@ -7066,9 +6991,9 @@ main.fullscreen .pdf-page-panel {
 .about-logo-diamond-content {
   position: absolute;
   inset: 0px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 6%, transparent);
-  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
   display: flex;
   align-items: center;
@@ -7082,8 +7007,6 @@ main.fullscreen .pdf-page-panel {
   object-fit: contain;
   border-radius: 0px;
   transform: translate(0px, 0px);
-  filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.55))
-    drop-shadow(0 0 22px rgba(255, 255, 255, 0.3));
 }
 
 .about-title {
@@ -7104,7 +7027,6 @@ main.fullscreen .pdf-page-panel {
   position: relative;
   display: inline-block;
   color: var(--text-primary);
-  text-shadow: 0 0 14px rgba(255, 255, 255, 0.55);
 }
 
 .about-title-highlight::after {
@@ -7146,10 +7068,9 @@ main.fullscreen .pdf-page-panel {
   display: flex;
   flex-direction: column;
   background: var(--bg-primary);
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
-  clip-path: inset(0 round 10px);
-  box-shadow: var(--card-shadow);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
+  clip-path: inset(0 round var(--radius-lg));
   text-align: left;
   position: relative;
 }
@@ -7176,7 +7097,7 @@ main.fullscreen .pdf-page-panel {
   color: var(--blue-lighter);
   font-family: var(--font-family);
   background: var(--blue-bg-subtle);
-  border-bottom: 0.5px solid var(--blue-bg-faint);
+  border-bottom: 1px solid var(--blue-bg-faint);
   letter-spacing: 0.2px;
 }
 
@@ -7196,10 +7117,10 @@ main.fullscreen .pdf-page-panel {
 }
 
 .about-panel-body {
-  padding: 8px 10px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .about-panel-body-center {
@@ -7213,37 +7134,36 @@ main.fullscreen .pdf-page-panel {
 .about-format-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 10px;
   font-size: 10px;
   font-family: var(--font-family);
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .about-format-badge {
   padding: 2px 7px;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--yellow-bg-faint);
-  border: 0.5px solid var(--yellow-bg-default);
+  border: 1px solid transparent;
   color: var(--yellow-soft);
   font-size: 9px;
   font-weight: 600;
   font-family: var(--font-family);
   line-height: 1.45;
   flex-shrink: 0;
-  min-width: 48px;
+  min-width: 52px;
   text-align: center;
   cursor: pointer;
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    background 0.15s ease;
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
 }
 
 .about-format-badge:hover {
-  transform: translateY(-1px);
   background: var(--yellow-bg-hover);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--hover-glow);
+  transform: translateY(var(--lift-y));
 }
 
 .about-format-badge:active {
@@ -7258,14 +7178,19 @@ main.fullscreen .pdf-page-panel {
 .about-format-items {
   flex: 1;
   min-width: 0;
+  font-family: var(--font-display);
+  font-stretch: 80%;
+  text-wrap: balance;
+  text-align: justify;
+  text-align-last: justify;
+  word-spacing: 3px;
   color: var(--text-muted);
-  text-align: right;
-  word-break: break-word;
+  line-height: 1.4;
 }
 
-.about-format-items-wrap {
-  display: block;
-  line-height: 1.6;
+/* The space collapses at a line break, taking its centered dot with it. */
+.about-format-items > span {
+  background: radial-gradient(circle, currentColor 0.65px, transparent 1px);
 }
 
 .about-sep {
@@ -7276,8 +7201,8 @@ main.fullscreen .pdf-page-panel {
 /* Link buttons */
 .about-link-btn {
   padding: 5px 10px;
-  border-radius: 7px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: var(--bg-secondary);
   color: var(--text-mid);
   font-size: 11px;
@@ -7341,7 +7266,7 @@ main.fullscreen .pdf-page-panel {
 .profile-avatar {
   width: 18px;
   height: 18px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7364,8 +7289,8 @@ main.fullscreen .pdf-page-panel {
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-border);
-  border-radius: 12px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--dialog-radius);
   box-shadow: var(--panel-shadow);
   transform-origin: bottom left;
   animation: profileMenuIn 190ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
@@ -7413,7 +7338,7 @@ main.fullscreen .pdf-page-panel {
   min-width: 18px;
   height: 16px;
   padding: 0 5px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7452,7 +7377,7 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   gap: 1px;
   padding-right: 3px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   min-width: 0;
   transition:
     background 0.15s ease,
@@ -7481,7 +7406,7 @@ main.fullscreen .pdf-page-panel {
   font-family: var(--font-family);
   cursor: pointer;
   text-align: left;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 
 .profile-menu-row-main:disabled {
@@ -7528,7 +7453,7 @@ main.fullscreen .pdf-page-panel {
   height: 24px;
   margin-right: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-hint);
   cursor: pointer;
@@ -7566,8 +7491,8 @@ main.fullscreen .pdf-page-panel {
   gap: 7px;
   margin: 2px 3px 6px;
   padding: 9px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 9px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
 }
 
@@ -7581,8 +7506,8 @@ main.fullscreen .pdf-page-panel {
   min-width: 0;
   height: 26px;
   padding: 0 8px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 6px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   color: var(--text-secondary);
   font-size: 11px;
@@ -7607,8 +7532,8 @@ main.fullscreen .pdf-page-panel {
 .profile-editor-save {
   height: 26px;
   padding: 0 10px;
-  border: 0.5px solid transparent;
-  border-radius: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--text-primary) 8%, transparent);
   color: var(--text-primary);
   font-size: 10px;
@@ -7676,8 +7601,8 @@ main.fullscreen .pdf-page-panel {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 0.5px solid transparent;
-  border-radius: 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-hint);
   cursor: pointer;
@@ -7702,15 +7627,15 @@ main.fullscreen .pdf-page-panel {
   gap: 5px;
   margin-top: 1px;
   padding-top: 7px;
-  border-top: 0.5px solid var(--bg-border);
+  border-top: 1px solid var(--bg-border);
 }
 
 .profile-editor-btn {
   flex: 1;
   min-width: 0;
   padding: 5px 7px;
-  border: 0.5px solid transparent;
-  border-radius: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   color: var(--text-muted);
   font-size: 10px;
@@ -7748,7 +7673,7 @@ main.fullscreen .pdf-page-panel {
   gap: 4px;
   flex-shrink: 0;
   padding-top: 4px;
-  border-top: 0.5px solid var(--bg-border);
+  border-top: 1px solid var(--bg-border);
 }
 
 .profile-menu-create {
@@ -7763,7 +7688,7 @@ main.fullscreen .pdf-page-panel {
   gap: 7px;
   padding: 7px 8px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   font-size: 11px;
@@ -7792,8 +7717,8 @@ main.fullscreen .pdf-page-panel {
   height: 28px;
   max-width: 170px;
   padding: 0 8px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 6px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-sm);
   background: var(--bg-primary);
   color: var(--text-secondary);
   font-size: 11px;
@@ -7841,9 +7766,9 @@ main.fullscreen .pdf-page-panel {
   width: 100%;
   height: 26px;
   padding: 0 8px 0 10px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
   color: var(--text-secondary);
   font-size: 11px;
   font-family: var(--font-family);
@@ -7855,8 +7780,7 @@ main.fullscreen .pdf-page-panel {
 }
 
 .language-trigger:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  background: var(--hover-fill-strong);
   color: var(--text-primary);
 }
 
@@ -7895,8 +7819,8 @@ main.fullscreen .pdf-page-panel {
   width: 100%;
   max-height: 220px;
   padding: 3px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 7px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-sm);
   background: color-mix(
     in srgb,
     var(--bg-elevated) var(--menu-opacity),
@@ -7937,7 +7861,7 @@ main.fullscreen .pdf-page-panel {
   width: 100%;
   padding: 5px 8px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
   font-size: 11px;
@@ -7990,19 +7914,13 @@ main.fullscreen .pdf-page-panel {
 }
 
 [data-theme="light"] .language-trigger {
-  border-color: rgba(0, 0, 0, 0.14);
   background: rgba(0, 0, 0, 0.04);
   color: var(--text-secondary);
 }
 
 [data-theme="light"] .language-trigger:hover {
-  border-color: rgba(0, 0, 0, 0.2);
   background: rgba(0, 0, 0, 0.08);
   color: var(--text-primary);
-}
-
-[data-theme="light"] .language-menu {
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
 }
 
 [data-theme="light"] .language-option.active {
@@ -8025,7 +7943,6 @@ main.fullscreen .pdf-page-panel {
 /* Accessibility header colors - Purple (Profiles) */
 #accessibility-section-profiles .settings-section-header {
   background: rgba(168, 85, 247, 0.08);
-  border-color: rgba(168, 85, 247, 0.18);
   color: #c084fc;
 }
 #accessibility-section-profiles .settings-section-header svg {
@@ -8061,7 +7978,7 @@ main.fullscreen .pdf-page-panel {
   display: flex;
   gap: 3px;
   padding: 8px 10px;
-  border-bottom: 0.5px solid var(--bg-elevated);
+  border-bottom: 1px solid var(--surface-border);
   flex-shrink: 0;
   overflow-x: auto;
   justify-content: safe center;
@@ -8077,7 +7994,7 @@ main.fullscreen .pdf-page-panel {
   align-items: center;
   gap: 5px;
   padding: 5px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: none;
   background: transparent;
   color: var(--text-hint);
@@ -8166,10 +8083,9 @@ main.fullscreen .pdf-page-panel {
   display: flex;
   flex-direction: column;
   background: var(--bg-primary);
-  border: 0.5px solid var(--bg-elevated);
-  border-radius: 10px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-lg);
   clip-path: inset(0 round 10px);
-  box-shadow: var(--card-shadow);
   transition: border-color 0.3s ease;
   flex-shrink: 0;
   position: relative;
@@ -8226,61 +8142,30 @@ main.fullscreen .pdf-page-panel {
 }
 
 .feedback-section-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--yellow-soft);
-  font-family: var(--font-display);
-  background: var(--yellow-bg-subtle);
-  border-bottom: 0.5px solid var(--yellow-bg-faint);
-  letter-spacing: 0.2px;
+  margin: 10px 10px 4px;
 }
 
 .feedback-section-header svg {
-  color: var(--yellow-soft);
   flex-shrink: 0;
+  color: currentColor;
 }
 
 .feedback-section-header.green {
   color: var(--green);
   background: var(--green-bg-subtle);
-  border-bottom-color: var(--green-bg);
-}
-
-.feedback-section-header.green svg {
-  color: var(--green);
 }
 
 .feedback-section-header.blue {
-  color: var(--blue-lighter);
+  color: var(--blue-light);
   background: var(--blue-bg-subtle);
-  border-bottom-color: var(--blue-bg);
-}
-
-.feedback-section-header.blue svg {
-  color: var(--blue-lighter);
 }
 
 .feedback-section-header.red {
   color: var(--red);
   background: var(--red-bg-subtle);
-  border-bottom-color: var(--red-bg);
-}
-
-.feedback-section-header.red svg {
-  color: var(--red);
 }
 
 .feedback-section-header.yellow {
-  color: var(--yellow-soft);
-  background: var(--yellow-bg-subtle);
-  border-bottom-color: var(--yellow-bg-faint);
-}
-
-.feedback-section-header.yellow svg {
   color: var(--yellow-soft);
 }
 
@@ -8293,7 +8178,7 @@ main.fullscreen .pdf-page-panel {
 }
 
 .feedback-stars-row + .feedback-stars-row {
-  border-top: 0.5px solid var(--bg-secondary);
+  border-top: 1px solid var(--bg-secondary);
 }
 
 .feedback-label {
@@ -8418,7 +8303,7 @@ main.fullscreen .pdf-page-panel {
 }
 
 .feedback-feature-row + .feedback-feature-row {
-  border-top: 0.5px solid var(--bg-secondary);
+  border-top: 1px solid var(--bg-secondary);
 }
 
 .feedback-feature-text {
@@ -8469,8 +8354,8 @@ main.fullscreen .pdf-page-panel {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 5px;
-  border: 0.5px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
   background: var(--bg-secondary);
   color: var(--text-muted);
   cursor: pointer;
@@ -8515,7 +8400,7 @@ main.fullscreen .pdf-page-panel {
 }
 
 .feedback-field + .feedback-field {
-  border-top: 0.5px solid var(--bg-secondary);
+  border-top: 1px solid var(--bg-secondary);
 }
 
 .feedback-field-header {
@@ -8559,8 +8444,8 @@ main.fullscreen .pdf-page-panel {
 
 .feedback-field textarea {
   background: var(--bg-secondary);
-  border: 0.5px solid var(--bg-shimmer);
-  border-radius: 7px;
+  border: 1px solid var(--bg-shimmer);
+  border-radius: var(--radius-sm);
   padding: 8px 10px;
   color: var(--text-secondary);
   font-size: 12px;
@@ -8598,8 +8483,8 @@ main.fullscreen .pdf-page-panel {
 
 .feedback-field input {
   background: var(--bg-secondary);
-  border: 0.5px solid var(--bg-shimmer);
-  border-radius: 7px;
+  border: 1px solid var(--bg-shimmer);
+  border-radius: var(--radius-sm);
   padding: 7px 10px;
   color: var(--text-secondary);
   font-size: 12px;
@@ -8695,8 +8580,8 @@ main.fullscreen .pdf-page-panel {
 .feedback-frequency-toggle {
   display: inline-flex;
   overflow: hidden;
-  border-radius: 5px;
-  border: 0.5px solid var(--bg-shimmer);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--bg-shimmer);
 }
 
 .feedback-severity-toggle {
@@ -8718,7 +8603,7 @@ main.fullscreen .pdf-page-panel {
     background 0.15s,
     color 0.15s,
     transform 0.12s ease;
-  border-right: 0.5px solid var(--bg-elevated);
+  border-right: 1px solid var(--surface-border);
 }
 
 .feedback-freq-btn:last-child {
@@ -8752,7 +8637,7 @@ main.fullscreen .pdf-page-panel {
 /* Footer */
 .feedback-footer {
   padding: 9px 16px 12px;
-  border-top: 0.5px solid var(--bg-elevated);
+  border-top: 1px solid var(--surface-border);
   margin: 0;
   justify-content: space-between;
   align-items: center;
@@ -8806,7 +8691,7 @@ main.fullscreen .pdf-page-panel {
   gap: 2px;
   padding: 8px 16px 8px 50px;
   background: var(--bg-primary);
-  border-bottom: 0.5px solid var(--bg-border);
+  border-bottom: 1px solid var(--bg-border);
 }
 
 .flag-row {
@@ -8852,14 +8737,14 @@ main.fullscreen .pdf-page-panel {
   z-index: 9000;
   width: 268px;
   padding: 8px 10px 10px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 8px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--panel-radius);
   background: color-mix(
     in srgb,
     var(--bg-primary) var(--menu-opacity),
     transparent
   );
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--panel-shadow);
   font-family: var(--font-family);
   pointer-events: auto;
   user-select: none;
@@ -8872,7 +8757,7 @@ main.fullscreen .pdf-page-panel {
   justify-content: space-between;
   padding-bottom: 6px;
   margin-bottom: 6px;
-  border-bottom: 0.5px solid var(--settings-card-divider);
+  border-bottom: 1px solid var(--settings-card-divider);
   font-size: 10px;
   font-weight: 600;
   font-family: var(--font-display);
@@ -8888,7 +8773,7 @@ main.fullscreen .pdf-page-panel {
   height: 18px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-hint);
   font-size: 14px;
@@ -8939,8 +8824,8 @@ main.fullscreen .pdf-page-panel {
   margin-top: 4px;
   padding: 32px 24px;
   text-align: center;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 10px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
   color: var(--red);
 }
@@ -8967,7 +8852,7 @@ main.fullscreen .pdf-page-panel {
   flex-direction: column;
   gap: 8px;
   padding: 9px 12px 10px 22px;
-  border-top: 0.5px solid var(--red-border-subtle);
+  border-top: 1px solid var(--red-border-subtle);
   background: var(--red-bg-faint);
 }
 
@@ -8994,8 +8879,8 @@ main.fullscreen .pdf-page-panel {
   min-width: 0;
   height: 27px;
   padding: 0 8px;
-  border: 0.5px solid var(--red-border-subtle);
-  border-radius: 6px;
+  border: 1px solid var(--red-border-subtle);
+  border-radius: var(--radius-sm);
   background: var(--bg-primary);
   color: var(--text-secondary);
   font-size: 11px;
@@ -9078,7 +8963,7 @@ main.fullscreen .pdf-page-panel {
 }
 
 [data-theme="light"] .ts-edit-menu {
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--panel-shadow);
 }
 
 [data-theme="light"] .ts-title-input,
@@ -9120,12 +9005,6 @@ main.fullscreen .pdf-page-panel {
 
 [data-theme="light"] .profile-editor-save:hover {
   background: rgba(0, 0, 0, 0.1);
-}
-
-[data-theme="light"] .toggle-track:not(.on) {
-  box-shadow:
-    inset 0 1px 2px rgba(0, 0, 0, 0.08),
-    inset 0 0 0 0.5px rgba(0, 0, 0, 0.05);
 }
 
 [data-theme="light"] .toggle-thumb {
@@ -9222,8 +9101,8 @@ main.fullscreen .pdf-page-panel {
   width: min(560px, 100%);
   max-height: min(460px, calc(100vh - 160px));
   overflow: hidden;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 12px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--dialog-radius);
   background: color-mix(
     in srgb,
     var(--bg-secondary) var(--menu-opacity),
@@ -9241,7 +9120,7 @@ main.fullscreen .pdf-page-panel {
   gap: 10px;
   flex-shrink: 0;
   padding: 12px 14px;
-  border-bottom: 0.5px solid var(--settings-card-divider);
+  border-bottom: 1px solid var(--settings-card-divider);
 }
 
 .command-palette-search svg {
@@ -9306,7 +9185,7 @@ main.fullscreen .pdf-page-panel {
   width: 100%;
   padding: 7px 9px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -9317,7 +9196,6 @@ main.fullscreen .pdf-page-panel {
 
 .command-palette-item.selected {
   background: var(--yellow-bg-faint);
-  box-shadow: inset 0 0 0 0.5px var(--yellow-border-subtle);
 }
 
 .command-palette-label {
@@ -9355,7 +9233,7 @@ main.fullscreen .pdf-page-panel {
   height: 18px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-dim);
   opacity: 0.35;
@@ -9414,12 +9292,12 @@ main.fullscreen .pdf-page-panel {
   max-width: calc(100vw - 40px);
   padding: 0;
   overflow: hidden;
-  border: 0.5px solid rgba(255, 255, 255, 0.18);
-  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--radius-lg);
   background: rgba(12, 12, 12, 0.84);
   color: #f2f2f2;
   text-align: left;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+  box-shadow: var(--float-shadow);
   cursor: pointer;
   transition:
     width 200ms cubic-bezier(0.33, 1, 0.68, 1),
@@ -9512,13 +9390,7 @@ main.fullscreen .pdf-page-panel {
   display: grid;
   grid-template-columns: clamp(190px, 17vw, 244px) minmax(0, 1fr);
   overflow: hidden;
-  background:
-    radial-gradient(
-      1000px 620px at 82% -12%,
-      rgba(74, 222, 128, 0.075),
-      transparent 62%
-    ),
-    linear-gradient(180deg, #08090a 0%, #0b0c0e 100%);
+  background: #0a0b0d;
   color: #e8e9eb;
   font-family: var(--font-family);
   font-size: 12px;
@@ -9548,10 +9420,9 @@ main.fullscreen .pdf-page-panel {
   place-items: center;
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--green);
   color: #04130a;
-  box-shadow: 0 0 24px rgba(74, 222, 128, 0.28);
 }
 
 .workspace-brand-name {
@@ -9577,7 +9448,7 @@ main.fullscreen .pdf-page-panel {
   gap: 10px;
   height: 34px;
   padding: 0 10px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   color: rgba(255, 255, 255, 0.48);
   font-size: 11.5px;
 }
@@ -9605,7 +9476,7 @@ main.fullscreen .pdf-page-panel {
   margin-top: auto;
   padding: 10px;
   border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.025);
 }
 
@@ -9712,7 +9583,7 @@ main.fullscreen .pdf-page-panel {
   height: 32px;
   padding: 0 9px 0 11px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.035);
   color: rgba(255, 255, 255, 0.34);
   font-size: 10.5px;
@@ -9729,7 +9600,7 @@ main.fullscreen .pdf-page-panel {
   flex: none;
   padding: 2px 5px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgba(255, 255, 255, 0.04);
   color: rgba(255, 255, 255, 0.4);
   font-family: var(--font-mono);
@@ -9743,7 +9614,7 @@ main.fullscreen .pdf-page-panel {
   height: 32px;
   padding: 0 10px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.035);
   color: rgba(255, 255, 255, 0.54);
   font-size: 10.5px;
@@ -9756,7 +9627,6 @@ main.fullscreen .pdf-page-panel {
   height: 6px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 8px rgba(74, 222, 128, 0.75);
 }
 
 .workspace-live-muted {
@@ -9782,7 +9652,7 @@ main.fullscreen .pdf-page-panel {
   width: 32px;
   height: 32px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.035);
   color: rgba(255, 255, 255, 0.42);
 }
@@ -9795,7 +9665,6 @@ main.fullscreen .pdf-page-panel {
   height: 4px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 5px rgba(74, 222, 128, 0.6);
 }
 
 .workspace-avatar {
@@ -9805,8 +9674,7 @@ main.fullscreen .pdf-page-panel {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #263241, #121923);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  background: #1c2531;
   color: #dce8f7;
   font-size: 9px;
   font-weight: 700;
@@ -9828,13 +9696,8 @@ main.fullscreen .pdf-page-panel {
 
 .workspace-card {
   border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 12px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.045),
-    rgba(255, 255, 255, 0.015)
-  );
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+  border-radius: var(--dialog-radius);
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .workspace-metric {
@@ -9950,13 +9813,13 @@ main.fullscreen .pdf-page-panel {
   gap: 2px;
   padding: 2px;
   border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: rgba(0, 0, 0, 0.16);
 }
 
 .workspace-period span {
   padding: 3px 7px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   color: rgba(255, 255, 255, 0.32);
   font-size: 9.5px;
 }
@@ -10035,7 +9898,6 @@ main.fullscreen .pdf-page-panel {
   height: 7px;
   border-radius: 50%;
   background: var(--green);
-  box-shadow: 0 0 8px rgba(74, 222, 128, 0.5);
 }
 
 .workspace-legend i.target {
@@ -10125,7 +9987,7 @@ main.fullscreen .pdf-page-panel {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, rgba(74, 222, 128, 0.5), var(--green));
+  background: var(--green);
 }
 
 .workspace-lower-grid {
@@ -10206,7 +10068,7 @@ main.fullscreen .pdf-page-panel {
   width: 22px;
   height: 22px;
   border: 1px solid rgba(74, 222, 128, 0.14);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: rgba(74, 222, 128, 0.09);
   color: var(--green);
   font-family: var(--font-display);

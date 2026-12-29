@@ -13,13 +13,13 @@
 <style>
   .thumb-gen-toast {
     width: fit-content;
-    border: 0.5px solid var(--bg-border);
+    border: 1px solid var(--bg-border);
     color: var(--text-secondary);
     font-size: 11px;
     font-family: var(--font-family);
     padding: 5px 8px;
-    border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--float-shadow);
     display: flex;
     pointer-events: none;
     background: linear-gradient(

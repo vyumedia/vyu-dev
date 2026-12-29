@@ -12,7 +12,7 @@ main {
 .topbar {
   height: 36px;
   background: var(--bg-secondary);
-  border-bottom: 0.5px solid var(--bg-elevated);
+  border-bottom: 1px solid var(--surface-border);
   display: flex;
   align-items: center;
   padding: 0 8px 0 16px;
@@ -53,17 +53,17 @@ main {
   display: inline-flex;
   align-items: center;
   padding: 2px 0 0 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   transition:
-    color 0.2s ease,
-    transform 0.15s ease;
+    color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 .filename-btn:hover {
   color: var(--text-primary);
-  transform: translateY(-1px);
+  transform: translateY(var(--lift-y));
 }
 .filename-btn:active {
-  transform: scale(0.99);
+  transform: translateY(0) scale(0.99);
 }
 .filename-btn:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -74,8 +74,8 @@ main {
   font-family: var(--font-family);
   font-weight: 500;
   background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  border: 0.5px solid var(--bg-border);
-  border-radius: 6px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-sm);
   padding: 0 8px;
   max-width: 100%;
   min-width: 80px;
@@ -152,11 +152,11 @@ main {
   width: 28px;
   height: 28px;
   padding: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   transition:
-    background 0.2s,
-    color 0.2s,
-    transform 0.15s ease;
+    background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
@@ -165,18 +165,18 @@ main {
 .folder-btn svg {
   width: 16px;
   height: 16px;
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .folder-btn:hover {
-  background: var(--bg-elevated);
-  color: var(--text-mid);
-  transform: translateY(-1px);
+  background: var(--hover-fill);
+  color: var(--text-secondary);
+  transform: translateY(var(--lift-y));
 }
 .folder-btn:hover svg {
-  transform: scale(1.1);
+  transform: scale(1.06);
 }
 .folder-btn:active {
-  transform: scale(0.96);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .folder-btn:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -202,7 +202,7 @@ main {
 .wc-btn {
   width: 28px;
   height: 28px;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: none;
   border: none;
   cursor: pointer;
@@ -210,28 +210,28 @@ main {
   align-items: center;
   justify-content: center;
   transition:
-    background 0.2s,
-    color 0.2s,
-    transform 0.15s ease;
+    background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
   color: var(--text-muted);
 }
 .wc-btn:hover {
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-  transform: translateY(-1px);
-}
-.wc-btn:hover svg {
-  transform: scale(1.1);
+  background: var(--hover-fill);
+  color: var(--text-primary);
+  transform: translateY(var(--lift-y));
 }
 .wc-btn svg {
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.wc-btn:hover svg {
+  transform: scale(1.06);
 }
 .wc-btn.close:hover {
   background: var(--red-bg);
   color: var(--red);
 }
 .wc-btn:active {
-  transform: scale(0.96);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .wc-btn:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -262,17 +262,17 @@ main {
   height: 36px;
   border-radius: 50%;
   background: var(--bg-elevated);
-  border: 0.5px solid transparent;
+  border: 1px solid transparent;
   color: var(--text-muted);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition:
-    color 0.2s,
-    background 0.2s,
-    border-color 0.2s,
-    transform 0.15s ease;
+    color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 .nav-shift {
   position: relative;
@@ -292,18 +292,18 @@ main {
 }
 .nav-btn svg {
   display: block;
-  transition: transform 0.2s ease;
-}
-.nav-btn:hover svg {
-  transform: scale(1.1);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .nav-btn:hover {
-  color: var(--text-secondary);
-  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
-  transform: translateY(-1px);
+  color: var(--text-primary);
+  background: var(--hover-fill-strong);
+  transform: translateY(var(--lift-y));
+}
+.nav-btn:hover svg {
+  transform: scale(1.06);
 }
 .nav-btn:active {
-  transform: scale(0.96);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .nav-btn:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -521,7 +521,7 @@ main:not(.fullscreen).thumbnail-bar-open {
 .bottombar {
   height: 36px;
   background: var(--bg-secondary);
-  border-top: 0.5px solid var(--bg-elevated);
+  border-top: 1px solid var(--surface-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -549,26 +549,26 @@ main:not(.fullscreen).thumbnail-bar-open {
   background: none;
   border: none;
   cursor: pointer;
-  padding: 0 4px;
-  border-radius: 4px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
   font-variant-numeric: tabular-nums;
   transition:
-    color 0.2s,
-    background-color 0.15s ease,
-    transform 0.15s ease;
+    color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 
 .file-count:hover {
-  color: var(--text-secondary);
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  transform: translateY(-1px);
+  color: var(--text-primary);
+  background: var(--hover-fill);
+  transform: translateY(var(--lift-y));
 }
 
 .file-count.active {
   color: var(--text-primary);
 }
 .file-count:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .file-count:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -624,21 +624,21 @@ main:not(.fullscreen).thumbnail-bar-open {
 .file-info-button {
   padding: 0 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: none;
   cursor: pointer;
   transition:
-    color 0.2s,
-    background-color 0.15s ease,
-    transform 0.15s ease;
+    color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 .file-info-button:hover {
-  color: var(--text-secondary);
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  transform: translateY(-1px);
+  color: var(--text-primary);
+  background: var(--hover-fill);
+  transform: translateY(var(--lift-y));
 }
 .file-info-button:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .file-info-button:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -650,7 +650,7 @@ main:not(.fullscreen).thumbnail-bar-open {
   height: 28px;
   padding: 0 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: none;
   color: var(--text-muted);
   font-size: 12px;
@@ -679,8 +679,8 @@ main:not(.fullscreen).thumbnail-bar-open {
   height: 28px;
   box-sizing: border-box;
   padding: 0 6px;
-  border: 0.5px solid var(--bg-border);
-  border-radius: 4px;
+  border: 1px solid var(--bg-border);
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--text-primary) 5%, transparent);
   color: var(--text-primary);
   font-size: 12px;
@@ -736,12 +736,12 @@ main:not(.fullscreen).thumbnail-bar-open {
   font-family: var(--font-family);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  padding: 0 4px;
-  border-radius: 4px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
   transition:
-    color 0.2s,
-    background-color 0.15s ease,
-    transform 0.15s ease;
+    color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
   background: none;
   border: none;
   height: 28px;
@@ -751,12 +751,12 @@ main:not(.fullscreen).thumbnail-bar-open {
   line-height: 1;
 }
 .zoom:hover {
-  color: var(--text-secondary);
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  transform: translateY(-1px);
+  color: var(--text-primary);
+  background: var(--hover-fill);
+  transform: translateY(var(--lift-y));
 }
 .zoom:active {
-  transform: scale(0.97);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .zoom:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -786,7 +786,7 @@ main:not(.fullscreen).thumbnail-bar-open {
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: none;
   color: var(--text-muted);
   cursor: pointer;
@@ -880,10 +880,10 @@ main:not(.fullscreen).thumbnail-bar-open {
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-border);
+  border: 1px solid var(--bg-border);
   border-bottom: 0;
-  border-radius: 7px 7px 0 0;
-  box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  box-shadow: var(--float-shadow);
 }
 .zoom-menu-btn {
   width: 25px;
@@ -892,31 +892,32 @@ main:not(.fullscreen).thumbnail-bar-open {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 0.5px solid transparent;
-  border-radius: 5px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   color: var(--text-muted);
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.15s ease;
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 .zoom-menu-btn svg {
   display: block;
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .zoom-menu-btn:hover {
   background: var(--bg-primary);
+  border-color: var(--surface-border-hover);
   color: var(--text-primary);
-  transform: translateY(-1px);
+  transform: translateY(var(--lift-y));
 }
 .zoom-menu-btn:hover svg {
-  transform: scale(1.1);
+  transform: scale(1.06);
 }
 .zoom-menu-btn:active {
-  transform: scale(0.96);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .zoom-menu-btn.active {
   background: var(--blue-bg-hover);
@@ -935,40 +936,40 @@ main:not(.fullscreen).thumbnail-bar-open {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   transition:
-    color 0.2s,
-    background-color 0.15s ease,
-    transform 0.15s ease;
+    color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
   height: 28px;
   width: 28px;
   margin-top: 0;
 }
 .fs-btn svg {
   display: block;
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .fs-btn:hover {
-  color: var(--text-secondary);
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
-  transform: translateY(-1px);
+  color: var(--text-primary);
+  background: var(--hover-fill);
+  transform: translateY(var(--lift-y));
 }
 .fs-btn:hover svg {
-  transform: scale(1.1);
+  transform: scale(1.06);
 }
 .fs-btn.active {
   color: var(--blue-light);
 }
 .fs-btn.menu-active {
   color: var(--text-primary);
-  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  background: var(--hover-fill);
 }
 .fs-btn.is-on {
   color: var(--text-primary);
   background: var(--bg-elevated);
 }
 .fs-btn:active {
-  transform: scale(0.96);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .fs-btn:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -1058,7 +1059,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
 .fs-wc-btn {
   width: 28px;
   height: 28px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: none;
   border: none;
   cursor: pointer;
@@ -1066,28 +1067,28 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   align-items: center;
   justify-content: center;
   transition:
-    background 0.2s,
-    color 0.2s,
-    transform 0.15s ease;
+    background-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
   color: var(--text-muted);
 }
 .fs-wc-btn svg {
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .fs-wc-btn:hover {
-  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
-  color: var(--text-secondary);
-  transform: translateY(-1px);
+  background: var(--hover-fill-strong);
+  color: var(--text-primary);
+  transform: translateY(var(--lift-y));
 }
 .fs-wc-btn:hover svg {
-  transform: scale(1.1);
+  transform: scale(1.06);
 }
 .fs-wc-btn.close:hover {
-  background: rgba(255, 0, 0, 0.2);
+  background: var(--red-bg);
   color: var(--red);
 }
 .fs-wc-btn:active {
-  transform: scale(0.96);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .fs-wc-btn:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -1117,32 +1118,33 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   height: 40px;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.5);
-  border: 0.5px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--text-muted);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition:
-    color 0.2s,
-    background 0.2s,
-    border-color 0.2s,
-    transform 0.15s ease;
+    color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 .fs-nav-btn svg {
   display: block;
-  transition: transform 0.2s ease;
+  transition: transform var(--dur-base) var(--ease-out);
 }
 .fs-nav-btn:hover {
-  color: var(--text-secondary);
-  background: rgba(0, 0, 0, 0.7);
-  transform: translateY(-1px);
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.72);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(var(--lift-y));
 }
 .fs-nav-btn:hover svg {
-  transform: scale(1.1);
+  transform: scale(1.06);
 }
 .fs-nav-btn:active {
-  transform: scale(0.96);
+  transform: translateY(0) scale(var(--press-scale));
 }
 .fs-nav-btn:focus-visible {
   box-shadow: 0 0 0 1px var(--text-muted);
@@ -1155,7 +1157,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   transform: translateX(-50%);
   z-index: 220;
   background: rgba(0, 0, 0, 0.6);
-  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   padding: 4px 14px;
   font-size: 12px;
@@ -1211,7 +1213,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
 .fs-page-jump {
   height: 26px;
   padding: 0 9px;
-  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.6);
   color: var(--text-muted);
@@ -1228,7 +1230,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   height: 26px;
   box-sizing: border-box;
   padding: 0 6px;
-  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.6);
   color: var(--text-primary);
@@ -1293,7 +1295,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
     transparent
   );
   backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-  border: 0.5px solid var(--bg-border);
+  border: 1px solid var(--bg-border);
   border-radius: var(--panel-radius);
   padding: 5px;
   display: flex;
@@ -1323,7 +1325,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: none;
   background: none;
   font-size: 12px;
@@ -1354,24 +1356,18 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
 }
 
 .sort-menu-item:hover {
-  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  background: var(--hover-fill);
   color: var(--text-primary);
 }
 
 .sort-menu-item.active {
-  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  background: var(--hover-fill-strong);
   color: var(--text-primary);
 }
 
 .sort-menu-separator {
   height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--bg-border) 16%,
-    var(--bg-border) 84%,
-    transparent
-  );
+  background: var(--surface-border);
   margin: 2px 4px;
 }
 
@@ -1387,7 +1383,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   letter-spacing: 0.5px;
   color: var(--text-muted);
   padding: 10px 0 6px;
-  border-bottom: 0.5px solid var(--bg-elevated);
+  border-bottom: 1px solid var(--surface-border);
   margin-bottom: 6px;
   animation: divider-header-in 180ms cubic-bezier(0.22, 0.9, 0.3, 1) both;
 }
@@ -1430,7 +1426,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   color: #ffffff;
   background: rgba(0, 0, 0, 0.5);
   padding: 4px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   pointer-events: none;
   z-index: 5;
 }
@@ -1443,7 +1439,7 @@ main.fullscreen.thumbnail-bar-open .fs-file-count-pill {
   right: 4px;
   padding: 4px 6px;
   background: rgba(0, 0, 0, 0.35);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-family: var(--font-family);
   font-size: 12px;
   font-weight: 500;

@@ -113,7 +113,7 @@
     position: relative;
     width: 40px;
     height: 40px;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     border: none;
     padding: 0;
     cursor: pointer;
@@ -154,12 +154,12 @@
   .album-cover.large {
     width: 120px;
     height: 120px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
   }
   .album-cover.xlarge {
     width: 100%;
     height: 100%;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
   }
   .album-cover-xlarge-placeholder {
     width: 100%;

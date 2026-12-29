@@ -1193,15 +1193,15 @@
   .ts-tooltip.timeline-preview {
     padding: 3px;
     gap: 3px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: color-mix(
       in srgb,
       var(--bg-secondary) var(--menu-opacity),
       transparent
     );
     backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-    border: 0.5px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
+    box-shadow: var(--float-shadow);
     pointer-events: auto;
   }
 
@@ -1224,8 +1224,8 @@
     flex-shrink: 0;
     color: var(--text-secondary);
     background: transparent;
-    border: 0.5px solid transparent;
-    border-radius: 4px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-xs);
     cursor: pointer;
     transition:
       background 0.13s,
@@ -1253,7 +1253,7 @@
     color: var(--text-muted);
     background: transparent;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     cursor: pointer;
     font-family: var(--font-family);
     font-size: 11px;
@@ -1281,7 +1281,7 @@
     overscroll-behavior: contain;
     padding: 1px;
     box-sizing: border-box;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
   }
 
   .chapter-preview-list::-webkit-scrollbar {
@@ -1325,7 +1325,7 @@
     text-align: left;
     background: transparent;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     cursor: pointer;
     font-family: var(--font-family);
     font-size: 10px;
@@ -1370,7 +1370,7 @@
   .timeline-preview-img {
     display: block;
     object-fit: contain;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
   }
 
   .timeline-preview-loading {

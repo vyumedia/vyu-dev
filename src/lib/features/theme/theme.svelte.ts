@@ -22,9 +22,7 @@ export interface TransitionState {
 
 function getThemeBg(t: VisualTheme): string {
   if (t === "light") return "#eeeef1";
-  if (t === "nebula") {
-    return "radial-gradient(circle at var(--theme-ox, 50%) var(--theme-oy, 50%), #133c48 0%, #071426 38%, #02040a 100%)";
-  }
+  if (t === "nebula") return "#060912";
   return "#000000";
 }
 
@@ -189,9 +187,6 @@ function createTheme() {
     },
     get resolved() {
       return resolved;
-    },
-    get isNebula() {
-      return mode === "nebula";
     },
     get darkVariant() {
       return darkVariant;

@@ -17,12 +17,18 @@
     // background, panel, text, accent
     dark: ["#1b1b1e", "#2b2b30", "#d6d6dc", "#4ade80"],
     light: ["#f4f4f6", "#dedee3", "#33333a", "#16a34a"],
-    nebula: ["#050811", "#14204a", "#b0e0ff", "#2fe3b4"],
+    nebula: ["#060912", "#131a2b", "#b0e0ff", "#2fe3b4"],
     soft: ["#1b1b1e", "#242428", "#77777f", "#3f7a57"],
     contrast: ["#000000", "#3a3a40", "#ffffff", "#4ade80"],
     black: ["#000000", "#121214", "#d6d6dc", "#4ade80"],
   };
-  const palette = $derived(PALETTES[text] ?? PALETTES.dark);
+  const palette = $derived(
+    text === "system" &&
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: light)").matches
+      ? PALETTES.light
+      : (PALETTES[text] ?? PALETTES.dark),
+  );
 
   const TILES = [0, 1, 2, 3, 4, 5].map((i) => ({
     x: 30 + (i % 3) * 62,

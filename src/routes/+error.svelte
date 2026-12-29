@@ -66,7 +66,7 @@
   .error-reload {
     padding: 8px 24px;
     border: 1px solid var(--bg-border, #333);
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--bg-secondary, #111);
     color: var(--text-primary, #fff);
     font-size: 13px;

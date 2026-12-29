@@ -554,7 +554,7 @@
       transparent
     );
     backdrop-filter: blur(var(--menu-blur)) saturate(130%);
-    border: 0.5px solid var(--bg-border);
+    border: 1px solid var(--bg-border);
     border-radius: var(--panel-radius);
     padding: 6px;
     box-shadow: var(--panel-shadow);
@@ -609,8 +609,8 @@
     left: 4px;
     top: 50%;
     transform: translateY(-50%);
-    border: 0.5px solid var(--bg-elevated);
-    border-radius: 8px;
+    border: 1px solid var(--surface-border);
+    border-radius: var(--radius-md);
     padding: 1px 3px;
     background: var(--bg-primary);
     display: flex;
@@ -625,7 +625,7 @@
     font-size: 10px;
     padding: 2px 6px;
     cursor: pointer;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     white-space: nowrap;
     transition: color 0.12s;
   }
@@ -716,7 +716,7 @@
 
   .collect-divider {
     height: 0;
-    border-top: 0.5px solid var(--bg-elevated);
+    border-top: 1px solid var(--surface-border);
     margin: 1px 0;
   }
 
@@ -729,8 +729,8 @@
     gap: 2px;
     margin-top: 1px;
     padding: 2px;
-    border: 0.5px solid var(--bg-border);
-    border-radius: 6px;
+    border: 1px solid var(--bg-border);
+    border-radius: var(--radius-sm);
     background: var(--bg-secondary);
   }
 
@@ -738,7 +738,7 @@
     min-width: 0;
     padding: 3px 2px;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--radius-xs);
     background: none;
     color: var(--text-muted);
     font-family: var(--font-family);
@@ -765,8 +765,8 @@
     justify-content: center;
     margin-top: 1px;
     padding: 5px 8px;
-    border: 0.5px solid transparent;
-    border-radius: 6px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
     background: var(--yellow-bg);
     color: var(--yellow-soft);
     font-family: var(--font-family);

@@ -378,7 +378,7 @@ main.pip.pip-moving .pip-audio-stage {
   height: 25px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: rgba(255, 255, 255, 0.72);
   display: flex;
@@ -438,7 +438,7 @@ main.pip.pip-moving .pip-audio-stage {
   align-items: center;
   overflow: hidden;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: transparent;
   transition:
     background 150ms ease,
@@ -530,7 +530,6 @@ main.pip.pip-moving .pip-audio-stage {
   background: #fff;
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.18),
-    0 0 7px rgba(255, 255, 255, 0.38),
     0 1px 3px rgba(0, 0, 0, 0.4);
   transform: translate(-50%, 50%) rotate(45deg);
   pointer-events: none;
@@ -551,7 +550,7 @@ main.pip.pip-moving .pip-audio-stage {
   height: 28px;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
   background: rgba(10, 10, 12, 0.42);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
   color: rgba(255, 255, 255, 0.82);
@@ -602,7 +601,7 @@ main.pip.pip-moving .pip-audio-stage {
   align-items: center;
   gap: 7px;
   padding: 4px 7px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: rgba(10, 10, 12, 0.58);
   border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.26);
@@ -630,7 +629,7 @@ main.pip.pip-moving .pip-audio-stage {
   height: 23px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
   display: flex;
@@ -701,7 +700,6 @@ main.pip.pip-moving .pip-audio-stage {
   background: #fff;
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.18),
-    0 0 7px rgba(255, 255, 255, 0.38),
     0 1px 4px rgba(0, 0, 0, 0.4);
   transform: translate(-50%, -50%) rotate(45deg) scale(0.7);
   opacity: 0;
@@ -764,7 +762,7 @@ main.pip.pip-moving .pip-audio-stage {
   height: 96px;
   padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: rgba(255, 255, 255, 0.05);
   box-shadow:
@@ -855,7 +853,7 @@ main.pip.pip-moving .pip-audio-stage {
   .pip-audio-art {
     width: 76px;
     height: 76px;
-    border-radius: 9px;
+    border-radius: var(--radius-md);
   }
 
   .pip-audio-title {

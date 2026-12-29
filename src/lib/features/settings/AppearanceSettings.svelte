@@ -106,6 +106,17 @@
         <div class="pill-group pill-group-4 theme-pill-group">
           <button
             class="pill-btn"
+            class:active={themeStore.mode === "system"}
+            onclick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              themeStore.setTheme("system", {
+                x: r.left + r.width / 2,
+                y: r.top + r.height / 2,
+              });
+            }}>{t("settings.appearance.theme.system")}</button
+          >
+          <button
+            class="pill-btn"
             class:active={themeStore.mode === "dark"}
             onclick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
@@ -128,17 +139,6 @@
           >
           <button
             class="pill-btn"
-            class:active={themeStore.mode === "system"}
-            onclick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              themeStore.setTheme("system", {
-                x: r.left + r.width / 2,
-                y: r.top + r.height / 2,
-              });
-            }}>{t("settings.appearance.theme.system")}</button
-          >
-          <button
-            class="pill-btn theme-pill-nebula"
             class:active={themeStore.mode === "nebula"}
             onclick={(e) => {
               const r = e.currentTarget.getBoundingClientRect();
